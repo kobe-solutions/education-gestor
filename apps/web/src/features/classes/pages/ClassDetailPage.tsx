@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router'
-import { ArrowLeft, CalendarClock } from 'lucide-react'
+import { CalendarClock } from 'lucide-react'
 import { useClass } from '../hooks/useClasses'
 import { useTimetableSlots } from '../../timetable/hooks/useTimetable'
 import { useClassPeriods } from '../hooks/useClasses'
@@ -48,10 +48,6 @@ export function ClassDetailPage() {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} title="Voltar" aria-label="Voltar" className="shrink-0">
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-
         <div className="flex-1 min-w-0">
           <h1
             className="font-bold truncate"

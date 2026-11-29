@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate, Link } from 'react-router'
-import { ArrowLeft, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { api } from '../../../lib/api'
 import { toast } from '../../../lib/toast'
 import { Breadcrumbs } from '../../../components/Breadcrumbs'
@@ -179,16 +179,6 @@ export function StudentFormPage() {
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/students')}
-                className="shrink-0"
-                title="Voltar para lista de alunos"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-
               <div className="min-w-0 flex-1">
                 <h1 className="text-xl md:text-2xl font-bold tracking-tight text-foreground truncate">
                   {isEdit ? student?.name ?? 'Editar aluno' : 'Novo aluno'}

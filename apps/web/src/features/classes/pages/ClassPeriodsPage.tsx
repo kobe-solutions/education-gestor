@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
-import { ArrowLeft, Plus, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -35,7 +34,6 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 export function ClassPeriodsPage() {
-  const navigate = useNavigate()
   const { data: periods, isLoading } = useClassPeriods()
   const createMutation = useCreateClassPeriod()
   const updateMutation = useUpdateClassPeriod()
@@ -108,7 +106,6 @@ export function ClassPeriodsPage() {
       <PageHead
         title="Tempos de aula"
         subtitle="Defina cada bloco da grade. Ex.: 1º tempo: 07:30 às 08:20."
-        backTo={() => navigate(-1)}
         actions={
           <Button size="sm" onClick={handleCreate}>
             <Plus className="h-4 w-4 mr-1" />
