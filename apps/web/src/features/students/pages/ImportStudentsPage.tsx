@@ -134,7 +134,6 @@ export function ImportStudentsPage() {
       <PageHead
         title="Importar Alunos"
         subtitle="Cadastre alunos em lote a partir de uma planilha"
-        backTo="/students"
       />
 
       {step === 'upload' && (

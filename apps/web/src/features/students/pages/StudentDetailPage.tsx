@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router'
 import {
-  ArrowLeft,
   Plus,
   Trash2,
   Pencil,
@@ -198,17 +197,6 @@ export function StudentDetailPage() {
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Voltar para a lista de alunos"
-                onClick={() => navigate('/students')}
-                className="shrink-0"
-                title="Voltar para lista de alunos"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-
               <div className="h-16 w-16 rounded-full border-2 border-primary/20 bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0 overflow-hidden">
                 {student.photoUrl ? (
                   <img
