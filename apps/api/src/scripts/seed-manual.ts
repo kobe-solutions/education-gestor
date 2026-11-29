@@ -129,9 +129,10 @@ async function main() {
   console.log('Seed manual criado: 1 escola, 1 turma, 20 alunos e 3 professores.')
   console.log(`Gestor: gestor@teste-manual.com / ${PASSWORD}`)
   console.log(`Professores: ana.professora@teste-manual.com, bruno.professor@teste-manual.com, carla.professora@teste-manual.com / ${PASSWORD}`)
+  process.exit(0)
 }
 
 main().catch((error: unknown) => {
   console.error('Falha ao executar seed manual:', error)
-  process.exitCode = 1
+  process.exit(1)
 })
