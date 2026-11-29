@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useParams, useNavigate } from 'react-router'
-import { ArrowLeft, Plus, Trash2, Pencil, List, CalendarDays } from 'lucide-react'
+import { useParams } from 'react-router'
+import { Plus, Trash2, Pencil, List, CalendarDays } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -48,7 +48,6 @@ type SlotForm = z.infer<typeof slotSchema>
 
 export function TimetablePage() {
   const { id: classId } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const { payload } = useAuth()
   const canManage = payload?.role !== 'professor'
   const { data: schoolClass } = useClass(classId!)
@@ -188,9 +187,6 @@ export function TimetablePage() {
       />
 
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="Voltar para a turma" onClick={() => navigate(`/classes/${classId}`)}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Button>
         <div>
           <h1 className="text-xl font-semibold">
             Grade Horária — {schoolClass?.name ?? '...'}

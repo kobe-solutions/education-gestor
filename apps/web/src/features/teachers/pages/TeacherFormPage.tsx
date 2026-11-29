@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowLeft, Upload, FileText, Trash2, Camera } from 'lucide-react'
+import { Upload, FileText, Trash2, Camera } from 'lucide-react'
 import { toast } from '../../../lib/toast'
 import { maskCEP, maskCPF, maskPhone, maskRG } from '../../../lib/masks'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
@@ -315,9 +315,6 @@ export function TeacherFormPage() {
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/teachers')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
         <div className="flex-1">
           <h1 className="text-xl font-semibold">
             {isEdit ? teacher?.name : 'Novo Professor'}

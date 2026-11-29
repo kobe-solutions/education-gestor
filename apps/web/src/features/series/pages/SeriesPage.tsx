@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
-import { useParams, useNavigate } from 'react-router'
-import { Plus, Pencil, Trash2, ArrowLeft, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react'
+import { useParams } from 'react-router'
+import { Plus, Pencil, Trash2, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -32,7 +32,6 @@ type FormData = z.infer<typeof schema>
 
 export function SeriesPage() {
   const { levelId } = useParams<{ levelId?: string }>()
-  const navigate = useNavigate()
   const { data: series, isLoading } = useSeries(levelId)
   const { data: levels } = useEducationLevels()
   const { data: classes, isLoading: loadingClasses } = useClasses()
@@ -106,9 +105,6 @@ export function SeriesPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="Voltar" onClick={() => navigate('/education-levels')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
         <div>
           <h1 className="text-xl font-semibold">
             {currentLevel ? `Séries — ${currentLevel.name}` : 'Séries'}

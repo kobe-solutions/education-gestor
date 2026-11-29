@@ -1,5 +1,5 @@
-import { useParams, useNavigate } from 'react-router'
-import { ArrowLeft, BookOpen, Printer } from 'lucide-react'
+import { useParams } from 'react-router'
+import { BookOpen, Printer } from 'lucide-react'
 import { useStudent } from '../../students/hooks/useStudents'
 import { useStudentReport } from '../hooks/useAcademic'
 import { useSchoolKey } from '../../../lib/useSchoolKey'
@@ -32,7 +32,6 @@ function formatGeneratedAt(iso: string) {
 
 export function StudentReportPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const { data: student } = useStudent(id!)
   const { data: report, isLoading } = useStudentReport(id!)
   const { schoolKey } = useSchoolKey()
@@ -69,9 +68,6 @@ export function StudentReportPage() {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 print:hidden">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} title="Voltar" aria-label="Voltar" className="shrink-0">
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
         <div className="flex-1 min-w-0">
           <h1
             className="font-bold truncate"
