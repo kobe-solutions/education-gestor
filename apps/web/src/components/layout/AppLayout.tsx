@@ -18,6 +18,7 @@ import { useSchool } from '../../features/schools/hooks/useSchools'
 import { NotificationsMenu } from '../../features/notifications/components/NotificationsMenu'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { ShortcutsHelp } from '../ShortcutsHelp'
+import { BackButton } from '../BackButton'
 import { useSchoolContext } from '../../contexts/SchoolContext'
 import { toast } from '../../lib/toast'
 
@@ -225,6 +226,7 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm md:px-7">
           <Button variant="ghost" size="icon" className="size-10 md:hidden" aria-label="Abrir menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20} /></Button>
+          <BackButton role={role} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{activeItem?.label ?? 'IRIS Educação'}</p>
             <p className="hidden truncate text-xs text-muted-foreground sm:block">{contextSchoolName ? `Escola ativa: ${contextSchoolName}` : ROLE_LABELS[role ?? ''] ?? 'Gestão escolar'}</p>
