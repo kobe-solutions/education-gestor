@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
-  ArrowLeft,
   Check,
   X,
   Calendar,
@@ -17,7 +16,7 @@ import {
   RotateCcw,
   AlertCircle,
 } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useTeacherDashboard, useTeacherDisplayName, type TeacherClass, type AttendanceSummaryEntry } from '../hooks/useTeacherDashboard'
 import { useClass } from '../../classes/hooks/useClasses'
 import { useClassAttendance, useRegisterBulkAttendance } from '../../academic/hooks/useAcademic'
@@ -886,13 +885,6 @@ export function AttendancePage() {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <Link
-            to="/professor"
-            className="flex items-center justify-center rounded-md w-8 h-8 transition-colors shrink-0 hover:bg-primary/10"
-            title="Voltar"
-          >
-            <ArrowLeft size={16} style={{ color: 'hsl(var(--foreground))' }} />
-          </Link>
           <div className="flex-1 min-w-0">
             <Skeleton className="h-7 w-48 rounded-md" />
             <Skeleton className="mt-2 h-4 w-64 rounded-md" />
@@ -912,13 +904,6 @@ export function AttendancePage() {
     return (
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <Link
-            to="/professor"
-            className="flex items-center justify-center rounded-md w-8 h-8 transition-colors shrink-0 hover:bg-primary/10"
-            title="Voltar"
-          >
-            <ArrowLeft size={16} style={{ color: 'hsl(var(--foreground))' }} />
-          </Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
               Frequência
@@ -955,13 +940,6 @@ export function AttendancePage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <Link
-          to="/professor"
-          className="flex items-center justify-center rounded-md w-8 h-8 transition-colors shrink-0 hover:bg-primary/10"
-          title="Voltar"
-        >
-          <ArrowLeft size={16} style={{ color: 'hsl(var(--foreground))' }} />
-        </Link>
         <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
             Frequência Escolar

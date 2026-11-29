@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   Users,
@@ -237,13 +236,6 @@ export function MyClassesPage() {
     <div className="space-y-6">
       {/* ── Header ──────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <Link
-          to="/professor"
-          className="flex items-center justify-center rounded-md w-8 h-8 transition-colors shrink-0 hover:bg-primary/10"
-          title="Voltar"
-        >
-          <ArrowLeft size={16} style={{ color: 'hsl(var(--foreground))' }} />
-        </Link>
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
             Minhas Turmas
