@@ -130,6 +130,33 @@ export function useCreateClassPeriod() {
   })
 }
 
+export function useCreateClassPeriodsBatch() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (periods: Array<{ name: string; startTime: string; endTime: string; order: number }>) => {
+      try {
+        const res = await api.post<ApiSuccessResponse<ClassPeriod[]>>('/class-periods/batch', { periods }, {
+          headers: { 'X-Skip-Error-Toast': 'true' },
+        })
+        return res.data.data
+      } catch (error) {
+        const status = typeof error === 'object' && error !== null && 'response' in error
+          ? (error.response as { status?: number } | undefined)?.status
+          : undefined
+        if (status !== 404) throw error
+
+        const created: ClassPeriod[] = []
+        for (const period of periods) {
+          const res = await api.post<ApiSuccessResponse<ClassPeriod>>('/class-periods', period)
+          created.push(res.data.data)
+        }
+        return created
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['class-periods'] }),
+  })
+}
+
 export function useUpdateClassPeriod() {
   const qc = useQueryClient()
   return useMutation({

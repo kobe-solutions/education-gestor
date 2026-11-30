@@ -12,6 +12,10 @@ export const createClassPeriodBodySchema = z.object({
   path: ['endTime'],
 })
 
+export const createClassPeriodsBatchBodySchema = z.object({
+  periods: z.array(createClassPeriodBodySchema).min(1).max(30),
+})
+
 export const updateClassPeriodBodySchema = z.object({
   name: z.string().min(1).optional(),
   startTime: z.string().regex(timeRegex, 'Formato HH:MM').optional(),
@@ -20,4 +24,5 @@ export const updateClassPeriodBodySchema = z.object({
 })
 
 export type CreateClassPeriodBody = z.infer<typeof createClassPeriodBodySchema>
+export type CreateClassPeriodsBatchBody = z.infer<typeof createClassPeriodsBatchBodySchema>
 export type UpdateClassPeriodBody = z.infer<typeof updateClassPeriodBodySchema>

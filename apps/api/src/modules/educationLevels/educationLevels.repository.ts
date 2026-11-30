@@ -21,18 +21,29 @@ type CreateInput = {
 }
 
 export async function createEducationLevelRepository(input: CreateInput) {
-  const [level] = await db
-    .insert(educationLevels)
-    .values({
-      schoolId: input.schoolId,
-      type: input.type,
-      modality: input.modality ?? null,
-      name: input.name,
-      active: input.active ?? true,
-    })
-    .returning(levelFields)
+  try {
+    const [level] = await db
+      .insert(educationLevels)
+      .values({
+        schoolId: input.schoolId,
+        type: input.type,
+        modality: input.modality ?? null,
+        name: input.name,
+        active: input.active ?? true,
+      })
+      .returning(levelFields)
 
-  return level
+    return level
+  } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      throw new Error('School not found')
+    }
+    throw error
+  }
+}
+
+function isForeignKeyViolation(error: unknown): error is { code: string } {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23503'
 }
 
 export async function listEducationLevelsRepository(schoolId: string) {

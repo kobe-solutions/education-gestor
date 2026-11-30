@@ -4,11 +4,12 @@ import { injectTenant } from '../../middlewares/tenant'
 import { authorizeRoles } from '../../middlewares/authorize'
 import { getSchoolId, MissingTenantError } from '../../lib/routeHelpers'
 import { errorHandler, successHandler } from '../../lib/responseHandlers'
-import { createClassPeriodBodySchema, updateClassPeriodBodySchema } from './classPeriods.schema'
+import { createClassPeriodBodySchema, createClassPeriodsBatchBodySchema, updateClassPeriodBodySchema } from './classPeriods.schema'
 import {
   listClassPeriodsService,
   getClassPeriodService,
   createClassPeriodService,
+  createClassPeriodsBatchService,
   updateClassPeriodService,
   deleteClassPeriodService,
 } from './classPeriods.service'
@@ -37,6 +38,9 @@ function handleClassPeriodError(
       return errorHandler(reply, 'O período de aula informado não foi encontrado.', 404)
     }
     if (error.message.includes('término')) {
+      return errorHandler(reply, error.message, 400)
+    }
+    if (error.message.includes('ordens dos períodos')) {
       return errorHandler(reply, error.message, 400)
     }
     if (error.message.includes('Não é possível excluir')) {
@@ -93,6 +97,20 @@ export async function classPeriodsRoutes(app: FastifyInstance) {
         error,
         reply,
         'Os dados do período de aula são inválidos. Confira os campos e tente novamente.',
+      )
+    }
+  })
+
+  app.post('/class-periods/batch', { preHandler: writeHandler }, async (request, reply) => {
+    try {
+      const body = createClassPeriodsBatchBodySchema.parse(request.body)
+      const periods = await createClassPeriodsBatchService(getSchoolId(request), body)
+      return successHandler(reply, 'Períodos de aula criados com sucesso.', 201, periods)
+    } catch (error) {
+      return handleClassPeriodError(
+        error,
+        reply,
+        'Os dados dos períodos de aula são inválidos. Confira os campos e tente novamente.',
       )
     }
   })

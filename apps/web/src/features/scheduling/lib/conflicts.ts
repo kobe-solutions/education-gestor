@@ -27,13 +27,13 @@ export function findSelectedPeriodOverlaps(
 export function findSlotConflicts(
   slots: TimetableSlot[],
   classPeriods: ClassPeriodLike[],
-  opts: { teacherId: string; weekDay: string; classPeriodId: string; excludeSlotId?: string },
+  opts: { teacherId: string; classId: string; weekDay: string; classPeriodId: string; excludeSlotId?: string },
 ): TimetableSlot[] {
   const target = classPeriods.find((cp) => cp.id === opts.classPeriodId)
   if (!target) return []
 
   return slots.filter((s) => {
-    if (s.teacherId !== opts.teacherId) return false
+    if (s.teacherId !== opts.teacherId && s.classId !== opts.classId) return false
     if (s.weekDay !== opts.weekDay) return false
     if (opts.excludeSlotId && s.id === opts.excludeSlotId) return false
 
@@ -51,7 +51,7 @@ export function computeConflictingSlotIds(slots: TimetableSlot[], classPeriods: 
     for (let j = i + 1; j < slots.length; j++) {
       const a = slots[i]
       const b = slots[j]
-      if (a.teacherId !== b.teacherId || a.weekDay !== b.weekDay) continue
+      if ((a.teacherId !== b.teacherId && a.classId !== b.classId) || a.weekDay !== b.weekDay) continue
 
       const pa = classPeriods.find((cp) => cp.id === a.classPeriodId)
       const pb = classPeriods.find((cp) => cp.id === b.classPeriodId)

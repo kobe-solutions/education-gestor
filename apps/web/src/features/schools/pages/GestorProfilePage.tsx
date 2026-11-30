@@ -118,33 +118,33 @@ export function GestorProfilePage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-4 overflow-hidden sm:space-y-6">
       <PageHead
         title="Perfil da Escola e Critérios"
         subtitle="Atualize os dados da gestão, senha de acesso e regras de aprovação do boletim."
       />
 
       <Card>
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-3">
+        <CardHeader className="px-4 sm:px-6">
+          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
               {school?.logoUrl ? (
                 <img
                   src={school.logoUrl}
                   alt={school.name}
-                  className="h-14 w-14 rounded-xl object-cover border"
+                  className="h-12 w-12 rounded-xl border object-cover sm:h-14 sm:w-14"
                 />
               ) : (
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-14 sm:w-14">
                   <School className="h-7 w-7" />
                 </div>
               )}
-              <div>
-                <CardTitle>{school?.name ?? 'Minha Escola'}</CardTitle>
-                <CardDescription>Identificador: {school?.slug}</CardDescription>
+              <div className="min-w-0">
+                <CardTitle className="break-words">{school?.name ?? 'Minha Escola'}</CardTitle>
+                <CardDescription className="break-all">Identificador: {school?.slug}</CardDescription>
               </div>
             </div>
-            <div>
+            <div className="w-full shrink-0 sm:w-auto">
               <input
                 ref={logoInputRef}
                 type="file"
@@ -160,6 +160,7 @@ export function GestorProfilePage() {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 disabled={uploadLogo.isPending}
                 onClick={() => logoInputRef.current?.click()}
               >
@@ -173,12 +174,12 @@ export function GestorProfilePage() {
 
       <form onSubmit={profileForm.handleSubmit((data) => saveProfile.mutate(data))} className="space-y-6">
         <Card>
-          <CardHeader>
+          <CardHeader className="px-4 sm:px-6">
             <CardTitle className="text-base">Dados da Gestão e Instituição</CardTitle>
             <CardDescription>Informações exibidas no painel e nos documentos emitidos pela escola.</CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+          <CardContent className="grid min-w-0 grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-6">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-school-name">Nome da escola *</Label>
               <Input id="gestor-school-name" {...profileForm.register('name')} />
               {profileForm.formState.errors.name && (
@@ -186,7 +187,7 @@ export function GestorProfilePage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-school-email">E-mail de acesso (Gestor) *</Label>
               <Input id="gestor-school-email" type="email" {...profileForm.register('email')} />
               {profileForm.formState.errors.email && (
@@ -194,17 +195,17 @@ export function GestorProfilePage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-director">Diretor(a)</Label>
               <Input id="gestor-director" placeholder="Nome do(a) diretor(a)" {...profileForm.register('director')} />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-coordinator">Coordenador(a)</Label>
               <Input id="gestor-coordinator" placeholder="Nome do(a) coordenador(a)" {...profileForm.register('coordinator')} />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-phone">Telefone</Label>
               <MaskedInput
                 id="gestor-phone"
@@ -214,7 +215,7 @@ export function GestorProfilePage() {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-address">Endereço</Label>
               <Input id="gestor-address" placeholder="Rua, número, bairro..." {...profileForm.register('address')} />
             </div>
@@ -222,7 +223,7 @@ export function GestorProfilePage() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="px-4 sm:px-6">
             <CardTitle className="flex items-center gap-2 text-base">
               <ShieldCheck className="h-4 w-4 text-primary" />
               Critérios de Aprovação (Boletim)
@@ -231,8 +232,8 @@ export function GestorProfilePage() {
               Defina a média mínima e a frequência mínima exigidas para aprovação nos boletins escolares.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+          <CardContent className="grid min-w-0 grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-6">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-min-grade">Média mínima para aprovação (0 a 10) *</Label>
               <Input
                 id="gestor-min-grade"
@@ -247,7 +248,7 @@ export function GestorProfilePage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-min-attendance">Frequência mínima (%) *</Label>
               <Input
                 id="gestor-min-attendance"
@@ -263,24 +264,24 @@ export function GestorProfilePage() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end">
-          <Button type="submit" disabled={saveProfile.isPending}>
+        <div className="flex justify-stretch sm:justify-end">
+          <Button type="submit" className="w-full sm:w-auto" disabled={saveProfile.isPending}>
             {saveProfile.isPending ? 'Salvando...' : 'Salvar alterações'}
           </Button>
         </div>
       </form>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="px-4 sm:px-6">
           <CardTitle className="flex items-center gap-2 text-base">
             <KeyRound className="h-4 w-4 text-primary" />
             Alterar Senha de Acesso
           </CardTitle>
           <CardDescription>Mínimo de 8 caracteres.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={passwordForm.handleSubmit((data) => savePassword.mutate(data))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+        <CardContent className="px-4 sm:px-6">
+          <form onSubmit={passwordForm.handleSubmit((data) => savePassword.mutate(data))} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-new-password">Nova senha *</Label>
               <div className="relative">
                 <Input
@@ -303,7 +304,7 @@ export function GestorProfilePage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="gestor-confirm-password">Confirmar nova senha *</Label>
               <Input
                 id="gestor-confirm-password"
@@ -315,8 +316,8 @@ export function GestorProfilePage() {
               )}
             </div>
 
-            <div className="sm:col-span-2 flex justify-end">
-              <Button type="submit" variant="outline" disabled={savePassword.isPending}>
+            <div className="flex justify-stretch sm:col-span-2 sm:justify-end">
+              <Button type="submit" variant="outline" className="w-full sm:w-auto" disabled={savePassword.isPending}>
                 {savePassword.isPending ? 'Atualizando...' : 'Atualizar senha'}
               </Button>
             </div>

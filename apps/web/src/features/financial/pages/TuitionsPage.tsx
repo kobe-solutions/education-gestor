@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { Plus, EyeOff, FileText, Receipt, Pencil, Layers, RotateCcw } from 'lucide-react'
+import { Plus, EyeOff, FileText, Receipt, Pencil, Layers, RotateCcw, Upload } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from '../../../lib/toast'
 import { extractErrorMessage } from '../../../lib/errors'
@@ -303,7 +303,7 @@ export function TuitionsPage() {
               disabled={uploadBoleto.isPending}
               onClick={() => fileInputRefs.current[`boleto-${t.id}`]?.click()}
             >
-              <FileText className="h-4 w-4" />
+              <Upload className="h-4 w-4" />
               <span className="sr-only">{uploadBoleto.isPending ? 'Enviando boleto...' : 'Anexar boleto'}</span>
             </Button>
             {t.boletoUrl && (
