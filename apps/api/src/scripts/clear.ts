@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import { db } from '../db'
 import { tuitions } from '../db/schema/financial'
-import { attendances, grades } from '../db/schema/academic'
+import { assessments, attendances, grades, periodGradeConfigs } from '../db/schema/academic'
 import { classStudents } from '../db/schema/classRelations'
 import { timetableSlots } from '../db/schema/timetableSlots'
 import { teacherSubjects } from '../db/schema/teacherSubjects'
@@ -22,12 +22,18 @@ import { auditLogs } from '../db/schema/auditLog'
 import { teacherDocuments } from '../db/schema/teacherDocuments'
 import { schools } from '../db/schema/schools'
 import { admins } from '../db/schema/admins'
+import { demands } from '../db/schema/demands'
+import { lessonRecords } from '../db/schema/lessonRecords'
+import { secretariaSchools, secretarias } from '../db/schema/secretarias'
 
 // Ordem respeitando FKs (filhos antes dos pais)
 const TABELAS = [
   { nome: 'tuitions', tabela: tuitions },
   { nome: 'attendances', tabela: attendances },
   { nome: 'grades', tabela: grades },
+  { nome: 'lesson_records', tabela: lessonRecords },
+  { nome: 'assessments', tabela: assessments },
+  { nome: 'period_grade_configs', tabela: periodGradeConfigs },
   { nome: 'timetable_slots', tabela: timetableSlots },
   { nome: 'class_students', tabela: classStudents },
   { nome: 'teacher_subjects', tabela: teacherSubjects },
@@ -47,6 +53,9 @@ const TABELAS = [
   { nome: 'calendar_events', tabela: calendarEvents },
   { nome: 'events', tabela: events },
   { nome: 'audit_logs', tabela: auditLogs },
+  { nome: 'demands', tabela: demands },
+  { nome: 'secretaria_schools', tabela: secretariaSchools },
+  { nome: 'secretarias', tabela: secretarias },
   { nome: 'schools', tabela: schools },
   { nome: 'admins', tabela: admins },
 ] as const
