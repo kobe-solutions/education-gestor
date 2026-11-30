@@ -154,6 +154,7 @@ export function TimetablePage() {
       const period = classPeriods.find((item) => item.id === periodId)
       const conflicts = findSlotConflicts(allSlots, classPeriods, {
         teacherId: teacherIdValue,
+        classId: schoolClass?.id ?? '',
         weekDay: day,
         classPeriodId: periodId,
       })

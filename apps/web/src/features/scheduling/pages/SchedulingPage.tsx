@@ -73,7 +73,7 @@ interface AssignTarget {
 // ─── Componente: Teacher Card (sidebar) ───────────────────────────────────────
 
 interface TeacherCardProps {
-  teacher: { id: string; name: string; position: string | null }
+  teacher: { id: string; name: string; position: string | null; subjects: { id: string; name: string }[] }
   colorIdx: number
   assignmentCount: number
   isSelected: boolean
@@ -114,7 +114,9 @@ function TeacherCard({ teacher, colorIdx, assignmentCount, isSelected, onSelect 
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate leading-tight">{teacher.name}</p>
-        <p className="text-[11px] text-muted-foreground truncate">{teacher.position ?? 'Professor'}</p>
+        <p className="text-[11px] text-muted-foreground truncate" title={teacher.subjects.map((subject) => subject.name).join(', ') || undefined}>
+          {teacher.subjects.length > 0 ? teacher.subjects.map((subject) => subject.name).join(', ') : 'Nenhuma disciplina'}
+        </p>
       </div>
       {assignmentCount > 0 && (
         <span className="shrink-0 text-[10px] font-semibold bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
@@ -147,7 +149,7 @@ function SlotPill({ slot, colorIdx, conflicting = false, onRemove }: SlotPillPro
         <span className="text-[9px] font-bold text-white">{initials(slot.teacher.name)}</span>
       </div>
       <div className="min-w-0">
-        <p className="truncate leading-tight" style={{ maxWidth: 100 }}>{slot.subject.name}</p>
+        <p className="line-clamp-2 break-words leading-tight" style={{ maxWidth: 150 }}>{slot.subject.name}</p>
         <p className="text-[10px] opacity-70 font-normal">{slot.classPeriod.startTime}–{slot.classPeriod.endTime}</p>
       </div>
       {conflicting && (
@@ -170,23 +172,24 @@ function SlotPill({ slot, colorIdx, conflicting = false, onRemove }: SlotPillPro
   )
 }
 
-// ─── Componente: Class Column ──────────────────────────────────────────────
+// ─── Componente: Day Column ─────────────────────────────────────────────────
 
-interface ClassColumnProps {
-    schoolClass: { id: string; name: string; shift: string; serie: { name: string } | null; academicYearId: string | null }
+interface DayColumnProps {
+  day: string
+  schoolClass: { id: string; name: string; shift: string; serie: { name: string } | null; academicYearId: string | null }
   slots: TimetableSlot[]
   selectedTeacher: { id: string; name: string } | null
   teacherColorMap: Record<string, number>
   conflictingSlotIds: Set<string>
-  onDrop: (classId: string, teacherId: string, teacherName: string) => void
-  onClickAdd: (classId: string, prefillTeacherId?: string, prefillTeacherName?: string) => void
+  onDrop: (classId: string, teacherId: string, teacherName: string, day: string) => void
+  onClickAdd: (classId: string, prefillTeacherId?: string, prefillTeacherName?: string, day?: string) => void
   onDeleteSlot: (slotId: string, classId: string) => void
 }
 
-function ClassColumn({
-  schoolClass, slots, selectedTeacher, teacherColorMap, conflictingSlotIds,
+function DayColumn({
+  day, schoolClass, slots, selectedTeacher, teacherColorMap, conflictingSlotIds,
   onDrop, onClickAdd, onDeleteSlot,
-}: ClassColumnProps) {
+}: DayColumnProps) {
   const [dragOver, setDragOver] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [justReceived, setJustReceived] = useState(false)
@@ -197,12 +200,6 @@ function ClassColumn({
     setTimeout(() => setJustReceived(false), 500)
   }
 
-  const slotsByDay = WEEK_DAYS_ORDER.reduce<Record<string, TimetableSlot[]>>((acc, day) => {
-    const ds = slots.filter((s) => s.weekDay === day)
-    if (ds.length > 0) acc[day] = ds
-    return acc
-  }, {})
-
   const shiftKey = schoolClass.shift.toLowerCase()
   const shiftLabel = formatShiftLabel(schoolClass.shift)
   const shiftBadge = SHIFT_BADGE_CLASSES[shiftKey] ?? 'bg-muted text-muted-foreground border-border'
@@ -210,7 +207,7 @@ function ClassColumn({
   return (
     <div
       className={[
-        'flex flex-col rounded-2xl border-2 shrink-0 w-64 transition-all duration-150',
+        'flex min-h-[28rem] flex-col rounded-2xl border-2 transition-all duration-150',
         justReceived
           ? 'animate-card-receive border-border bg-muted/20'
           : dragOver
@@ -234,7 +231,7 @@ function ClassColumn({
         const teacherId = e.dataTransfer.getData('teacherId')
         const teacherName = e.dataTransfer.getData('teacherName')
         if (teacherId) {
-          onDrop(schoolClass.id, teacherId, teacherName)
+          onDrop(schoolClass.id, teacherId, teacherName, day)
           triggerReceiveAnimation()
         }
       }}
@@ -242,19 +239,15 @@ function ClassColumn({
       {/* Header */}
       <div className="flex items-start justify-between p-3 pb-2">
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm truncate">{schoolClass.name}</p>
+          <p className="whitespace-nowrap font-semibold text-sm">{WEEK_DAY_LABELS[day]}</p>
           <div className="flex items-center gap-1.5 mt-0.5">
-            {schoolClass.serie && (
-              <span className="text-[10px] text-muted-foreground">{schoolClass.serie.name}</span>
-            )}
-            <span className={`text-[10px] border rounded px-1.5 py-0.5 font-medium ${shiftBadge}`}>
-              {shiftLabel}
-            </span>
+            <span className="text-[10px] text-muted-foreground">{schoolClass.name}</span>
+            <span className={`text-[10px] border rounded px-1.5 py-0.5 font-medium ${shiftBadge}`}>{shiftLabel}</span>
           </div>
         </div>
         <div className="flex items-center gap-1 ml-2">
           <span className="text-[10px] text-muted-foreground font-medium">{slots.length} aulas</span>
-          <Button variant="ghost" size="icon" aria-label={collapsed ? 'Expandir turma' : 'Recolher turma'} className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={() => setCollapsed((v) => !v)}>
+          <Button variant="ghost" size="icon" aria-label={collapsed ? 'Expandir dia' : 'Recolher dia'} className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={() => setCollapsed((v) => !v)}>
             {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </Button>
         </div>
@@ -267,29 +260,20 @@ function ClassColumn({
         </div>
       )}
 
-      {/* Slots by day */}
+      {/* Slots for this day */}
       {!collapsed && (
-        <div className="flex-1 overflow-y-auto px-3 pb-2 space-y-3 max-h-120">
-          {Object.keys(slotsByDay).length === 0 ? (
+        <div className="flex-1 overflow-y-auto px-3 pb-2 space-y-2 max-h-[32rem]">
+          {slots.length === 0 ? (
             <p className="text-[11px] text-muted-foreground text-center py-4">Nenhuma aula alocada</p>
           ) : (
-            Object.entries(slotsByDay).map(([day, daySlots]) => (
-              <div key={day}>
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-                  {WEEK_DAY_LABELS[day]}
-                </p>
-                <div className="space-y-1">
-                  {daySlots.map((slot) => (
-                    <SlotPill
-                      key={slot.id}
-                      slot={slot}
-                      colorIdx={teacherColorMap[slot.teacherId] ?? 0}
-                      conflicting={conflictingSlotIds.has(slot.id)}
-                      onRemove={() => onDeleteSlot(slot.id, slot.classId)}
-                    />
-                  ))}
-                </div>
-              </div>
+            slots.map((slot) => (
+              <SlotPill
+                key={slot.id}
+                slot={slot}
+                colorIdx={teacherColorMap[slot.teacherId] ?? 0}
+                conflicting={conflictingSlotIds.has(slot.id)}
+                onRemove={() => onDeleteSlot(slot.id, slot.classId)}
+              />
             ))
           )}
         </div>
@@ -308,8 +292,8 @@ function ClassColumn({
           ].join(' ')}
           onClick={() =>
             selectedTeacher
-              ? onClickAdd(schoolClass.id, selectedTeacher.id, selectedTeacher.name)
-              : onClickAdd(schoolClass.id)
+              ? onClickAdd(schoolClass.id, selectedTeacher.id, selectedTeacher.name, day)
+              : onClickAdd(schoolClass.id, undefined, undefined, day)
           }
         >
           <Plus className="h-3.5 w-3.5" />
@@ -343,7 +327,7 @@ export function SchedulingPage() {
 
   const [searchParams, setSearchParams] = useSearchParams()
   const teacherSearch = searchParams.get('teacher') ?? ''
-  const classSearch = searchParams.get('class') ?? ''
+  const selectedClassId = searchParams.get('classId') ?? ''
   const selectedTeacherId = searchParams.get('teacherId')
   const selectedTeacher: { id: string; name: string } | null = selectedTeacherId
     ? (() => { const t = teachers.find((t) => t.id === selectedTeacherId); return t ? { id: t.id, name: t.name } : null })()
@@ -376,16 +360,14 @@ export function SchedulingPage() {
     t.name.toLowerCase().includes(teacherSearch.toLowerCase())
   )
 
-  const filteredClasses = classes.filter((c) =>
-    c.name.toLowerCase().includes(classSearch.toLowerCase())
-  )
+  const selectedClass = classes.find((schoolClass) => schoolClass.id === selectedClassId) ?? null
 
-  function openAssignForm(classId: string, teacherId?: string, teacherName?: string) {
+  function openAssignForm(classId: string, teacherId?: string, teacherName?: string, day?: string) {
     const targetTeacherId = teacherId ?? selectedTeacher?.id ?? ''
     const teacherObj = teachers.find((t) => t.id === targetTeacherId)
     setAssignTarget({ classId, teacherId, teacherName })
     setFormTeacher(targetTeacherId)
-    setSelectedDays([])
+    setSelectedDays(day ? [day] : [])
     setSelectedPeriods([])
     setFormSubject(teacherObj?.subjects.length === 1 ? teacherObj.subjects[0].id : '')
   }
@@ -410,8 +392,8 @@ export function SchedulingPage() {
     ? selectedDays.filter((day) => !selectedFormTeacher.availableDays?.includes(day))
     : []
 
-  function handleDrop(classId: string, teacherId: string, teacherName: string) {
-    openAssignForm(classId, teacherId, teacherName)
+  function handleDrop(classId: string, teacherId: string, teacherName: string, day: string) {
+    openAssignForm(classId, teacherId, teacherName, day)
   }
 
   async function handleAssign() {
@@ -434,7 +416,7 @@ export function SchedulingPage() {
     })
   }
 
-  function handleDeleteSlot(slotId: string, classId: string) {
+  function handleDeleteSlot(slotId: string, _classId: string) {
     deleteSlotApiMutation.mutate(slotId)
   }
 
@@ -443,6 +425,7 @@ export function SchedulingPage() {
       const period = classPeriods.find((item) => item.id === periodId)
       const conflicts = findSlotConflicts(allSlots, classPeriods, {
         teacherId: formTeacher,
+        classId: assignTarget?.classId ?? '',
         weekDay: day,
         classPeriodId: periodId,
       })
@@ -529,38 +512,50 @@ export function SchedulingPage() {
         </div>
       </aside>
 
-      {/* ── Main: Kanban das turmas ───────────────────────────────────────── */}
+      {/* ── Main: Kanban dos dias da turma selecionada ───────────────────── */}
       <div className="flex flex-col flex-1 min-w-0 gap-3 overflow-hidden">
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-col gap-3 shrink-0 rounded-xl border bg-card/70 p-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'hsl(var(--muted-foreground))', letterSpacing: '0.06em' }}>Turmas</p>
-            <p className="text-[11px] mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>
-              Arraste um professor até a turma ou selecione e toque em +
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Turma selecionada</p>
+            <p className="text-[11px] mt-0.5 text-muted-foreground/70">Escolha uma turma para organizar a semana por dia.</p>
           </div>
-          <div className="ml-auto w-52">
-            <SearchInput
-              value={classSearch}
-              onChange={(v) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!v) next.delete('class'); else next.set('class', v); return next })}
-              placeholder="Filtrar turmas..."
-              className="h-8 text-sm"
-            />
-          </div>
+          <Select
+            value={selectedClassId}
+            onValueChange={(value) => setSearchParams((prev) => {
+              const next = new URLSearchParams(prev)
+              if (!value) next.delete('classId')
+              else next.set('classId', value)
+              return next
+            })}
+            items={classes.map((schoolClass) => ({ value: schoolClass.id, label: schoolClass.name }))}
+          >
+            <SelectTrigger className="w-full sm:w-72"><SelectValue placeholder="Selecione uma turma" /></SelectTrigger>
+            <SelectContent>
+              {classes.map((schoolClass) => (
+                <SelectItem key={schoolClass.id} value={schoolClass.id}>
+                  {schoolClass.name}{schoolClass.serie ? ` · ${schoolClass.serie.name}` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {filteredClasses.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">Nenhuma turma cadastrada</p>
+        {!selectedClass ? (
+          <div className="flex-1 flex items-center justify-center rounded-xl border border-dashed bg-muted/10">
+            <div className="text-center">
+              <p className="text-sm font-medium">Selecione uma turma para começar</p>
+              <p className="mt-1 text-xs text-muted-foreground">Os dias da semana aparecerão aqui como colunas.</p>
+            </div>
           </div>
         ) : (
-          <div className="flex-1 flex gap-4 overflow-x-auto pb-4">
-            {filteredClasses.map((schoolClass) => {
-              const classSlots = allSlots.filter((s) => s.classId === schoolClass.id)
-              return (
-                <ClassColumn
-                  key={schoolClass.id}
-                  schoolClass={schoolClass}
-                  slots={classSlots}
+          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-4">
+            <div className="grid min-w-[78rem] grid-cols-[repeat(6,minmax(13rem,1fr))] gap-3">
+              {WEEK_DAYS_ORDER.map((day) => (
+                <DayColumn
+                  key={day}
+                  day={day}
+                  schoolClass={selectedClass}
+                  slots={allSlots.filter((slot) => slot.classId === selectedClass.id && slot.weekDay === day)}
                   selectedTeacher={selectedTeacher}
                   teacherColorMap={teacherColorMap}
                   conflictingSlotIds={conflictingSlotIds}
@@ -568,8 +563,8 @@ export function SchedulingPage() {
                   onClickAdd={openAssignForm}
                   onDeleteSlot={handleDeleteSlot}
                 />
-              )
-            })}
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -715,7 +710,7 @@ export function SchedulingPage() {
                   Conflito de horário
                 </p>
                 <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-0.5">
-                  Este professor já tem aula em: {assignConflicts.map((conflict) => `${WEEK_DAY_LABELS[conflict.day]} — ${conflict.period} (${conflict.classNames.join(', ')})`).join('; ')}. Desmarque esses horários ou escolha outro professor.
+                  O professor ou a turma já tem aula em: {assignConflicts.map((conflict) => `${WEEK_DAY_LABELS[conflict.day]} — ${conflict.period} (${conflict.classNames.join(', ')})`).join('; ')}. Desmarque esses horários ou escolha outro professor ou horário.
                 </p>
               </div>
             </div>
