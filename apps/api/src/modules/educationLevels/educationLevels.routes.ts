@@ -44,6 +44,7 @@ export async function educationLevelsRoutes(app: FastifyInstance) {
       return successHandler(reply, 'Nível de ensino criado com sucesso.', 201, level)
     } catch (error) {
       return handleRouteError(reply, error, 'Os dados do nível de ensino são inválidos.', [
+        { message: 'School not found', status: 404, responseMessage: 'A escola ativa não existe mais. Faça login novamente ou selecione uma escola válida.' },
         { message: 'Education level already exists with this name', status: 409, responseMessage: 'Já existe um nível de ensino com este nome.' },
       ])
     }
