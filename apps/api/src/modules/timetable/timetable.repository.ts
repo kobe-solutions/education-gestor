@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from 'drizzle-orm'
+import { and, eq, gt, inArray, lt, ne, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { timetableSlots, subjects, teachers, classPeriods } from '../../db/schema'
 
@@ -72,24 +72,38 @@ export async function findTimetableSlotByIdRepository(schoolId: string, id: stri
 
 export async function findConflictingSlotRepository(
   teacherId: string,
+  classId: string,
   weekDay: string,
   classPeriodId: string,
   academicYearId: string,
   excludeSlotId?: string,
+  schoolId?: string,
 ) {
-  const conditions = [
-    eq(timetableSlots.teacherId, teacherId),
-    eq(timetableSlots.weekDay, weekDay),
-    eq(timetableSlots.classPeriodId, classPeriodId),
-    eq(timetableSlots.academicYearId, academicYearId),
-  ]
+  const periodConditions = [eq(classPeriods.id, classPeriodId)]
+  if (schoolId) periodConditions.push(eq(classPeriods.schoolId, schoolId))
+  const [targetPeriod] = await db
+    .select({ startTime: classPeriods.startTime, endTime: classPeriods.endTime })
+    .from(classPeriods)
+    .where(and(...periodConditions))
+    .limit(1)
 
-  if (excludeSlotId) conditions.push(ne(timetableSlots.id, excludeSlotId))
+  if (!targetPeriod) return undefined
+
+  const slotConditions = [
+    or(eq(timetableSlots.teacherId, teacherId), eq(timetableSlots.classId, classId)),
+    eq(timetableSlots.weekDay, weekDay),
+    eq(timetableSlots.academicYearId, academicYearId),
+    lt(classPeriods.startTime, targetPeriod.endTime),
+    gt(classPeriods.endTime, targetPeriod.startTime),
+  ]
+  if (excludeSlotId) slotConditions.push(ne(timetableSlots.id, excludeSlotId))
+  if (schoolId) slotConditions.push(eq(timetableSlots.schoolId, schoolId))
 
   const [conflict] = await db
     .select({ id: timetableSlots.id })
     .from(timetableSlots)
-    .where(and(...conditions))
+    .innerJoin(classPeriods, eq(timetableSlots.classPeriodId, classPeriods.id))
+    .where(and(...slotConditions))
     .limit(1)
 
   return conflict
@@ -102,6 +116,7 @@ export async function listTeacherSlotTimesByDaysRepository(
   weekDays: string[],
 ) {
   return db.select({
+    id: timetableSlots.id,
     weekDay: timetableSlots.weekDay,
     startTime: classPeriods.startTime,
     endTime: classPeriods.endTime,
@@ -111,6 +126,28 @@ export async function listTeacherSlotTimesByDaysRepository(
     .where(and(
       eq(timetableSlots.schoolId, schoolId),
       eq(timetableSlots.teacherId, teacherId),
+      eq(timetableSlots.academicYearId, academicYearId),
+      inArray(timetableSlots.weekDay, weekDays),
+    ))
+}
+
+export async function listClassSlotTimesByDaysRepository(
+  schoolId: string,
+  classId: string,
+  academicYearId: string,
+  weekDays: string[],
+) {
+  return db.select({
+    id: timetableSlots.id,
+    weekDay: timetableSlots.weekDay,
+    startTime: classPeriods.startTime,
+    endTime: classPeriods.endTime,
+  })
+    .from(timetableSlots)
+    .innerJoin(classPeriods, eq(timetableSlots.classPeriodId, classPeriods.id))
+    .where(and(
+      eq(timetableSlots.schoolId, schoolId),
+      eq(timetableSlots.classId, classId),
       eq(timetableSlots.academicYearId, academicYearId),
       inArray(timetableSlots.weekDay, weekDays),
     ))

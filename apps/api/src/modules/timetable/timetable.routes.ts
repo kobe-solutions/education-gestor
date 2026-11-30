@@ -61,6 +61,7 @@ export async function timetableRoutes(app: FastifyInstance) {
       return successHandler(reply, 'Horário criado com sucesso.', 201, slot)
     } catch (error) {
       return handleRouteError(reply, error, 'Os dados do horário são inválidos.', [
+        { message: 'Teacher or class already has a slot at this time', status: 409, responseMessage: 'O professor ou a turma já possui aula neste horário.' },
         { message: 'Teacher already has a slot at this time', status: 409, responseMessage: 'O professor já possui aula neste horário.' },
       ])
     }
@@ -73,6 +74,7 @@ export async function timetableRoutes(app: FastifyInstance) {
       return successHandler(reply, 'Horários criados com sucesso.', 201, { created: slots.length })
     } catch (error) {
       return handleRouteError(reply, error, 'Os dados dos horários são inválidos.', [
+        { message: 'Teacher or class already has a slot at this time', status: 409, responseMessage: 'O professor ou a turma já possui aula em um ou mais horários selecionados. Revise os dias e horários.' },
         { message: 'Teacher already has a slot at this time', status: 409, responseMessage: 'O professor já tem aula em um ou mais horários selecionados. Revise os dias e horários.' },
         { message: 'Class period not found', status: 400, responseMessage: 'Um dos horários selecionados não está mais disponível. Atualize a página e tente novamente.' },
       ])
