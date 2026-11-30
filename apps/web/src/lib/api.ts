@@ -35,6 +35,8 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const isLoginRequest = error.config?.url === '/sessions'
+    const requestHeaders = error.config?.headers
+    const skipErrorToast = requestHeaders?.['X-Skip-Error-Toast'] === 'true' || requestHeaders?.['x-skip-error-toast'] === 'true'
 
     if (status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
@@ -44,11 +46,11 @@ api.interceptors.response.use(
       return new Promise(() => {})
     }
 
-    if (status === 403) {
+    if (!skipErrorToast && status === 403) {
       toast.error(extractErrorMessage(error, 'Acesso negado. Você não tem permissão para esta ação.'))
-    } else if (status && status >= 500) {
+    } else if (!skipErrorToast && status && status >= 500) {
       toast.error(extractErrorMessage(error, 'Erro interno do servidor. Tente novamente mais tarde.'))
-    } else if (status && status >= 400 && status < 500) {
+    } else if (!skipErrorToast && status && status >= 400 && status < 500) {
       const msg = extractErrorMessage(error)
       if (msg) toast.error(msg)
     }
