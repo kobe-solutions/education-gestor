@@ -51,6 +51,10 @@ export async function createClassPeriodRepository(input: CreateInput) {
   return period
 }
 
+export async function createClassPeriodsRepository(inputs: CreateInput[]) {
+  return db.insert(classPeriods).values(inputs).returning(baseSelect)
+}
+
 export async function updateClassPeriodRepository(schoolId: string, id: string, input: UpdateInput) {
   const [period] = await db
     .update(classPeriods)

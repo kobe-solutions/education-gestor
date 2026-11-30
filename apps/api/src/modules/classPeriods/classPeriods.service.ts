@@ -2,10 +2,11 @@ import {
   findAllClassPeriodsRepository,
   findClassPeriodByIdRepository,
   createClassPeriodRepository,
+  createClassPeriodsRepository,
   updateClassPeriodRepository,
   deleteClassPeriodRepository,
 } from './classPeriods.repository'
-import type { CreateClassPeriodBody, UpdateClassPeriodBody } from './classPeriods.schema'
+import type { CreateClassPeriodBody, CreateClassPeriodsBatchBody, UpdateClassPeriodBody } from './classPeriods.schema'
 
 export async function listClassPeriodsService(schoolId: string) {
   return findAllClassPeriodsRepository(schoolId)
@@ -25,6 +26,19 @@ export async function createClassPeriodService(schoolId: string, body: CreateCla
     endTime: body.endTime,
     order: body.order,
   })
+}
+
+export async function createClassPeriodsBatchService(schoolId: string, body: CreateClassPeriodsBatchBody) {
+  const orders = body.periods.map((period) => period.order)
+  if (new Set(orders).size !== orders.length) throw new Error('As ordens dos períodos devem ser únicas.')
+
+  return createClassPeriodsRepository(body.periods.map((period) => ({
+    schoolId,
+    name: period.name.trim(),
+    startTime: period.startTime,
+    endTime: period.endTime,
+    order: period.order,
+  })))
 }
 
 export async function updateClassPeriodService(
