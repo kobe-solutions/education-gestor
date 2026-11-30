@@ -151,7 +151,7 @@ export function SubjectsPage() {
 
   const activeMutation = editing ? updateApiMutation : createApiMutation
   const isPending = activeMutation.isPending
-  const apiError = extractErrorMessage(activeMutation.error)
+  const apiError = activeMutation.error ? extractErrorMessage(activeMutation.error) : null
 
   return (
     <div className="space-y-5">
