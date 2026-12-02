@@ -36,6 +36,7 @@ import { extname, resolve, sep } from "node:path";
 export function buildApp() {
   const app = Fastify({
     logger: env.NODE_ENV === "development",
+    trustProxy: env.NODE_ENV === "production",
   });
 
   app.register(fastifyCors, { origin: true });
@@ -44,28 +45,29 @@ export function buildApp() {
   app.register(fastifyRateLimit, globalRateLimitConfig);
 
   const webDistPath = resolve(__dirname, '../../web/dist')
+  const apiOptions = { prefix: env.API_PREFIX || undefined }
 
-  app.register(authRoutes);
-  app.register(schoolsRoutes);
-  app.register(secretariasRoutes);
-  app.register(subjectsRoutes);
-  app.register(teachersRoutes);
-  app.register(studentsRoutes);
-  app.register(schoolClassesRoutes);
-  app.register(academicYearsRoutes);
-  app.register(academicPeriodsRoutes);
-  app.register(eventsRoutes);
-  app.register(academicRoutes);
-  app.register(financialRoutes);
-  app.register(dashboardRoutes);
-  app.register(educationLevelsRoutes);
-  app.register(seriesRoutes);
-  app.register(classPeriodsRoutes);
-  app.register(timetableRoutes);
-  app.register(auditRoutes);
-  app.register(teacherDashboardRoutes);
-  app.register(demandsRoutes);
-  app.register(lessonRecordsRoutes);
+  app.register(authRoutes, apiOptions);
+  app.register(schoolsRoutes, apiOptions);
+  app.register(secretariasRoutes, apiOptions);
+  app.register(subjectsRoutes, apiOptions);
+  app.register(teachersRoutes, apiOptions);
+  app.register(studentsRoutes, apiOptions);
+  app.register(schoolClassesRoutes, apiOptions);
+  app.register(academicYearsRoutes, apiOptions);
+  app.register(academicPeriodsRoutes, apiOptions);
+  app.register(eventsRoutes, apiOptions);
+  app.register(academicRoutes, apiOptions);
+  app.register(financialRoutes, apiOptions);
+  app.register(dashboardRoutes, apiOptions);
+  app.register(educationLevelsRoutes, apiOptions);
+  app.register(seriesRoutes, apiOptions);
+  app.register(classPeriodsRoutes, apiOptions);
+  app.register(timetableRoutes, apiOptions);
+  app.register(auditRoutes, apiOptions);
+  app.register(teacherDashboardRoutes, apiOptions);
+  app.register(demandsRoutes, apiOptions);
+  app.register(lessonRecordsRoutes, apiOptions);
 
   // Overdue tuitions job — runs on boot and every 24 hours
   markOverdueTuitionsJob().catch(() => null)
@@ -88,6 +90,12 @@ export function buildApp() {
     if (error instanceof MissingTenantError) {
       return reply.status(400).send({ message: error.message });
     }
+    if (typeof error === "object" && error !== null && "statusCode" in error) {
+      const statusCode = (error as { statusCode?: unknown }).statusCode;
+      if (typeof statusCode === "number") {
+        return reply.status(statusCode).send(error);
+      }
+    }
     reply.send(error);
   });
 
@@ -95,6 +103,13 @@ export function buildApp() {
 
   if (existsSync(webDistPath)) {
     app.get('/*', async (request, reply) => {
+      if (
+        env.API_PREFIX
+        && (request.url === env.API_PREFIX || request.url.startsWith(`${env.API_PREFIX}/`))
+      ) {
+        return reply.status(404).send({ message: 'Not found' })
+      }
+
       const requestedPath = request.url.split('?')[0].replace(/^\/+/, '')
       const requestedFile = resolve(webDistPath, requestedPath || 'index.html')
       const isSafePath = requestedFile === webDistPath

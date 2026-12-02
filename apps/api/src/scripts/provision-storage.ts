@@ -67,14 +67,14 @@ async function main() {
   }
 
   let lastError: unknown
-  for (let attempt = 1; attempt <= 20; attempt += 1) {
+  for (let attempt = 1; attempt <= 60; attempt += 1) {
     try {
       await ensureBucket(client)
       console.log(`Bucket ${bucket} pronto.`)
       return
     } catch (error) {
       lastError = error
-      if (attempt < 20) await wait(3000)
+      if (attempt < 60) await wait(5000)
     }
   }
 

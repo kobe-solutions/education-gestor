@@ -4,10 +4,16 @@ import { z } from 'zod'
 config({ path: '../../.env' })
 
 const envSchema = z.object({
-  DATABASE_URL: z.string().url(),
+  DATABASE_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  DATABASE_HOST: z.string().optional(),
+  DATABASE_PORT: z.coerce.number().int().positive().default(5432),
+  DATABASE_USER: z.string().optional(),
+  DATABASE_PASSWORD: z.string().optional(),
+  DATABASE_NAME: z.string().optional(),
   JWT_SECRET: z.string().min(32),
   PORT: z.coerce.number().default(3333),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  API_PREFIX: z.string().default(''),
   DO_SPACES_ENDPOINT: z.string().optional(),
   DO_SPACES_BUCKET: z.string().optional(),
   DO_SPACES_REGION: z.string().default('nyc3'),
@@ -26,4 +32,19 @@ const envSchema = z.object({
   RATE_LIMIT_TIME_WINDOW: z.coerce.number().default(60000),
 })
 
-export const env = envSchema.parse(process.env)
+const parsedEnv = envSchema.parse(process.env)
+
+function resolveDatabaseUrl() {
+  if (parsedEnv.DATABASE_URL) return parsedEnv.DATABASE_URL
+
+  const { DATABASE_HOST, DATABASE_PORT, DATABASE_USER, DATABASE_PASSWORD, DATABASE_NAME } = parsedEnv
+  if (!DATABASE_HOST || !DATABASE_USER || !DATABASE_PASSWORD || !DATABASE_NAME) {
+    throw new Error(
+      'DATABASE_URL ou DATABASE_HOST/DATABASE_USER/DATABASE_PASSWORD/DATABASE_NAME são obrigatórios',
+    )
+  }
+
+  return `postgresql://${encodeURIComponent(DATABASE_USER)}:${encodeURIComponent(DATABASE_PASSWORD)}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}`
+}
+
+export const env = { ...parsedEnv, DATABASE_URL: resolveDatabaseUrl() }
