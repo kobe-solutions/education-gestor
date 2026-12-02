@@ -37,6 +37,7 @@ COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=builder /app/packages/shared/node_modules ./packages/shared/node_modules
 RUN sed -i 's|"./src/index.ts"|"./dist/index.js"|' packages/shared/package.json
 ENV NODE_ENV=production
 EXPOSE 3333
