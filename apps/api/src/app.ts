@@ -29,6 +29,9 @@ import { teacherDashboardRoutes } from "./modules/teacherDashboard/teacherDashbo
 import { demandsRoutes } from "./modules/demands/demands.routes";
 import { markOverdueTuitionsJob } from "./modules/financial/financial.jobs";
 import { lessonRecordsRoutes } from "./modules/lessonRecords/lessonRecords.routes";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
 
 export function buildApp() {
   const app = Fastify({
@@ -39,6 +42,9 @@ export function buildApp() {
   app.register(fastifyJwt, { secret: env.JWT_SECRET });
   app.register(fastifyMultipart, { limits: { fileSize: 10 * 1024 * 1024 } });
   app.register(fastifyRateLimit, globalRateLimitConfig);
+
+  const webDistPath = resolve(__dirname, '../../web/dist')
+
   app.register(authRoutes);
   app.register(schoolsRoutes);
   app.register(secretariasRoutes);
@@ -86,6 +92,32 @@ export function buildApp() {
   });
 
   app.get("/health", async () => ({ status: "ok" }));
+
+  if (existsSync(webDistPath)) {
+    app.get('/*', async (request, reply) => {
+      const requestedPath = request.url.split('?')[0].replace(/^\/+/, '')
+      const requestedFile = resolve(webDistPath, requestedPath || 'index.html')
+      const isSafePath = requestedFile === webDistPath
+        || requestedFile.startsWith(`${webDistPath}${sep}`)
+      const filePath = isSafePath && existsSync(requestedFile)
+        ? requestedFile
+        : resolve(webDistPath, 'index.html')
+      const contentTypes: Record<string, string> = {
+        '.css': 'text/css; charset=utf-8',
+        '.html': 'text/html; charset=utf-8',
+        '.js': 'application/javascript; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+        '.png': 'image/png',
+        '.svg': 'image/svg+xml',
+        '.webmanifest': 'application/manifest+json; charset=utf-8',
+        '.woff2': 'font/woff2',
+      }
+
+      return reply
+        .type(contentTypes[extname(filePath)] || 'application/octet-stream')
+        .send(await readFile(filePath))
+    })
+  }
 
   return app;
 }

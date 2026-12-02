@@ -31,6 +31,8 @@ FROM node:20-slim AS prod
 WORKDIR /app
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/src/db/migrations ./apps/api/src/db/migrations
+COPY --from=builder /app/apps/api/src/db/schema ./apps/api/src/db/schema
+COPY --from=builder /app/apps/api/drizzle.config.ts ./apps/api/drizzle.config.ts
 COPY --from=builder /app/apps/web/dist ./apps/web/dist
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
 COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.json

@@ -14,8 +14,11 @@ export interface ApiErrorResponse {
   status: number
 }
 
+const apiBaseUrl = import.meta.env.VITE_API_URL
+  || (import.meta.env.PROD && typeof window !== 'undefined' ? window.location.origin : '/api')
+
 export const api = axios.create({
-  baseURL: '/api',
+  baseURL: apiBaseUrl,
 })
 
 api.interceptors.request.use((config) => {
