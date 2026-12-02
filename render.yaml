@@ -16,7 +16,9 @@ services:
         attempt=$((attempt + 1));
         if [ "$attempt" -ge 60 ]; then exit 1; fi;
         sleep 10;
-      done
+      done &&
+      node dist/scripts/seed-if-empty.js &&
+      node dist/scripts/seed-manual-if-missing.js
     envVars:
       - key: NODE_ENV
         value: production
@@ -44,6 +46,10 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: DATABASE_NAME
         value: education_gestor
+      - key: SEED_ON_DEPLOY
+        value: "true"
+      - key: SEED_MANUAL_ON_DEPLOY
+        value: "true"
       - key: JWT_SECRET
         generateValue: true
       - key: MINIO_ENDPOINT
