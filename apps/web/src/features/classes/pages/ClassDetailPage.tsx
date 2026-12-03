@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router'
 import { CalendarClock } from 'lucide-react'
 import { useClass } from '../hooks/useClasses'
@@ -8,11 +9,16 @@ import { Breadcrumbs } from '../../../components/Breadcrumbs'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Skeleton } from '../../../components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table'
+import { DataTablePagination } from '../../../components/DataTablePagination'
 import { formatShiftLabel } from '../../../lib/labels'
+
+const STUDENTS_PER_PAGE = 7
 
 export function ClassDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [studentPage, setStudentPage] = useState(1)
   const { data: schoolClass, isLoading } = useClass(id!)
   const { data: slots = [], isLoading: slotsLoading } = useTimetableSlots(id!)
   const { data: classPeriods = [] } = useClassPeriods()
@@ -35,6 +41,10 @@ export function ClassDetailPage() {
   if (!schoolClass) {
     return <p className="text-sm text-destructive">Turma não encontrada</p>
   }
+
+  const students = [...(schoolClass.students ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const currentStudentPage = Math.min(studentPage, Math.max(1, Math.ceil(students.length / STUDENTS_PER_PAGE)))
+  const pageStudents = students.slice((currentStudentPage - 1) * STUDENTS_PER_PAGE, currentStudentPage * STUDENTS_PER_PAGE)
 
   return (
     <div className="space-y-6">
@@ -74,6 +84,47 @@ export function ClassDetailPage() {
         </CardHeader>
         <CardContent className="p-0">
           <WeekGrid slots={slots} classPeriods={classPeriods} loading={slotsLoading} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Alunos da turma</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {students.length} {students.length === 1 ? 'aluno matriculado' : 'alunos matriculados'}
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {students.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Nenhum aluno matriculado nesta turma.</p>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Aluno</TableHead>
+                      <TableHead>Código de matrícula</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pageStudents.map((student) => (
+                      <TableRow key={student.id}>
+                        <TableCell className="font-medium">{student.name}</TableCell>
+                        <TableCell>{student.enrollmentCode || '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <DataTablePagination
+                page={currentStudentPage}
+                pageSize={STUDENTS_PER_PAGE}
+                total={students.length}
+                onPageChange={setStudentPage}
+              />
+            </>
+          )}
         </CardContent>
       </Card>
     </div>
