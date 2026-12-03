@@ -36,7 +36,6 @@ export const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/attendance': SCHOOL_OPERATORS,
   '/dashboard/registration-status': SCHOOL_OPERATORS,
   '/financial': SCHOOL_OPERATORS,
-  '/financial-control': SCHOOL_OPERATORS,
   '/school-events': ['gestor', 'secretaria', 'professor'],
   '/lesson-records': ['gestor', 'professor'],
   '/profile': ['gestor'],

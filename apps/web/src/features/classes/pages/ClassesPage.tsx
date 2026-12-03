@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { Eye, Plus, Pencil, Trash2 } from 'lucide-react'
 import { useClasses, useDeleteClass } from '../hooks/useClasses'
 import { ClassDialog } from '../components/ClassDialog'
 import { useApiMutation } from '../../../hooks/useApiMutation'
@@ -70,21 +70,30 @@ export function ClassesPage() {
                   <TableHead>Turno</TableHead>
                   <TableHead>Período Letivo</TableHead>
                   <TableHead>Alunos</TableHead>
-                  <TableHead className="w-24" />
+                  <TableHead className="w-64" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {classes?.map((c) => (
-                  <TableRow key={c.id} className="cursor-pointer" onClick={() => navigate(`/classes/${c.id}`)}>
+                  <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
                     <TableCell>{c.serie?.name ?? <span className="text-muted-foreground">—</span>}</TableCell>
                     <TableCell>{formatShiftLabel(c.shift)}</TableCell>
                   <TableCell>{c.academicYear?.name ?? <span className="text-muted-foreground">—</span>}</TableCell>
                     <TableCell>{c.students.length}</TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
+                    <TableCell>
                       <div className="flex gap-1 justify-end">
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(c)}>
                           <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-2 whitespace-nowrap"
+                          onClick={() => navigate(`/classes/${c.id}`)}
+                        >
+                          <Eye className="h-4 w-4" />
+                          Visualizar turma
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(c.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
