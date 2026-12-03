@@ -18,13 +18,13 @@ export function AcademicHubPage() {
     { to: '/classes', icon: School, title: 'Turmas cadastradas', description: 'Consulte as turmas registradas e cadastre novas turmas.', action: 'Ver turmas' },
     { to: '/subjects', icon: BookMarked, title: 'Disciplinas', description: 'Cadastre as matérias oferecidas pela escola.', action: 'Registrar disciplinas' },
     { to: '/class-periods', icon: Clock, title: 'Horários de aula', description: 'Defina os horários usados para montar as grades das turmas.', action: 'Registrar horários' },
-    { to: '/scheduling', icon: CalendarRange, title: 'Horários das turmas', description: 'Monte a grade semanal de aulas depois de criar as turmas.', action: 'Ver horários' },
+    { to: '/scheduling', icon: CalendarRange, title: 'Grade de aulas', description: 'Monte a grade semanal de aulas depois de criar as turmas.', action: 'Ver horários' },
     { to: '/scheduling/students', icon: UserPlus, title: 'Matrículas em turmas', description: 'Confira alunos sem turma e organize as vagas.', action: 'Organizar alunos' },
   ]
 
   const secretariaOrganization: TaskLinkItem[] = [
     { to: '/academic-years', icon: CalendarRange, title: 'Ano letivo', description: 'Consulte e ajuste o calendário da escola em uso.', action: 'Ver ano letivo' },
-    { to: '/scheduling', icon: CalendarRange, title: 'Horários das turmas', description: 'Consulte a grade semanal das turmas.', action: 'Ver horários' },
+    { to: '/scheduling', icon: CalendarRange, title: 'Grade de aulas', description: 'Consulte a grade semanal das turmas.', action: 'Ver horários' },
     { to: '/scheduling/students', icon: UserPlus, title: 'Matrículas em turmas', description: 'Confira alunos sem turma e organize as vagas.', action: 'Organizar alunos' },
   ]
 
