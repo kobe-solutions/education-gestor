@@ -122,9 +122,9 @@ export function StudentFormPage() {
     await addGuardian.mutateAsync({
       ...data,
       email: data.email || null,
-      phone: data.phone ?? null,
-      cpf: data.cpf ?? null,
-      profession: data.profession ?? null,
+      phone: data.phone || null,
+      cpf: data.cpf || null,
+      profession: data.profession || null,
     })
     toast.success('Responsável adicionado')
   }

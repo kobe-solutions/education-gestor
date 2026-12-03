@@ -132,8 +132,9 @@ export function PessoalTab({ isEdit, student, uploadingPhoto, saving, onSave, on
 
       {/* Formulário */}
       <Card className="md:col-span-3">
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
           <CardTitle className="text-base">Dados Pessoais e Identificação</CardTitle>
+          <span className="text-[11px] text-muted-foreground">Os campos com * são obrigatórios.</span>
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSave)} className="space-y-4">

@@ -29,6 +29,13 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../../components/ui/tabs'
 import { Switch } from '../../../components/ui/switch'
 import { Input } from '../../../components/ui/input'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '../../../components/ui/dialog'
 import { parseLocalDate, formatDateBR } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
 
@@ -211,10 +218,12 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   const searchQuery = searchParams.get('student') ?? ''
   const filterMode = (searchParams.get('filter') as 'all' | 'present' | 'absent') ?? 'all'
   const [focusedIndex, setFocusedIndex] = useState<number>(0)
+  const [confirmOverwriteOpen, setConfirmOverwriteOpen] = useState(false)
 
   const { data: schoolClass, isLoading: isClassLoading } = useClass(selectedClassId)
   const { data: existingAttendance } = useClassAttendance(selectedClassId, selectedDate)
   const registerBulk = useRegisterBulkAttendance()
+  const hasExistingAttendance = (existingAttendance?.length ?? 0) > 0
 
   const classMap = useMemo(() => {
     const map: Record<string, string> = {}
@@ -268,7 +277,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
     })
   }, [])
 
-  const handleSave = useCallback(() => {
+  const executeSave = useCallback(() => {
     if (!selectedClassId || !selectedDate) return
     const attendances = Array.from(attendanceMap.entries()).map(([studentId, present]) => ({
       studentId,
@@ -276,6 +285,15 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
     }))
     registerBulk.mutate({ classId: selectedClassId, date: selectedDate, attendances })
   }, [selectedClassId, selectedDate, attendanceMap, registerBulk])
+
+  const handleSave = useCallback(() => {
+    if (!selectedClassId || !selectedDate) return
+    if (hasExistingAttendance) {
+      setConfirmOverwriteOpen(true)
+      return
+    }
+    executeSave()
+  }, [selectedClassId, selectedDate, hasExistingAttendance, executeSave])
 
   const markAllPresent = useCallback(() => {
     if (!schoolClass) return
@@ -375,6 +393,19 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
     <div className="space-y-4">
       {/* Keyboard shortcut bar */}
       <KeyboardShortcutBar />
+
+      {hasExistingAttendance && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200"
+        >
+          <AlertCircle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            Já existe chamada registrada para esta turma em{' '}
+            <strong>{formatDateBR(selectedDate)}</strong>. Ao salvar, o registro anterior será atualizado.
+          </span>
+        </div>
+      )}
 
       {/* Class & Date Selection */}
       <Card>
@@ -628,16 +659,6 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
               </div>
             )}
           </CardContent>
-
-          <CardFooter className="border-t pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span className="text-xs text-muted-foreground">
-              Total: {presentCount} presente(s) · {absentCount} ausente(s)
-            </span>
-            <Button onClick={handleSave} disabled={registerBulk.isPending} size="sm">
-              <Check className="size-4 mr-1.5" />
-              {registerBulk.isPending ? 'Salvando...' : 'Salvar Frequência (Ctrl+S)'}
-            </Button>
-          </CardFooter>
         </Card>
       ) : (
         <Card className="py-12 text-center">
@@ -649,6 +670,52 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
           </CardContent>
         </Card>
       )}
+
+      {!isClassLoading && students.length > 0 && (
+        <div className="sticky bottom-3 z-20 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border bg-card/95 backdrop-blur px-4 py-3 shadow-lg">
+          <span className="text-xs text-muted-foreground">
+            Total: <strong>{presentCount}</strong> presente(s) · <strong>{absentCount}</strong> ausente(s)
+          </span>
+          <Button onClick={handleSave} disabled={registerBulk.isPending} size="sm" className="w-full sm:w-auto">
+            <Check className="size-4 mr-1.5" />
+            {registerBulk.isPending
+              ? 'Salvando...'
+              : hasExistingAttendance
+                ? 'Atualizar Frequência (Ctrl+S)'
+                : 'Salvar Frequência (Ctrl+S)'}
+          </Button>
+        </div>
+      )}
+
+      <Dialog open={confirmOverwriteOpen} onOpenChange={setConfirmOverwriteOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertCircle className="size-5 text-amber-500" />
+              Atualizar chamada existente?
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Já existe um registro de frequência para esta turma em{' '}
+            <span className="font-medium text-foreground">{formatDateBR(selectedDate)}</span>.
+            Deseja sobrescrever com os dados atuais ({presentCount} presente(s) e {absentCount} ausente(s))?
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmOverwriteOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                setConfirmOverwriteOpen(false)
+                executeSave()
+              }}
+              disabled={registerBulk.isPending}
+            >
+              Confirmar atualização
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

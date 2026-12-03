@@ -11,6 +11,7 @@ export const EDUCATION_LEVEL_TYPES = [
 ] as const
 
 export const EDUCATION_MODALITIES = [
+  'regular',
   'eja',
   'integral',
   'profissionalizante',

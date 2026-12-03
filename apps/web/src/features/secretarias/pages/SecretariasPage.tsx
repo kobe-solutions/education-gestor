@@ -46,6 +46,7 @@ import { useSchools } from '../../schools/hooks/useSchools'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { PasswordInput } from '../../../components/ui/password-input'
 import { MaskedInput } from '../../../components/ui/masked-input'
 import { Label } from '../../../components/ui/label'
 import { Switch } from '../../../components/ui/switch'
@@ -734,8 +735,8 @@ export function SecretariasPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nova secretaria</DialogTitle>
-            <DialogDescription className="sr-only">
-              Preencha os dados para cadastrar uma nova secretaria
+            <DialogDescription>
+              Os campos marcados com * são obrigatórios.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="space-y-4">
@@ -755,7 +756,7 @@ export function SecretariasPage() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="create-secretaria-password">Senha *</Label>
-              <Input id="create-secretaria-password" type="password" {...registerCreate('password')} />
+              <PasswordInput id="create-secretaria-password" {...registerCreate('password')} />
               {createErrors.password && (
                 <p className="text-xs text-destructive">{createErrors.password.message}</p>
               )}
@@ -862,8 +863,7 @@ export function SecretariasPage() {
           <form onSubmit={handlePasswordSubmit(onPasswordSubmit)} className="space-y-4">
             <div className="space-y-1">
               <Label htmlFor="reset-secretaria-password">Nova senha *</Label>
-              <Input
-                type="password"
+              <PasswordInput
                 placeholder="Mínimo 8 caracteres"
                 id="reset-secretaria-password"
                 {...registerPassword('password')}

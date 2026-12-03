@@ -232,7 +232,13 @@ export function ProfessorGradesPage() {
       </div>
 
       {/* ── Content ──────────────────────────────────────── */}
-      {!selectedClassId && (
+      {(!dashboard || dashboard.classes.length === 0) ? (
+        <EmptyState
+          icon={School}
+          title="Nenhuma turma vinculada"
+          description="Você ainda não possui turmas ou disciplinas atribuídas. Solicite ao gestor da escola a vinculação das suas turmas."
+        />
+      ) : !selectedClassId && (
         <EmptyState
           icon={School}
           title="Selecione uma turma"
