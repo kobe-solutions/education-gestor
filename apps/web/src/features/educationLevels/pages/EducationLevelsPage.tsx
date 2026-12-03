@@ -14,6 +14,7 @@ import {
 } from '../hooks/useEducationLevels'
 import type { EducationLevel } from '../hooks/useEducationLevels'
 import { useApiMutation } from '../../../hooks/useApiMutation'
+import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
@@ -112,17 +113,20 @@ export function EducationLevelsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Níveis de Ensino</h1>
-        <Button size="sm" onClick={handleCreate} data-testid="new-education-level-button">
-          <Plus className="h-4 w-4" />
-          Novo nível
-        </Button>
-      </div>
+      <PageHead
+        title="Níveis de Ensino"
+        subtitle="Organize os níveis e modalidades de ensino oferecidos pela escola."
+        actions={
+          <Button size="sm" onClick={handleCreate} data-testid="new-education-level-button">
+            <Plus className="h-4 w-4" />
+            Novo nível
+          </Button>
+        }
+      />
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-sm font-normal text-muted-foreground">
             {levels?.length ?? 0} níveis cadastrados
           </CardTitle>
         </CardHeader>
@@ -137,24 +141,24 @@ export function EducationLevelsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Modalidade</TableHead>
-                  <TableHead>Situação</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Nome</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tipo</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Modalidade</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Situação</TableHead>
                   <TableHead className="w-32" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {levels?.map((level) => (
                   <TableRow key={level.id}>
-                    <TableCell className="font-medium">{level.name}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
+                    <TableCell className="font-semibold text-foreground">{level.name}</TableCell>
+                    <TableCell className="font-normal text-muted-foreground text-sm">
                       {EDUCATION_LEVEL_TYPE_LABELS[level.type] ?? level.type}
                     </TableCell>
                     <TableCell>
                       {level.modality
-                        ? <Badge variant="outline">{EDUCATION_MODALITY_LABELS[level.modality] ?? level.modality}</Badge>
-                        : <span className="text-muted-foreground">—</span>
+                        ? <Badge variant="outline" className="font-normal">{EDUCATION_MODALITY_LABELS[level.modality] ?? level.modality}</Badge>
+                        : <span className="font-normal text-muted-foreground">—</span>
                       }
                     </TableCell>
                     <TableCell>
