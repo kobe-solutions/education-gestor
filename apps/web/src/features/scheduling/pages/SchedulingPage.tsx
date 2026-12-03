@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from 'react'
 import { GripVertical, Plus, X, ChevronDown, ChevronUp, Zap, ArrowLeft, TriangleAlert } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { PageHead } from '../../../components/PageHead'
 import { useAllTeachers } from '../../teachers/hooks/useTeachers'
 import { useClasses, useClassPeriods } from '../../classes/hooks/useClasses'
@@ -483,7 +483,21 @@ export function SchedulingPage() {
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
           {filteredTeachers.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center py-8">Nenhum professor encontrado</p>
+            <div className="text-center py-8 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                {teachers.length === 0
+                  ? 'Nenhum professor cadastrado nesta escola.'
+                  : 'Nenhum professor encontrado'}
+              </p>
+              {teachers.length === 0 && (
+                <Link
+                  to="/teachers/new"
+                  className="inline-block text-xs font-medium text-primary underline underline-offset-2"
+                >
+                  Cadastrar professor
+                </Link>
+              )}
+            </div>
           )}
           {filteredTeachers.map((teacher) => (
             <TeacherCard

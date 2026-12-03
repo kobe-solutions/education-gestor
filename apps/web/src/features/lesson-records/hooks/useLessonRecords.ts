@@ -54,7 +54,19 @@ export function useLessonRecords(month: string, filters: { teacherId?: string; c
 export function useCreateLessonRecord() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (form: FormData) => (await api.post<ApiSuccessResponse<LessonRecord>>('/lesson-records', form)).data.data,
+    mutationFn: async (input: FormData | { form: FormData; onProgress?: (percent: number) => void }) => {
+      const form = input instanceof FormData ? input : input.form
+      const onProgress = input instanceof FormData ? undefined : input.onProgress
+      return (
+        await api.post<ApiSuccessResponse<LessonRecord>>('/lesson-records', form, {
+          onUploadProgress: onProgress
+            ? (e) => {
+                if (e.total) onProgress(Math.round((e.loaded * 100) / e.total))
+              }
+            : undefined,
+        })
+      ).data.data
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['lesson-records'] })
       qc.invalidateQueries({ queryKey: ['lesson-record-summary'] })
@@ -65,8 +77,16 @@ export function useCreateLessonRecord() {
 export function useUpdateLessonRecord() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, form }: { id: string; form: FormData }) =>
-      (await api.put<ApiSuccessResponse<LessonRecord>>(`/lesson-records/${id}`, form)).data.data,
+    mutationFn: async ({ id, form, onProgress }: { id: string; form: FormData; onProgress?: (percent: number) => void }) =>
+      (
+        await api.put<ApiSuccessResponse<LessonRecord>>(`/lesson-records/${id}`, form, {
+          onUploadProgress: onProgress
+            ? (e) => {
+                if (e.total) onProgress(Math.round((e.loaded * 100) / e.total))
+              }
+            : undefined,
+        })
+      ).data.data,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['lesson-records'] })
       qc.invalidateQueries({ queryKey: ['lesson-record-summary'] })

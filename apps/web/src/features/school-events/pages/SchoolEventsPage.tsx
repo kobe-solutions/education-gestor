@@ -262,6 +262,26 @@ export function SchoolEventsPage() {
     });
   }
 
+  function openCreateAt(day: Date, hour?: number) {
+    const dd = String(day.getDate()).padStart(2, "0");
+    const mm = String(day.getMonth() + 1).padStart(2, "0");
+    const yyyy = day.getFullYear();
+    const startHour = hour !== undefined ? `${String(hour).padStart(2, "0")}:00` : "08:00";
+    const endHour = hour !== undefined ? `${String(Math.min(hour + 1, 23)).padStart(2, "0")}:00` : "10:00";
+    setEditingEvent(null);
+    setForm({
+      title: "",
+      category: "Prova",
+      date: `${dd}/${mm}/${yyyy}`,
+      startTime: startHour,
+      endTime: endHour,
+      location: "",
+      description: "",
+      allDay: false,
+    });
+    setIsDialogOpen(true);
+  }
+
   async function handleCreate() {
     if (!form.title || !form.date || !enabled || !schoolKey) return;
     const normalizedDate = normalizeDateInput(form.date);
@@ -565,9 +585,12 @@ export function SchoolEventsPage() {
                         </div>
                       )}
                       {hours.map((hour) => (
-                        <div
+                        <button
                           key={hour}
-                          className="relative z-10 h-18 border-b pointer-events-none"
+                          type="button"
+                          aria-label={`Novo evento em ${String(day.getDate()).padStart(2, "0")}/${String(day.getMonth() + 1).padStart(2, "0")} às ${String(hour).padStart(2, "0")}:00`}
+                          onClick={() => openCreateAt(day, hour)}
+                          className="relative z-10 block w-full h-18 border-b text-left hover:bg-primary/5 transition-colors cursor-pointer"
                         />
                       ))}
                       {sortedEvents

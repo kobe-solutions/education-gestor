@@ -10,6 +10,7 @@ import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../../components/ui/tabs'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { PasswordInput } from '../../../components/ui/password-input'
 import { MaskedInput } from '../../../components/ui/masked-input'
 import { Label } from '../../../components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
@@ -235,8 +236,17 @@ export function TeacherFormPage() {
 
   async function onSavePessoal(data: PessoalForm) {
     const { password, ...rest } = data
+    const cleaned = {
+      ...rest,
+      cpf: rest.cpf || undefined,
+      rg: rest.rg || undefined,
+      birthDate: rest.birthDate || undefined,
+      nationality: rest.nationality || undefined,
+      maritalStatus: rest.maritalStatus || undefined,
+      phone: rest.phone || undefined,
+    }
     if (isEdit) {
-      await updateTeacher.mutateAsync(rest)
+      await updateTeacher.mutateAsync(cleaned)
       if (password) {
         await changePassword.mutateAsync(password)
         toast.success('Dados e senha atualizados')
@@ -248,7 +258,7 @@ export function TeacherFormPage() {
         pessoalForm.setError('password', { message: 'Senha obrigatória' })
         return
       }
-      const created = await createTeacher.mutateAsync({ ...rest, password })
+      const created = await createTeacher.mutateAsync({ ...cleaned, password })
       toast.success('Professor cadastrado!')
       navigate(`/teachers/${created.id}/edit`, { replace: true })
     }
@@ -379,7 +389,10 @@ export function TeacherFormPage() {
               </Card>
             )}
             <Card>
-              <CardHeader><CardTitle className="text-sm">Identificação pessoal</CardTitle></CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle className="text-sm">Identificação pessoal</CardTitle>
+                <span className="text-[11px] text-muted-foreground">Os campos com * são obrigatórios.</span>
+              </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="col-span-2 space-y-1">
                   <Label htmlFor="name">Nome completo *</Label>
@@ -426,7 +439,12 @@ export function TeacherFormPage() {
             </Card>
 
             <Card>
-              <CardHeader><CardTitle className="text-sm">Contato & acesso</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-sm">Contato & acesso</CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  O e-mail e a senha cadastrados aqui serão usados pelo professor para acessar o sistema.
+                </p>
+              </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="phone">Telefone<Opt /></Label>
@@ -440,8 +458,8 @@ export function TeacherFormPage() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="password">{isEdit ? 'Nova senha' : 'Senha *'}<Opt /></Label>
-                  <Input type="password" placeholder="Mínimo 8 caracteres" {...pessoalForm.register('password')} />
+                  <Label htmlFor="password">{isEdit ? 'Nova senha' : 'Senha *'}{isEdit && <Opt />}</Label>
+                  <PasswordInput placeholder="Mínimo 8 caracteres" {...pessoalForm.register('password')} />
                   {pessoalForm.formState.errors.password && (
                     <p className="text-xs text-destructive">{pessoalForm.formState.errors.password.message}</p>
                   )}
@@ -831,7 +849,7 @@ export function TeacherFormPage() {
               <CardContent className="max-w-sm">
                 <div className="space-y-1">
                   <Label htmlFor="teacher-new-password">Nova senha</Label>
-                  <Input id="teacher-new-password" type="password" placeholder="Mínimo 8 caracteres" {...senhaForm.register('password')} />
+                  <PasswordInput id="teacher-new-password" placeholder="Mínimo 8 caracteres" {...senhaForm.register('password')} />
                   {senhaForm.formState.errors.password && (
                     <p className="text-xs text-destructive">{senhaForm.formState.errors.password.message}</p>
                   )}

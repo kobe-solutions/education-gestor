@@ -8,6 +8,7 @@ import {
   UserCheck,
   GraduationCap,
   BookOpen,
+  TrendingUp,
 } from 'lucide-react'
 import { useTeacherDashboard, useTeacherDisplayName } from '../hooks/useTeacherDashboard'
 import { buttonVariants } from '../../../components/ui/button'
@@ -510,14 +511,39 @@ export function ProfessorDashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
-          Painel do Professor
-        </h1>
-        <p className="mt-1 text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
-          Bem-vindo, {teacherName} — {new Date().getFullYear()}
-        </p>
+      {/* Header + Acesso Rápido */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
+            Painel do Professor
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
+            Bem-vindo, {teacherName} — {new Date().getFullYear()}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/professor/attendance" className={buttonVariants({ variant: 'default', size: 'sm' })}>
+            <UserCheck className="size-4" />
+            Fazer Chamada
+          </Link>
+          <Link to="/professor/grades" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <GraduationCap className="size-4" />
+            Lançar Notas
+          </Link>
+          <Link to="/lesson-records" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <BookOpen className="size-4" />
+            Registro de Aulas
+          </Link>
+          <Link to="/professor/classes" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Users className="size-4" />
+            Minhas Turmas
+          </Link>
+          <Link to="/professor/performance" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <TrendingUp className="size-4" />
+            Desempenho
+          </Link>
+        </div>
       </div>
 
       {/* KPI cards */}

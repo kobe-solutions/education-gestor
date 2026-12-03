@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { GripVertical, X, Users, AlertTriangle, Eye } from 'lucide-react'
@@ -10,6 +10,8 @@ import { api } from '../../../lib/api'
 import { toast } from '../../../lib/toast'
 import { SearchInput } from '../../../components/SearchInput'
 import { Button, buttonVariants } from '../../../components/ui/button'
+import { Badge } from '../../../components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -281,6 +283,30 @@ function ClassCard({
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 
+function getAgeYears(birthDate?: string | null): number | null {
+  if (!birthDate) return null
+  const birth = new Date(birthDate)
+  if (Number.isNaN(birth.getTime())) return null
+  const today = new Date()
+  let age = today.getFullYear() - birth.getFullYear()
+  const monthDiff = today.getMonth() - birth.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--
+  }
+  return age
+}
+
+function matchesAgeRange(birthDate: string | null | undefined, ageRange: string): boolean {
+  if (ageRange === 'all') return true
+  const age = getAgeYears(birthDate)
+  if (age === null) return false
+  if (ageRange === '0-5') return age <= 5
+  if (ageRange === '6-10') return age >= 6 && age <= 10
+  if (ageRange === '11-14') return age >= 11 && age <= 14
+  if (ageRange === '15+') return age >= 15
+  return true
+}
+
 export function StudentSchedulingPage() {
   const { payload } = useAuth()
   const isGestor = payload?.role === 'gestor'
@@ -293,6 +319,10 @@ export function StudentSchedulingPage() {
   const studentSearch = searchParams.get('student') ?? ''
   const classSearch = searchParams.get('class') ?? ''
   const selectedStudentId = searchParams.get('studentId')
+  const [studentView, setStudentView] = useState<'available' | 'enrolled'>('available')
+  const [sexFilter, setSexFilter] = useState<string>('all')
+  const [ageFilter, setAgeFilter] = useState<string>('all')
+  const [enrolledClassFilter, setEnrolledClassFilter] = useState<string>('all')
   const selectedStudent: { id: string; name: string } | null = selectedStudentId
     ? (() => { const s = students.find((s) => s.id === selectedStudentId); return s ? { id: s.id, name: s.name } : null })()
     : null
@@ -307,16 +337,48 @@ export function StudentSchedulingPage() {
     targetClassName: string
   } | null>(null)
 
-  const enrolledStudentIds = new Set(
-    classes.flatMap((c) => (c.students ?? []).map((s) => s.id))
+  const studentClassMap = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; serieName?: string }>()
+    for (const c of classes) {
+      for (const s of c.students ?? []) {
+        map.set(s.id, { id: c.id, name: c.name, serieName: c.serie?.name })
+      }
+    }
+    return map
+  }, [classes])
+
+  const unenrolledStudents = useMemo(
+    () => students.filter((s) => !studentClassMap.has(s.id)),
+    [students, studentClassMap]
   )
 
-  const unenrolledStudents = students.filter((s) => !enrolledStudentIds.has(s.id))
-
-  const filteredStudents = unenrolledStudents.filter((s) =>
-    s.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
-    s.enrollmentCode.toLowerCase().includes(studentSearch.toLowerCase())
+  const enrolledStudents = useMemo(
+    () => students.filter((s) => studentClassMap.has(s.id)),
+    [students, studentClassMap]
   )
+
+  const normalizedQuery = studentSearch.trim().toLowerCase()
+  const digitsQuery = studentSearch.replace(/\D/g, '')
+
+  const baseList = studentView === 'available' ? unenrolledStudents : enrolledStudents
+  const filteredStudents = baseList.filter((s) => {
+    const matchesText =
+      !normalizedQuery ||
+      s.name.toLowerCase().includes(normalizedQuery) ||
+      s.enrollmentCode.toLowerCase().includes(normalizedQuery) ||
+      (digitsQuery.length > 0 && (
+        (s.cpf ?? '').replace(/\D/g, '').includes(digitsQuery) ||
+        (s.rg ?? '').replace(/\D/g, '').includes(digitsQuery)
+      ))
+    const matchesSex = sexFilter === 'all' || s.sex === sexFilter
+    const matchesAge = matchesAgeRange(s.birthDate, ageFilter)
+    const enrolledClass = studentClassMap.get(s.id)
+    const matchesClass =
+      studentView !== 'enrolled' ||
+      enrolledClassFilter === 'all' ||
+      enrolledClass?.id === enrolledClassFilter
+    return matchesText && matchesSex && matchesAge && matchesClass
+  })
 
   const filteredClasses = classes.filter((c) =>
     c.name.toLowerCase().includes(classSearch.toLowerCase())
@@ -385,20 +447,93 @@ export function StudentSchedulingPage() {
     <div className="grid grid-cols-1 lg:grid-cols-[288px_1fr] gap-4 overflow-hidden min-w-0 lg:h-[calc(100vh-var(--header-h)-2rem)]">
 
       {/* ── Sidebar: Alunos ──────────────────────────────────────────────── */}
-      <aside className="flex flex-col gap-3 min-h-0 overflow-hidden">
+      <aside className="flex flex-col gap-2.5 min-h-0 overflow-hidden">
         <div>
           <h2 className="text-base font-semibold">Alunos</h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Arraste ou toque para selecionar</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            {studentView === 'available'
+              ? 'Arraste ou toque para selecionar'
+              : 'Alunos já enturmados'}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+          <button
+            type="button"
+            onClick={() => setStudentView('available')}
+            className={[
+              'rounded-md px-2 py-1 text-xs font-medium transition-colors',
+              studentView === 'available'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            ].join(' ')}
+          >
+            Disponíveis ({unenrolledStudents.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudentView('enrolled')}
+            className={[
+              'rounded-md px-2 py-1 text-xs font-medium transition-colors',
+              studentView === 'enrolled'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            ].join(' ')}
+          >
+            Matriculados ({enrolledStudents.length})
+          </button>
         </div>
 
         <div className="relative">
           <SearchInput
             value={studentSearch}
             onChange={(v) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!v) next.delete('student'); else next.set('student', v); return next })}
-            placeholder="Buscar aluno..."
+            placeholder="Buscar nome, matrícula, CPF ou RG..."
             className="h-8 text-sm"
           />
         </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <Select value={sexFilter} onValueChange={(v) => setSexFilter(v ?? 'all')}>
+            <SelectTrigger className="h-7 text-xs">
+              <SelectValue placeholder="Sexo" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os sexos</SelectItem>
+              <SelectItem value="M">Masculino</SelectItem>
+              <SelectItem value="F">Feminino</SelectItem>
+              <SelectItem value="outro">Outro</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={ageFilter} onValueChange={(v) => setAgeFilter(v ?? 'all')}>
+            <SelectTrigger className="h-7 text-xs">
+              <SelectValue placeholder="Idade" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas idades</SelectItem>
+              <SelectItem value="0-5">Até 5 anos</SelectItem>
+              <SelectItem value="6-10">6 a 10 anos</SelectItem>
+              <SelectItem value="11-14">11 a 14 anos</SelectItem>
+              <SelectItem value="15+">15+ anos</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {studentView === 'enrolled' && (
+          <Select value={enrolledClassFilter} onValueChange={(v) => setEnrolledClassFilter(v ?? 'all')}>
+            <SelectTrigger className="h-7 text-xs">
+              <SelectValue placeholder="Filtrar por turma" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as turmas</SelectItem>
+              {classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}{c.serie ? ` (${c.serie.name})` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
         {selectedStudent && (
           <div className="flex items-center justify-between rounded-md bg-primary/10 border border-primary/30 px-3 py-1.5">
@@ -414,32 +549,46 @@ export function StudentSchedulingPage() {
         <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1">
           {filteredStudents.length === 0 && (
             <p className="text-xs text-muted-foreground text-center py-8">
-              {unenrolledStudents.length === 0
+              {studentView === 'available' && unenrolledStudents.length === 0
                 ? 'Todos os alunos estão matriculados'
                 : 'Nenhum aluno encontrado'}
             </p>
           )}
-          {filteredStudents.map((student) => (
-            <StudentCard
-              key={student.id}
-              student={student}
-              colorIdx={getColorIdx(student.name)}
-              isSelected={selectedStudent?.id === student.id}
-              onSelect={() =>
-                setSearchParams((prev) => {
-                  const next = new URLSearchParams(prev)
-                  if (prev.get('studentId') === student.id) next.delete('studentId')
-                  else next.set('studentId', student.id)
-                  return next
-                })
-              }
-            />
-          ))}
+          {filteredStudents.map((student) => {
+            const enrolledClass = studentClassMap.get(student.id)
+            return (
+              <div key={student.id} className="space-y-1">
+                <StudentCard
+                  student={student}
+                  colorIdx={getColorIdx(student.name)}
+                  isSelected={selectedStudent?.id === student.id}
+                  onSelect={() =>
+                    setSearchParams((prev) => {
+                      const next = new URLSearchParams(prev)
+                      if (prev.get('studentId') === student.id) next.delete('studentId')
+                      else next.set('studentId', student.id)
+                      return next
+                    })
+                  }
+                />
+                {studentView === 'enrolled' && enrolledClass && (
+                  <div className="flex items-center justify-between px-2">
+                    <Badge variant="secondary" className="text-[10px]">
+                      {enrolledClass.name}
+                      {enrolledClass.serieName ? ` · ${enrolledClass.serieName}` : ''}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
 
         <div className="pt-2 border-t">
           <p className="text-[10px] text-muted-foreground">
-            <span className="font-medium">{unenrolledStudents.length}</span> alunos disponíveis
+            Mostrando <span className="font-medium">{filteredStudents.length}</span> de{' '}
+            <span className="font-medium">{baseList.length}</span>{' '}
+            {studentView === 'available' ? 'disponíveis' : 'matriculados'}
           </p>
         </div>
       </aside>

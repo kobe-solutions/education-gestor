@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, AlertTriangle, CalendarClock, UserX, FileWarning } from 'lucide-react'
+import { Bell, AlertTriangle, CalendarClock, UserX, FileWarning, UserCheck, Activity } from 'lucide-react'
 import { Link } from 'react-router'
 import { useDashboard, isAdminDashboard } from '../../dashboard/hooks/useDashboard'
+import { useTeacherDashboard } from '../../teacher-dashboard/hooks/useTeacherDashboard'
 import { useAuth } from '../../../contexts/AuthContext'
 import { Button } from '../../../components/ui/button'
 import { cn } from '../../../lib/utils'
@@ -11,16 +12,51 @@ const DUE_WINDOW_DAYS = 3
 
 export function NotificationsMenu() {
   const { payload } = useAuth()
-  const { data: dashboard } = useDashboard()
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-
   const role = payload?.role
   const isSchoolRole = role === 'gestor' || role === 'secretaria'
   const isAdmin = role === 'admin'
+  const isProfessor = role === 'professor'
+
+  const { data: dashboard } = useDashboard()
+  const { data: teacherDashboard } = useTeacherDashboard(isProfessor)
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   const items = useMemo(() => {
-    if (!dashboard || isAdminDashboard(dashboard)) return { groups: [], total: 0 }
+    if (isProfessor) {
+      const pendingAttendance = teacherDashboard?.pendingToday?.attendance ?? 0
+      const profItems = pendingAttendance > 0
+        ? [{
+            id: 'pending-attendance',
+            title: 'Chamadas pendentes hoje',
+            detail: `${pendingAttendance} chamada(s) aguardando registro`,
+            to: '/professor/attendance',
+            tone: 'warning' as const,
+          }]
+        : []
+      const groups = profItems.length > 0
+        ? [{ key: 'attendance', label: 'Aulas de Hoje', icon: UserCheck, items: profItems }]
+        : []
+      return { groups, total: profItems.length }
+    }
+
+    if (isAdmin) {
+      const groups = [{
+        key: 'admin-activity',
+        label: 'Plataforma',
+        icon: Activity,
+        items: [{
+          id: 'activity-log',
+          title: 'Atividades recentes',
+          detail: 'Consultar histórico de ações na plataforma',
+          to: '/admin/activity',
+          tone: 'neutral' as const,
+        }],
+      }]
+      return { groups, total: 0 }
+    }
+
+    if (!isSchoolRole || !dashboard || isAdminDashboard(dashboard)) return { groups: [], total: 0 }
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -72,7 +108,7 @@ export function NotificationsMenu() {
 
     const total = groups.reduce((acc, g) => acc + g.items.length, 0)
     return { groups, total }
-  }, [dashboard])
+  }, [dashboard, isAdmin, isProfessor, isSchoolRole, teacherDashboard])
 
   useEffect(() => {
     if (!open) return
@@ -97,7 +133,7 @@ export function NotificationsMenu() {
     }
   }, [open])
 
-  if (!isSchoolRole || isAdmin) return null
+  if (!isSchoolRole && !isAdmin && !isProfessor) return null
 
   return (
     <div ref={rootRef} className="relative">

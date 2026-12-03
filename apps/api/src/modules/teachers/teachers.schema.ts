@@ -8,20 +8,30 @@ export const SEX_OPTIONS = ['M', 'F', 'outro'] as const
 
 export const userRoleSchema = z.enum(['gestor', 'professor'])
 
+const optionalString = z.preprocess(
+  (v) => (v === '' || v === null ? undefined : v),
+  z.string().optional()
+)
+
+const optionalDate = z.preprocess(
+  (v) => (v === '' || v === null ? undefined : v),
+  z.string().date().optional()
+)
+
 export const createTeacherBodySchema = z.object({
   // Obrigatórios
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(8),
+  name: z.string().trim().min(2, 'Nome obrigatório'),
+  email: z.string().trim().email('Email inválido'),
+  password: z.string().min(8, 'Mínimo 8 caracteres'),
   // Identificação pessoal
-  cpf: z.string().optional(),
-  rg: z.string().optional(),
-  birthDate: z.string().date().optional(),
+  cpf: optionalString,
+  rg: optionalString,
+  birthDate: optionalDate,
   sex: z.enum(SEX_OPTIONS).optional(),
-  nationality: z.string().optional(),
-  maritalStatus: z.string().optional(),
+  nationality: optionalString,
+  maritalStatus: optionalString,
   // Contato
-  phone: z.string().optional(),
+  phone: optionalString,
   // Endereço
   addressCep: z.string().optional(),
   addressStreet: z.string().optional(),

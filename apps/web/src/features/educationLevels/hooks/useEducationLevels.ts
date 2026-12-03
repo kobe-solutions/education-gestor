@@ -22,6 +22,7 @@ export const EDUCATION_LEVEL_TYPE_LABELS: Record<string, string> = {
 }
 
 export const EDUCATION_MODALITY_LABELS: Record<string, string> = {
+  regular: 'Regular',
   eja: 'EJA',
   integral: 'Integral',
   profissionalizante: 'Profissionalizante',

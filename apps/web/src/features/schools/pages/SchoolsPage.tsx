@@ -29,6 +29,7 @@ import { maskPhone } from '../../../lib/masks'
 import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { PasswordInput } from '../../../components/ui/password-input'
 import { MaskedInput } from '../../../components/ui/masked-input'
 import { Label } from '../../../components/ui/label'
 import { Switch } from '../../../components/ui/switch'
@@ -534,7 +535,7 @@ export function SchoolsPage() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="create-school-password">Senha *</Label>
-                <Input id="create-school-password" type="password" {...createForm.register('password')} />
+                <PasswordInput id="create-school-password" {...createForm.register('password')} />
                 {createForm.formState.errors.password && (
                   <p className="text-xs text-destructive">{createForm.formState.errors.password.message}</p>
                 )}
@@ -664,8 +665,7 @@ export function SchoolsPage() {
           <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
             <div className="space-y-1">
               <Label htmlFor="reset-school-password">Nova senha *</Label>
-              <Input
-                type="password"
+              <PasswordInput
                 placeholder="Mínimo 8 caracteres"
                 id="reset-school-password"
                 {...passwordForm.register('password')}

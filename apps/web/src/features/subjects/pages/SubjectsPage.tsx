@@ -29,14 +29,14 @@ export function SubjectsPage() {
   const deleteMutation = useDeleteSubject()
 
   const createApiMutation = useApiMutation({
-    mutationFn: (data: { name: string; code?: string; weeklyHours: number }) => createMutation.mutateAsync(data),
+    mutationFn: (data: { name: string; code?: string; weeklyHours?: number }) => createMutation.mutateAsync(data as { name: string; code?: string; weeklyHours: number }),
     successMessage: 'Disciplina criada com sucesso',
     onSuccess: () => handleClose(),
   })
 
   const updateApiMutation = useApiMutation({
-    mutationFn: (vars: { id: string; data: { name: string; code: string | null; weeklyHours: number } }) =>
-      updateMutation.mutateAsync(vars),
+    mutationFn: (vars: { id: string; data: { name: string; code: string | null; weeklyHours?: number } }) =>
+      updateMutation.mutateAsync(vars as { id: string; data: { name: string; code: string | null; weeklyHours: number } }),
     successMessage: 'Disciplina atualizada',
     onSuccess: () => handleClose(),
   })
@@ -120,7 +120,7 @@ export function SubjectsPage() {
   function validate(): boolean {
     const errs: Partial<SubjectFormData> = {}
     if (!form.name || form.name.length < 2) errs.name = 'Nome deve ter ao menos 2 caracteres'
-    if (!form.weeklyHours || Number(form.weeklyHours) < 1) errs.weeklyHours = 'Mínimo 1 hora semanal'
+    if (form.weeklyHours && Number(form.weeklyHours) < 1) errs.weeklyHours = 'Mínimo 1 hora semanal'
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -129,7 +129,7 @@ export function SubjectsPage() {
     e.preventDefault()
     if (!validate()) return
 
-    const weeklyHours = Number(form.weeklyHours)
+    const weeklyHours = form.weeklyHours ? Number(form.weeklyHours) : undefined
 
     if (editing) {
       updateApiMutation.mutate({
@@ -247,12 +247,12 @@ export function SubjectsPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="subject-weekly-hours">Horas Semanais *</Label>
+              <Label htmlFor="subject-weekly-hours">Horas Semanais (opcional)</Label>
               <Input
                 id="subject-weekly-hours"
                 type="number"
                 min={1}
-                placeholder="Ex: 4"
+                placeholder="Ex: 4 (padrão: 1)"
                 value={form.weeklyHours}
                 onChange={(e) => setForm({ ...form, weeklyHours: e.target.value })}
               />

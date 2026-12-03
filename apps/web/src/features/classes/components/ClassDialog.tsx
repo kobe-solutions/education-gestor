@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -168,7 +169,14 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
                 {academicYears?.map((year) => <SelectItem key={year.id} value={year.id}>{year.name}</SelectItem>)}
               </SelectContent>
             </Select>
-            {academicYears?.length === 0 && <p className="text-xs text-muted-foreground">Nenhum ano letivo cadastrado. Crie um ano letivo antes de organizar esta turma.</p>}
+            {academicYears?.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Nenhum ano letivo cadastrado.{' '}
+                <Link to="/academic-years" onClick={onClose} className="font-medium text-primary underline underline-offset-2">
+                  Cadastrar ano letivo
+                </Link>
+              </p>
+            )}
           </div>
           </>}
           {!isEdit && step === 2 && (
