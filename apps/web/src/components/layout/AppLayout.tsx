@@ -44,7 +44,6 @@ const navItems: NavItem[] = [
   { to: '/school-events', label: 'Calendário', icon: CalendarCheck, roles: ['professor'], matchPaths: ['/school-events'] },
   { to: '/professor/profile', label: 'Meu perfil', icon: Users, roles: ['professor'], matchPaths: ['/professor/profile'] },
   { to: '/financial', label: 'Mensalidades', icon: DollarSign, roles: ['gestor', 'secretaria'], matchPaths: ['/financial'] },
-  { to: '/financial-control', label: 'Controle financeiro', icon: ChartNoAxesColumn, roles: ['gestor', 'secretaria'], matchPaths: ['/financial-control'] },
   { to: '/profile', label: 'Perfil da escola', icon: School, roles: ['gestor'], matchPaths: ['/profile'] },
   { to: '/schools-hub', label: 'Rede de escolas', icon: School, roles: ['secretaria'], matchPaths: ['/schools-hub', '/schools', '/my-schools'] },
   { to: '/admin', label: 'Organizações', icon: Building2, roles: ['admin'], matchPaths: ['/admin', '/schools', '/secretarias'] },
