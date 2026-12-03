@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../components/ui/dialog'
 import { useApiMutation } from '../../../hooks/useApiMutation'
@@ -118,23 +119,23 @@ export function YearDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="academic-year-start">Início *</Label>
-              <Input id="academic-year-start" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+              <DateInput id="academic-year-start" value={form.startDate} onValueChange={(startDate) => setForm({ ...form, startDate })} />
               {errors.startDate && <p className="text-xs text-destructive">{errors.startDate}</p>}
             </div>
             <div className="space-y-1">
               <Label htmlFor="academic-year-end">Fim *</Label>
-              <Input id="academic-year-end" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+              <DateInput id="academic-year-end" value={form.endDate} onValueChange={(endDate) => setForm({ ...form, endDate })} />
               {errors.endDate && <p className="text-xs text-destructive">{errors.endDate}</p>}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="academic-year-registration-start">Início das matrículas</Label>
-              <Input id="academic-year-registration-start" type="date" value={form.registrationStart} onChange={(e) => setForm({ ...form, registrationStart: e.target.value })} />
+              <DateInput id="academic-year-registration-start" value={form.registrationStart} onValueChange={(registrationStart) => setForm({ ...form, registrationStart })} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="academic-year-registration-end">Fim das matrículas</Label>
-              <Input id="academic-year-registration-end" type="date" value={form.registrationEnd} onChange={(e) => setForm({ ...form, registrationEnd: e.target.value })} />
+              <DateInput id="academic-year-registration-end" value={form.registrationEnd} onValueChange={(registrationEnd) => setForm({ ...form, registrationEnd })} />
             </div>
           </div>
           <DialogFooter>
