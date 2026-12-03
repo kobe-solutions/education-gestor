@@ -9,8 +9,20 @@ import { MaskedInput } from '../../../../components/ui/masked-input'
 import { Label } from '../../../../components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../components/ui/card'
 import { Badge } from '../../../../components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../../components/ui/select'
 import { maskCEP, maskCPF, maskPhone } from '../../../../lib/masks'
 import type { Student, Guardian } from '@education-gestor/types'
+
+const RELATIONSHIP_OPTIONS = [
+  'Pai',
+  'Mãe',
+  'Avô/Avó',
+  'Tio/Tia',
+  'Irmão/Irmã',
+  'Padrasto/Madrasta',
+  'Tutor/Responsável Legal',
+  'Outro',
+] as const
 
 const familiaSchema = z.object({
   motherName: z.string().optional(),
@@ -28,12 +40,12 @@ const familiaSchema = z.object({
 export type FamiliaForm = z.infer<typeof familiaSchema>
 
 const guardianSchema = z.object({
-  name: z.string().min(2, 'Nome obrigatório'),
-  email: z.string().email().optional().or(z.literal('')),
+  name: z.string().trim().min(2, 'Nome obrigatório'),
+  email: z.string().email('Email inválido').optional().or(z.literal('')),
   phone: z.string().optional(),
   cpf: z.string().optional(),
   profession: z.string().optional(),
-  relationship: z.string().min(1, 'Parentesco obrigatório'),
+  relationship: z.string().trim().min(2, 'Parentesco obrigatório'),
   isResponsible: z.boolean(),
   isAuthorizedPickup: z.boolean(),
 })
@@ -85,14 +97,16 @@ export function FamiliaTab({
   const guardianForm = useForm<GuardianForm>({
     resolver: zodResolver(guardianSchema),
     mode: 'onBlur',
-    defaultValues: { isResponsible: false, isAuthorizedPickup: false },
+    defaultValues: { relationship: '', isResponsible: false, isAuthorizedPickup: false },
   })
 
   const [showGuardianForm, setShowGuardianForm] = useState(false)
+  const [selectedRelOption, setSelectedRelOption] = useState<string>('')
 
-  function handleAdd(data: GuardianForm) {
-    onAddGuardian(data)
+  async function handleAdd(data: GuardianForm) {
+    await onAddGuardian(data)
     guardianForm.reset()
+    setSelectedRelOption('')
     setShowGuardianForm(false)
   }
 
@@ -187,7 +201,37 @@ export function FamiliaTab({
               </div>
               <div className="space-y-1">
                 <Label htmlFor="guardian-relationship">Parentesco *</Label>
-                <Input id="guardian-relationship" placeholder="Pai, Mãe, Avó..." {...guardianForm.register('relationship')} />
+                <Select
+                  value={selectedRelOption}
+                  onValueChange={(value) => {
+                    const nextValue = value ?? ''
+                    setSelectedRelOption(nextValue)
+                    if (nextValue !== 'Outro') {
+                      guardianForm.setValue('relationship', nextValue, { shouldValidate: true })
+                    } else {
+                      guardianForm.setValue('relationship', '', { shouldValidate: false })
+                    }
+                  }}
+                >
+                  <SelectTrigger id="guardian-relationship">
+                    <SelectValue placeholder="Selecione o parentesco" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RELATIONSHIP_OPTIONS.map((opt) => (
+                      <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedRelOption === 'Outro' && (
+                  <Input
+                    className="mt-1.5"
+                    placeholder="Especifique o parentesco (ex: Padrinho, Vizinho)"
+                    {...guardianForm.register('relationship')}
+                  />
+                )}
+                {guardianForm.formState.errors.relationship && (
+                  <p className="text-xs text-destructive">{guardianForm.formState.errors.relationship.message}</p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="guardian-cpf">CPF<Opt /></Label>
@@ -204,6 +248,9 @@ export function FamiliaTab({
               <div className="col-span-2 space-y-1">
                 <Label htmlFor="guardian-email">Email<Opt /></Label>
                 <Input id="guardian-email" type="email" {...guardianForm.register('email')} />
+                {guardianForm.formState.errors.email && (
+                  <p className="text-xs text-destructive">{guardianForm.formState.errors.email.message}</p>
+                )}
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <input type="checkbox" {...guardianForm.register('isResponsible')} className="rounded" />
@@ -215,7 +262,7 @@ export function FamiliaTab({
               </label>
             </div>
             <div className="flex gap-2 justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={() => { setShowGuardianForm(false); guardianForm.reset() }}>
+              <Button type="button" variant="outline" size="sm" onClick={() => { setShowGuardianForm(false); setSelectedRelOption(''); guardianForm.reset() }}>
                 Cancelar
               </Button>
               <Button type="submit" size="sm" disabled={addingGuardian}>Adicionar</Button>
