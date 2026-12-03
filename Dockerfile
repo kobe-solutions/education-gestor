@@ -43,4 +43,4 @@ COPY --from=builder /app/packages/shared/node_modules ./packages/shared/node_mod
 RUN sed -i 's|"./src/index.ts"|"./dist/index.js"|' packages/shared/package.json
 ENV NODE_ENV=production
 EXPOSE 3333
-CMD ["node", "apps/api/dist/server.js"]
+CMD ["sh", "-c", "cd apps/api && ./node_modules/.bin/drizzle-kit migrate && cd /app && node apps/api/dist/scripts/seed-if-empty.js && node apps/api/dist/scripts/seed-manual-if-missing.js && exec node apps/api/dist/server.js"]

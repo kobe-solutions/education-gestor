@@ -35,7 +35,7 @@ import { extname, resolve, sep } from "node:path";
 
 export function buildApp() {
   const app = Fastify({
-    logger: env.NODE_ENV === "development",
+    logger: env.NODE_ENV !== "test",
     trustProxy: env.NODE_ENV === "production",
   });
 

@@ -27,7 +27,9 @@ async function main() {
   execFileSync(process.execPath, [resolve(__dirname, 'seed-manual.js')], { stdio: 'inherit' })
 }
 
-main().catch((error) => {
-  console.error('Falha ao executar o seed manual automático:', error)
-  process.exit(1)
-})
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error('Falha ao executar o seed manual automático:', error)
+    process.exit(1)
+  })
