@@ -15,6 +15,7 @@ const s3 = isConfigured
       endpoint,
       region,
       forcePathStyle: true,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       credentials: { accessKeyId, secretAccessKey },
     })
   : null
