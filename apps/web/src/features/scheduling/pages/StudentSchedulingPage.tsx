@@ -1,14 +1,15 @@
 import { useState, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { GripVertical, X, Users, AlertTriangle } from 'lucide-react'
+import { GripVertical, X, Users, AlertTriangle, Eye } from 'lucide-react'
+import { useAuth } from '../../../contexts/AuthContext'
 import { extractErrorMessage } from '../../../lib/errors'
 import { useAllStudents } from '../../students/hooks/useStudents'
 import { useClasses, useUnenrollStudent } from '../../classes/hooks/useClasses'
 import { api } from '../../../lib/api'
 import { toast } from '../../../lib/toast'
 import { SearchInput } from '../../../components/SearchInput'
-import { Button } from '../../../components/ui/button'
+import { Button, buttonVariants } from '../../../components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -106,6 +107,7 @@ function ClassCard({
   schoolClass,
   enrolledStudents,
   selectedStudent,
+  showViewClassButton,
   onDrop,
 }: {
   schoolClass: {
@@ -118,6 +120,7 @@ function ClassCard({
   }
   enrolledStudents: { id: string; name: string }[]
   selectedStudent: { id: string; name: string } | null
+  showViewClassButton: boolean
   onDrop: (classId: string, studentId: string, studentName: string) => void
 }) {
   const [dragOver, setDragOver] = useState(false)
@@ -256,6 +259,22 @@ function ClassCard({
           </Button>
         </div>
       )}
+
+      {showViewClassButton && (
+        <div className="mt-auto px-3 pb-3 pt-1">
+          <Link
+            to={`/classes/${schoolClass.id}`}
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: 'w-full justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground',
+            })}
+          >
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            Visualizar turma
+          </Link>
+        </div>
+      )}
     </div>
   )
 }
@@ -263,6 +282,8 @@ function ClassCard({
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export function StudentSchedulingPage() {
+  const { payload } = useAuth()
+  const isGestor = payload?.role === 'gestor'
   const queryClient = useQueryClient()
   const { data: students = [] } = useAllStudents()
   const { data: classes = [] } = useClasses()
@@ -455,6 +476,7 @@ export function StudentSchedulingPage() {
                   schoolClass={schoolClass as any}
                   enrolledStudents={(schoolClass as any).students ?? []}
                   selectedStudent={selectedStudent}
+                  showViewClassButton={isGestor}
                   onDrop={handleDrop}
                 />
               ))}

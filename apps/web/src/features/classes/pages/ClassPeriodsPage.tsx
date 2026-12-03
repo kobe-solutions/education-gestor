@@ -22,7 +22,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Skeleton } from '../../../components/ui/skeleton'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
-import { Checkbox } from '../../../components/ui/checkbox'
 
 const schema = z.object({
   name: z.string().min(1, 'Nome obrigatório'),
@@ -90,11 +89,10 @@ export function ClassPeriodsPage() {
   const [wizardShift, setWizardShift] = useState('matutino')
   const [wizardStart, setWizardStart] = useState('07:30')
   const [wizardDuration, setWizardDuration] = useState(50)
-  const [wizardBreak, setWizardBreak] = useState(10)
   const [wizardCount, setWizardCount] = useState(5)
-  const [wizardHasRecess, setWizardHasRecess] = useState(true)
-  const [wizardRecessAfter, setWizardRecessAfter] = useState(2)
-  const [wizardRecessDuration, setWizardRecessDuration] = useState(20)
+  const [wizardRecesses, setWizardRecesses] = useState<Array<{ after: number; duration: number }>>([
+    { after: 2, duration: 20 },
+  ])
   const [editing, setEditing] = useState<ClassPeriod | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
@@ -114,8 +112,11 @@ export function ClassPeriodsPage() {
     const firstOrder = Math.max(0, ...(periods ?? []).map((period) => period.order)) + 1
     const start = toMinutes(wizardStart)
     return Array.from({ length: Math.max(1, Math.min(30, wizardCount)) }, (_, index) => {
-      const recessesBefore = wizardHasRecess && index >= wizardRecessAfter ? wizardRecessDuration : 0
-      const periodStart = start + index * (wizardDuration + wizardBreak) + recessesBefore
+      const recessesBefore = wizardRecesses.reduce(
+        (sum, recess) => (index >= recess.after ? sum + recess.duration : sum),
+        0,
+      )
+      const periodStart = start + index * wizardDuration + recessesBefore
       return {
         name: ordinal(index + 1),
         startTime: toTime(periodStart),
@@ -123,7 +124,7 @@ export function ClassPeriodsPage() {
         order: firstOrder + index,
       }
     })
-  }, [periods, wizardStart, wizardDuration, wizardBreak, wizardCount, wizardHasRecess, wizardRecessAfter, wizardRecessDuration])
+  }, [periods, wizardStart, wizardDuration, wizardCount, wizardRecesses])
 
   function handleCreate() {
     setWizardStep(0)
@@ -131,12 +132,26 @@ export function ClassPeriodsPage() {
     setWizardShift('matutino')
     setWizardStart('07:30')
     setWizardDuration(50)
-    setWizardBreak(10)
     setWizardCount(5)
-    setWizardHasRecess(true)
-    setWizardRecessAfter(2)
-    setWizardRecessDuration(20)
+    setWizardRecesses([{ after: 2, duration: 20 }])
     setWizardOpen(true)
+  }
+
+  function updateRecessCount(nextCount: number) {
+    const maxRecesses = Math.max(0, wizardCount - 1)
+    const clamped = Math.max(0, Math.min(maxRecesses, nextCount))
+    setWizardRecesses((current) => {
+      if (clamped <= current.length) return current.slice(0, clamped)
+      const next = [...current]
+      while (next.length < clamped) {
+        const prevAfter = next[next.length - 1]?.after ?? 0
+        next.push({
+          after: Math.min(Math.max(1, wizardCount - 1), prevAfter + 2),
+          duration: 20,
+        })
+      }
+      return next
+    })
   }
 
   function handleWizardClose() {
@@ -191,7 +206,7 @@ export function ClassPeriodsPage() {
         subtitle="Monte todos os tempos da grade em poucos passos, escolhendo turno, duração e intervalo."
         actions={
           <Button size="sm" onClick={handleCreate}>
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-4 w-4" />
             Montar grade
           </Button>
         }
@@ -309,10 +324,11 @@ export function ClassPeriodsPage() {
 
               <div className="space-y-2">
                 <Label>Qual turno será usado?</Label>
-                <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
                   {SHIFT_OPTIONS.map((option) => (
-                    <Button key={option.value} type="button" variant={wizardShift === option.value ? 'default' : 'outline'} className="h-auto min-w-0 w-full justify-center px-2 py-3 text-sm" onClick={() => chooseShift(option.value)}>
-                      <Clock3 className="mr-2 h-4 w-4" />{option.label}
+                    <Button key={option.value} type="button" variant={wizardShift === option.value ? 'default' : 'outline'} className="h-10 min-w-0 w-full justify-center px-3 text-sm" onClick={() => chooseShift(option.value)}>
+                      <Clock3 className="h-4 w-4 shrink-0" />
+                      <span>{option.label}</span>
                     </Button>
                   ))}
                 </div>
@@ -324,38 +340,99 @@ export function ClassPeriodsPage() {
             <div className="space-y-5 py-3">
               <div className="rounded-xl border bg-muted/20 p-4">
                 <p className="font-medium">Como funciona o tempo de aula?</p>
-                <p className="mt-1 text-xs text-muted-foreground">Defina o primeiro horário, a duração de cada aula, o intervalo entre elas e quantos tempos existirão.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Defina o primeiro horário, a duração de cada aula, quantos tempos existirão e a quantidade de intervalos.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-                <div className="space-y-1"><Label htmlFor="wizard-start">Primeiro início</Label><Input id="wizard-start" type="time" value={wizardStart} onChange={(event) => setWizardStart(event.target.value)} /></div>
-                <div className="space-y-1"><Label htmlFor="wizard-count">Quantidade de tempos</Label><Input id="wizard-count" type="number" min={1} max={30} value={wizardCount} onChange={(event) => { const next = Number(event.target.value) || 1; setWizardCount(next); setWizardRecessAfter((current) => Math.min(current, Math.max(1, next - 1))) }} /></div>
-                <div className="space-y-1"><Label htmlFor="wizard-duration">Duração de cada aula (minutos)</Label><Input id="wizard-duration" type="number" min={10} max={180} value={wizardDuration} onChange={(event) => setWizardDuration(Number(event.target.value) || 10)} /></div>
-                <div className="space-y-1"><Label htmlFor="wizard-break">Intervalo entre aulas (minutos)</Label><Input id="wizard-break" type="number" min={0} max={60} value={wizardBreak} onChange={(event) => setWizardBreak(Number(event.target.value) || 0)} /></div>
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 sm:gap-4">
+                <div className="min-w-0 space-y-1.5"><Label htmlFor="wizard-start">Primeiro início</Label><Input id="wizard-start" type="time" className="w-full" value={wizardStart} onChange={(event) => setWizardStart(event.target.value)} /></div>
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="wizard-count">Quantidade de tempos</Label>
+                  <Input
+                    id="wizard-count"
+                    type="number"
+                    className="w-full"
+                    min={1}
+                    max={30}
+                    value={wizardCount}
+                    onChange={(event) => {
+                      const next = Math.max(1, Math.min(30, Number(event.target.value) || 1))
+                      setWizardCount(next)
+                      setWizardRecesses((current) =>
+                        current
+                          .slice(0, Math.max(0, next - 1))
+                          .map((recess) => ({ ...recess, after: Math.min(recess.after, Math.max(1, next - 1)) })),
+                      )
+                    }}
+                  />
+                </div>
+                <div className="min-w-0 space-y-1.5"><Label htmlFor="wizard-duration">Duração da aula (min)</Label><Input id="wizard-duration" type="number" className="w-full" min={10} max={180} value={wizardDuration} onChange={(event) => setWizardDuration(Number(event.target.value) || 10)} /></div>
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="wizard-recess-count">Quantidade de intervalos</Label>
+                  <Input
+                    id="wizard-recess-count"
+                    type="number"
+                    className="w-full"
+                    min={0}
+                    max={Math.max(0, wizardCount - 1)}
+                    value={wizardRecesses.length}
+                    onChange={(event) => updateRecessCount(Number(event.target.value) || 0)}
+                  />
+                </div>
               </div>
-              <div className="rounded-xl border p-4">
-                <label className="flex cursor-pointer items-start gap-3">
-                  <Checkbox checked={wizardHasRecess} onCheckedChange={(checked) => setWizardHasRecess(checked === true)} />
-                  <span>
-                    <span className="block text-sm font-medium">Há intervalo de lanche/recreio?</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">Adiciona uma pausa maior no meio do turno, além do intervalo comum entre aulas.</span>
-                  </span>
-                </label>
-                {wizardHasRecess && (
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4">
-                    <div className="space-y-1">
-                      <Label htmlFor="wizard-recess-after">Depois de qual tempo?</Label>
-                      <Select value={String(wizardRecessAfter)} onValueChange={(value) => value && setWizardRecessAfter(Number(value))} items={Array.from({ length: Math.max(1, wizardCount - 1) }, (_, index) => ({ value: String(index + 1), label: `Depois do ${ordinal(index + 1)}` }))}>
-                        <SelectTrigger id="wizard-recess-after" className="w-full min-w-0"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {Array.from({ length: Math.max(1, wizardCount - 1) }, (_, index) => <SelectItem key={index + 1} value={String(index + 1)}>Depois do {ordinal(index + 1)}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+              {wizardRecesses.length > 0 && (
+                <div className="space-y-3 rounded-xl border p-4">
+                  <p className="text-sm font-medium">Configuração dos intervalos</p>
+                  {wizardRecesses.map((recess, idx) => (
+                    <div key={idx} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 sm:gap-4">
+                      <div className="min-w-0 space-y-1.5">
+                        <Label htmlFor={`wizard-recess-after-${idx}`}>
+                          {wizardRecesses.length > 1 ? `Intervalo ${idx + 1}: depois de qual tempo?` : 'Depois de qual tempo?'}
+                        </Label>
+                        <Select
+                          value={String(recess.after)}
+                          onValueChange={(value) => {
+                            if (!value) return
+                            const after = Number(value)
+                            setWizardRecesses((current) =>
+                              current.map((item, itemIdx) => (itemIdx === idx ? { ...item, after } : item)),
+                            )
+                          }}
+                          items={Array.from({ length: Math.max(1, wizardCount - 1) }, (_, index) => ({
+                            value: String(index + 1),
+                            label: `Após ${ordinal(index + 1)}`,
+                          }))}
+                        >
+                          <SelectTrigger id={`wizard-recess-after-${idx}`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {Array.from({ length: Math.max(1, wizardCount - 1) }, (_, index) => (
+                              <SelectItem key={index + 1} value={String(index + 1)}>Após {ordinal(index + 1)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <Label htmlFor={`wizard-recess-duration-${idx}`}>
+                          {wizardRecesses.length > 1 ? `Duração do intervalo ${idx + 1} (min)` : 'Duração do intervalo (min)'}
+                        </Label>
+                        <Input
+                          id={`wizard-recess-duration-${idx}`}
+                          type="number"
+                          className="w-full"
+                          min={5}
+                          max={120}
+                          value={recess.duration}
+                          onChange={(event) => {
+                            const duration = Number(event.target.value) || 5
+                            setWizardRecesses((current) =>
+                              current.map((item, itemIdx) => (itemIdx === idx ? { ...item, duration } : item)),
+                            )
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="space-y-1"><Label htmlFor="wizard-recess-duration">Duração do intervalo (minutos)</Label><Input id="wizard-recess-duration" type="number" min={5} max={120} value={wizardRecessDuration} onChange={(event) => setWizardRecessDuration(Number(event.target.value) || 5)} /></div>
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">Turno escolhido: <strong>{SHIFT_OPTIONS.find((option) => option.value === wizardShift)?.label}</strong>. A pausa de lanche será incluída automaticamente na prévia.</p>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">Turno escolhido: <strong>{SHIFT_OPTIONS.find((option) => option.value === wizardShift)?.label}</strong>. {wizardRecesses.length > 0 ? 'Os intervalos serão incluídos automaticamente na prévia.' : 'Nenhum intervalo configurado.'}</p>
             </div>
           )}
 
@@ -363,7 +440,12 @@ export function ClassPeriodsPage() {
             <div className="space-y-4 py-3">
               <div className="rounded-xl border bg-primary/5 p-4">
                 <p className="font-medium">Tudo pronto para criar {wizardPreview.length} períodos</p>
-                <p className="mt-1 text-xs text-muted-foreground">{selectedWizardLevel?.name ?? 'Grade geral'} · {SHIFT_OPTIONS.find((option) => option.value === wizardShift)?.label} · {wizardDuration} min por aula · {wizardBreak} min entre aulas{wizardHasRecess ? ` · ${wizardRecessDuration} min de lanche após o ${ordinal(wizardRecessAfter)}` : ''}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedWizardLevel?.name ?? 'Grade geral'} · {SHIFT_OPTIONS.find((option) => option.value === wizardShift)?.label} · {wizardDuration} min por aula
+                  {wizardRecesses.length > 0
+                    ? ` · ${wizardRecesses.map((r) => `${r.duration} min após ${ordinal(r.after)}`).join(', ')}`
+                    : ' · sem intervalos'}
+                </p>
               </div>
               <div className="max-h-64 overflow-y-auto rounded-lg border">
                 {wizardPreview.map((period) => (
@@ -379,15 +461,15 @@ export function ClassPeriodsPage() {
 
           <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => wizardStep === 0 ? handleWizardClose() : setWizardStep((step) => step - 1)}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" />{wizardStep === 0 ? 'Cancelar' : 'Voltar'}
+              <ArrowLeft className="h-4 w-4" />{wizardStep === 0 ? 'Cancelar' : 'Voltar'}
             </Button>
             {wizardStep < 2 ? (
-              <Button type="button" className="w-full sm:w-auto" onClick={() => setWizardStep((step) => step + 1)} disabled={wizardStep === 0 && educationLevels.length > 0 && !wizardLevelId}>
-                Continuar<ArrowRight className="ml-1.5 h-4 w-4" />
+              <Button key="wizard-next" type="button" className="w-full sm:w-auto" onClick={() => setWizardStep((step) => step + 1)} disabled={wizardStep === 0 && educationLevels.length > 0 && !wizardLevelId}>
+                Continuar<ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
-              <Button type="button" className="w-full sm:w-auto" onClick={submitWizard} disabled={createBatchApiMutation.isPending || wizardPreview.length === 0}>
-                <Check className="mr-1.5 h-4 w-4" />{createBatchApiMutation.isPending ? 'Criando…' : 'Criar períodos'}
+              <Button key="wizard-submit" type="button" className="w-full sm:w-auto" onClick={submitWizard} disabled={createBatchApiMutation.isPending || wizardPreview.length === 0}>
+                <Check className="h-4 w-4" />{createBatchApiMutation.isPending ? 'Criando…' : 'Criar períodos'}
               </Button>
             )}
           </DialogFooter>
@@ -395,7 +477,7 @@ export function ClassPeriodsPage() {
       </Dialog>
 
       <Dialog open={dialogOpen} onOpenChange={(v) => !v && handleClose()}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-md sm:w-full">
           <DialogHeader>
             <DialogTitle>{editing ? 'Editar período de aula' : 'Novo período de aula'}</DialogTitle>
           </DialogHeader>
@@ -405,26 +487,26 @@ export function ClassPeriodsPage() {
               <Input id="class-period-name" placeholder="Ex: 1º Tempo" {...register('name')} />
               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="class-period-start">Início *</Label>
-                <Input id="class-period-start" type="time" {...register('startTime')} />
+                <Input id="class-period-start" type="time" className="w-full" {...register('startTime')} />
                 {errors.startTime && <p className="text-xs text-destructive">{errors.startTime.message}</p>}
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="class-period-end">Fim *</Label>
-                <Input id="class-period-end" type="time" {...register('endTime')} />
+                <Input id="class-period-end" type="time" className="w-full" {...register('endTime')} />
                 {errors.endTime && <p className="text-xs text-destructive">{errors.endTime.message}</p>}
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="class-period-order">Ordem *</Label>
-                <Input id="class-period-order" type="number" min={1} {...register('order')} />
+                <Input id="class-period-order" type="number" className="w-full" min={1} {...register('order')} />
                 {errors.order && <p className="text-xs text-destructive">{errors.order.message}</p>}
               </div>
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
-              <Button type="submit" disabled={isPending}>{isPending ? 'Salvando…' : 'Salvar'}</Button>
+            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={handleClose}>Cancelar</Button>
+              <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>{isPending ? 'Salvando…' : 'Salvar'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

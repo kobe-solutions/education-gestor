@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { extractErrorMessage } from '../../../lib/errors'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../components/ui/dialog'
 import { useApiMutation } from '../../../hooks/useApiMutation'
@@ -157,23 +158,19 @@ export function PeriodDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="period-start">Início *</Label>
-              <input
+              <DateInput
                 id="period-start"
-                type="date"
                 value={form.startDate}
-                onChange={(e) => { setForm({ ...form, startDate: e.target.value }); setOverlapError(null) }}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                onValueChange={(startDate) => { setForm({ ...form, startDate }); setOverlapError(null) }}
               />
               {errors.startDate && <p className="text-xs text-destructive">{errors.startDate}</p>}
             </div>
             <div className="space-y-1">
               <Label htmlFor="period-end">Fim *</Label>
-              <input
+              <DateInput
                 id="period-end"
-                type="date"
                 value={form.endDate}
-                onChange={(e) => { setForm({ ...form, endDate: e.target.value }); setOverlapError(null) }}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                onValueChange={(endDate) => { setForm({ ...form, endDate }); setOverlapError(null) }}
               />
               {errors.endDate && <p className="text-xs text-destructive">{errors.endDate}</p>}
             </div>
@@ -185,12 +182,10 @@ export function PeriodDialog({
           )}
           <div className="space-y-1">
             <Label htmlFor="period-grade-closing">Fechamento de notas</Label>
-            <input
+            <DateInput
               id="period-grade-closing"
-              type="date"
               value={form.gradeClosingDate}
-              onChange={(e) => setForm({ ...form, gradeClosingDate: e.target.value })}
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              onValueChange={(gradeClosingDate) => setForm({ ...form, gradeClosingDate })}
             />
           </div>
           <DialogFooter>

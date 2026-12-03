@@ -93,7 +93,11 @@ export function StudentFormPage() {
   // ── Handlers de save ──────────────────────────────────────────────────────
 
   async function onSavePessoal(data: PessoalForm) {
-    const payload = { ...data, email: data.email || undefined }
+    const payload = {
+      ...data,
+      email: data.email || undefined,
+      birthDate: data.birthDate || undefined,
+    }
     if (isEdit) {
       await updateStudent.mutateAsync(payload)
       toast.success('Dados pessoais salvos')

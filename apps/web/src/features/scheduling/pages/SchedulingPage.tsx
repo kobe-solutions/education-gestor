@@ -549,7 +549,7 @@ export function SchedulingPage() {
           </div>
         ) : (
           <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-4">
-            <div className="grid min-w-[78rem] grid-cols-[repeat(6,minmax(13rem,1fr))] gap-3">
+            <div className="grid min-w-[65rem] grid-cols-[repeat(5,minmax(13rem,1fr))] gap-3">
               {WEEK_DAYS_ORDER.map((day) => (
                 <DayColumn
                   key={day}

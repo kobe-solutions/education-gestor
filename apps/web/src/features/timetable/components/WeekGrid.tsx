@@ -33,7 +33,7 @@ export function WeekGrid({
   }
 
   const jsDay = new Date().getDay()
-  const todayWeekDay = jsDay >= 1 && jsDay <= 6 ? WEEK_DAYS_ORDER[jsDay - 1] : null
+  const todayWeekDay = jsDay >= 1 && jsDay <= 5 ? WEEK_DAYS_ORDER[jsDay - 1] : null
 
   if (loading) {
     return (

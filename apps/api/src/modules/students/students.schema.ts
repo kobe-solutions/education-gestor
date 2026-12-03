@@ -10,7 +10,7 @@ export const createStudentBodySchema = z.object({
   email: z.string().email().optional(),
   cpf: z.string().optional(),
   rg: z.string().optional(),
-  birthDate: z.string().date().optional(),
+  birthDate: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().date().optional()),
   sex: z.enum(SEX_OPTIONS).optional(),
   bloodType: z.enum(BLOOD_TYPES).optional(),
   naturalidade: z.string().optional(),
@@ -27,7 +27,7 @@ export const createStudentBodySchema = z.object({
   addressState: z.string().optional(),
   comorbidities: z.string().optional(),
   observations: z.string().optional(),
-  enrollmentDate: z.string().date().optional(),
+  enrollmentDate: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().date().optional()),
   internalCode: z.string().optional(),
 })
 
