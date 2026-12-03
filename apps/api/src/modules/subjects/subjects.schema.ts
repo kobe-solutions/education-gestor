@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const createSubjectBodySchema = z.object({
   name: z.string().min(2),
   code: z.string().min(1).optional(),
-  weeklyHours: z.number().int().positive(),
+  weeklyHours: z.number().int().positive().optional().default(1),
 })
 
 export const createSubjectResponseSchema = z.object({
