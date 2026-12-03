@@ -13,6 +13,12 @@ import { useClasses } from '../../classes/hooks/useClasses'
 import { toast } from '../../../lib/toast'
 import { extractErrorMessage } from '../../../lib/errors'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '../../../components/ui/dialog'
 import { cn } from '../../../lib/utils'
 
 const ACCEPTED_FILE_TYPES = '.pdf,.jpg,.jpeg,.png,.webp,.ppt,.pptx,.xls,.xlsx,.doc,.docx'
@@ -140,6 +146,7 @@ export function LessonRecordsPage() {
   const [files, setFiles] = useState<File[]>([])
   const [dragOver, setDragOver] = useState(false)
   const [formError, setFormError] = useState('')
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { data: records = [], isLoading, isError, refetch } = useLessonRecords(month, {
     ...(teacherFilter ? { teacherId: teacherFilter } : {}),
@@ -258,12 +265,20 @@ export function LessonRecordsPage() {
     form.set('subjectId', subjectId)
     if (selectedTimetableSlotId) form.set('timetableSlotId', selectedTimetableSlotId)
     for (const file of files) form.append('attachments', file)
+    if (files.length > 0) setUploadProgress(0)
     try {
       if (editingRecord) {
-        await updateRecord.mutateAsync({ id: editingRecord.id, form })
+        await updateRecord.mutateAsync({
+          id: editingRecord.id,
+          form,
+          onProgress: files.length > 0 ? setUploadProgress : undefined,
+        })
         toast.success('Registro de aula atualizado.')
       } else {
-        await createRecord.mutateAsync(form)
+        await createRecord.mutateAsync({
+          form,
+          onProgress: files.length > 0 ? setUploadProgress : undefined,
+        })
         toast.success('Registro de aula criado.')
       }
       formElement.reset()
@@ -281,6 +296,8 @@ export function LessonRecordsPage() {
           ? message
           : message || 'Não foi possível salvar. Confira os dados e os anexos e tente novamente.',
       )
+    } finally {
+      setUploadProgress(null)
     }
   }
 
@@ -343,9 +360,22 @@ export function LessonRecordsPage() {
         </div>
       </header>
 
-      {isTeacher && formOpen && (
-        <form key={editingRecord?.id ?? 'new-record'} onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">{editingRecord ? 'Editar registro' : 'Novo registro'}</h2>
+      <Dialog
+        open={isTeacher && formOpen}
+        onOpenChange={(open) => {
+          setFormOpen(open)
+          if (!open) {
+            setEditingRecord(null)
+            setFormError('')
+            setUploadProgress(null)
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingRecord ? 'Editar registro de aula' : 'Novo registro de aula'}</DialogTitle>
+          </DialogHeader>
+          <form key={editingRecord?.id ?? 'new-record'} onSubmit={submit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="lesson-occurrence">Aula da grade</Label>
@@ -480,12 +510,40 @@ export function LessonRecordsPage() {
               </div>
             )}
           </div>
+          {uploadProgress !== null && (
+            <div className="space-y-1.5" aria-live="polite">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Enviando arquivos...</span>
+                <span className="font-mono font-medium">{uploadProgress}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-150"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
-          <div className="flex justify-end">
-            <Button type="submit" disabled={createRecord.isPending || updateRecord.isPending || !teacherData || occurrenceOptions.length === 0}>{createRecord.isPending || updateRecord.isPending ? 'Salvando…' : editingRecord ? 'Salvar alterações' : 'Salvar registro'}</Button>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setFormOpen(false)
+                setEditingRecord(null)
+                setFormError('')
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={createRecord.isPending || updateRecord.isPending || !teacherData || occurrenceOptions.length === 0}>
+              {createRecord.isPending || updateRecord.isPending ? 'Salvando…' : editingRecord ? 'Salvar alterações' : 'Salvar registro'}
+            </Button>
           </div>
-        </form>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {!isTeacher && <ManagerFilters
         teacherId={teacherFilter}
