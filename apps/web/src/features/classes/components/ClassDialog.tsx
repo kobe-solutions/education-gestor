@@ -68,6 +68,10 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
   }
 
   function onSubmit(data: FormData) {
+    if (!isEdit && step < 2) {
+      void handleNextStep()
+      return
+    }
     const payload = {
       name: data.name,
       shift: data.shift,
@@ -180,8 +184,8 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
             {!isEdit && step > 0 && <Button type="button" variant="outline" onClick={() => setStep((current) => current - 1)}>Voltar</Button>}
             {!isEdit && step < 2
-              ? <Button type="button" onClick={handleNextStep}>Continuar</Button>
-              : <Button type="submit" disabled={isPending}>{isPending ? 'Salvando...' : isEdit ? 'Salvar alterações' : 'Criar turma'}</Button>}
+              ? <Button key="next-step" type="button" onClick={handleNextStep}>Continuar</Button>
+              : <Button key="submit-class" type="submit" disabled={isPending}>{isPending ? 'Salvando...' : isEdit ? 'Salvar alterações' : 'Criar turma'}</Button>}
           </DialogFooter>
         </form>
       </DialogContent>
