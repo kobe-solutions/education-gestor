@@ -25,7 +25,7 @@ export const WEEK_DAY_LABELS: Record<string, string> = {
   saturday: 'Sábado',
 }
 
-export const WEEK_DAYS_ORDER = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+export const WEEK_DAYS_ORDER = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 
 interface CreateInput {
   classId: string

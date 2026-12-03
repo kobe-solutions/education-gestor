@@ -35,7 +35,7 @@ import { Checkbox } from '../../../components/ui/checkbox'
 import { findSelectedPeriodOverlaps, findSlotConflicts } from '../../scheduling/lib/conflicts'
 import { toast } from '../../../lib/toast'
 
-const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const
 
 const slotSchema = z.object({
   classPeriodId: z.string().uuid('Horário obrigatório'),

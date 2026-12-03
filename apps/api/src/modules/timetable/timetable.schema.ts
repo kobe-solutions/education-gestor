@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+export const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const
 
 export const createTimetableSlotBodySchema = z.object({
   classId: z.string().uuid(),
