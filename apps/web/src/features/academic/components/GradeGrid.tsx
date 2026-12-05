@@ -412,6 +412,14 @@ export function GradeGrid({
           return (
             <TabsContent key={period.id} value={period.id} className="space-y-4 pt-2">
               {/* ── Period Configuration Toolbar ──────────── */}
+              {invalidKeys.size > 0 && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                >
+                  Nota inválida: informe valores entre 0 e 10 nos campos destacados em vermelho.
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -548,6 +556,7 @@ export function GradeGrid({
                                       inputMode="decimal"
                                       placeholder="—"
                                       aria-label={`Nota de ${student.name} em ${assessment.name}`}
+                                      title={isInvalid ? 'Nota inválida: informe um valor entre 0 e 10' : undefined}
                                       value={value}
                                       onChange={(e) =>
                                         handleChange(student.id, period.id, assessment.id, e.target.value)
@@ -577,6 +586,7 @@ export function GradeGrid({
                                       inputMode="decimal"
                                       placeholder="—"
                                       aria-label={`Nota de ${student.name} em ${period.name}`}
+                                      title={isInvalid ? 'Nota inválida: informe um valor entre 0 e 10' : undefined}
                                       value={value}
                                       onChange={(e) =>
                                         handleChange(student.id, period.id, null, e.target.value)

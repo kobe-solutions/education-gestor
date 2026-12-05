@@ -71,7 +71,7 @@ export function RegistrationStatusPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Registro de Aulas</h1>
+        <h1 className="text-xl font-semibold">Frequência das aulas</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Acompanhe o status de frequência por professor e turma
         </p>

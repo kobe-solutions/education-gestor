@@ -5,7 +5,7 @@ import { useClasses } from '../../classes/hooks/useClasses'
 import { useClassAttendance, useRegisterBulkAttendance } from '../hooks/useAcademic'
 import { useStudents } from '../../students/hooks/useStudents'
 import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
@@ -97,7 +97,7 @@ export function AttendancePage() {
             </div>
             <div className="space-y-1 min-w-0">
               <Label htmlFor="attendance-date">Data</Label>
-              <Input id="attendance-date" type="date" value={date} onChange={(e) => { setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set('date', e.target.value); return next }); setAttendance({}); setSaved(false) }} className="w-full md:w-40 min-w-0" />
+              <DateInput id="attendance-date" value={date} onValueChange={(value) => { setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('date'); else next.set('date', value); return next }); setAttendance({}); setSaved(false) }} className="w-full md:w-40 min-w-0" />
             </div>
             {isReady && Object.keys(attendance).length === 0 && (
               <Button variant="outline" onClick={initAttendance} className="w-full md:w-auto shrink-0 mt-1 md:mt-0">Carregar chamada</Button>

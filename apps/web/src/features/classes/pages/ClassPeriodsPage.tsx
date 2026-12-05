@@ -65,7 +65,7 @@ export function ClassPeriodsPage() {
 
   const createBatchApiMutation = useApiMutation({
     mutationFn: (data: FormData[]) => createBatchMutation.mutateAsync(data),
-    successMessage: (data) => `${data.length} períodos de aula criados`,
+    successMessage: (data) => `${data.length} tempos de aula criados`,
     onSuccess: () => handleWizardClose(),
   })
 
@@ -215,7 +215,7 @@ export function ClassPeriodsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            {sorted.length} períodos cadastrados
+            {sorted.length} tempos cadastrados
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -228,7 +228,7 @@ export function ClassPeriodsPage() {
           ) : sorted.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
-                Nenhum período cadastrado ainda.
+                Nenhum tempo cadastrado ainda.
               </p>
               <Button
                 variant="link"
@@ -280,7 +280,7 @@ export function ClassPeriodsPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              Montar períodos de aula
+              Montar tempos de aula
             </DialogTitle>
             <p className="text-sm text-muted-foreground">
               Responda três perguntas e gere todos os tempos da grade de uma vez.
@@ -439,7 +439,7 @@ export function ClassPeriodsPage() {
           {wizardStep === 2 && (
             <div className="space-y-4 py-3">
               <div className="rounded-xl border bg-primary/5 p-4">
-                <p className="font-medium">Tudo pronto para criar {wizardPreview.length} períodos</p>
+                <p className="font-medium">Tudo pronto para criar {wizardPreview.length} tempos</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {selectedWizardLevel?.name ?? 'Grade geral'} · {SHIFT_OPTIONS.find((option) => option.value === wizardShift)?.label} · {wizardDuration} min por aula
                   {wizardRecesses.length > 0
@@ -455,7 +455,7 @@ export function ClassPeriodsPage() {
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">Os períodos serão adicionados depois dos {periods?.length ?? 0} já existentes. Você poderá ajustar qualquer um individualmente depois.</p>
+              <p className="text-xs text-muted-foreground">Os tempos serão adicionados depois dos {periods?.length ?? 0} já existentes. Você poderá ajustar qualquer um individualmente depois.</p>
             </div>
           )}
 
@@ -469,7 +469,7 @@ export function ClassPeriodsPage() {
               </Button>
             ) : (
               <Button key="wizard-submit" type="button" className="w-full sm:w-auto" onClick={submitWizard} disabled={createBatchApiMutation.isPending || wizardPreview.length === 0}>
-                <Check className="h-4 w-4" />{createBatchApiMutation.isPending ? 'Criando…' : 'Criar períodos'}
+                <Check className="h-4 w-4" />{createBatchApiMutation.isPending ? 'Criando…' : 'Criar tempos'}
               </Button>
             )}
           </DialogFooter>
@@ -479,7 +479,7 @@ export function ClassPeriodsPage() {
       <Dialog open={dialogOpen} onOpenChange={(v) => !v && handleClose()}>
         <DialogContent className="w-[calc(100vw-1rem)] max-w-md sm:w-full">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Editar período de aula' : 'Novo período de aula'}</DialogTitle>
+            <DialogTitle>{editing ? 'Editar tempo de aula' : 'Novo tempo de aula'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1">
@@ -518,7 +518,7 @@ export function ClassPeriodsPage() {
           deleteApiMutation.mutate(deleteTarget!)
         }}
         onCancel={() => setDeleteTarget(null)}
-        description="Este período será removido. Todos os horários da grade que usam este período também serão excluídos automaticamente."
+        description="Este tempo será removido. Todos os horários da grade que usam este tempo também serão excluídos automaticamente."
       />
     </div>
   )

@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { useSearchParams, Link } from 'react-router'
 import { BookOpen } from 'lucide-react'
 import { useClasses, useClass } from '../../classes/hooks/useClasses'
 import { useClassGrades } from '../hooks/useAcademic'
 import { Label } from '../../../components/ui/label'
+import { buttonVariants } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table'
@@ -97,7 +98,24 @@ export function GradesPage() {
         </CardContent>
       </Card>
 
-      {!selectedClassId && <EmptyState icon={BookOpen} title="Selecione uma turma" description="Escolha uma turma para consultar as notas lançadas pelos professores." />}
+      {!selectedClassId && (
+        <EmptyState
+          icon={BookOpen}
+          title={classes && classes.length === 0 ? 'Nenhuma turma cadastrada' : 'Selecione uma turma'}
+          description={
+            classes && classes.length === 0
+              ? 'Para consultar notas e boletins, cadastre primeiro as turmas e vincule os alunos.'
+              : 'Escolha uma turma acima para consultar as notas lançadas pelos professores.'
+          }
+          action={
+            classes && classes.length === 0 ? (
+              <Link to="/classes" className={buttonVariants({ size: 'sm' })}>
+                Ir para Turmas
+              </Link>
+            ) : undefined
+          }
+        />
+      )}
 
       {selectedClassId && (
         <Card>
