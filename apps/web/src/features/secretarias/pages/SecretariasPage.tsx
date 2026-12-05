@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -231,9 +231,11 @@ function SecretariaCard({ secretaria, onEdit, onDelete, onResetPassword, onSchoo
               disabled={toggleFinancial.isPending}
               id={`sec-financial-${secretaria.id}`}
             />
-            <Label htmlFor={`sec-financial-${secretaria.id}`} className="text-xs cursor-pointer flex items-center gap-1">
+            <Label htmlFor={`sec-financial-${secretaria.id}`} className="text-xs cursor-pointer flex items-center gap-1.5">
               {secretaria.showFinancial ? <Eye size={14} /> : <EyeOff size={14} />}
-              <span style={{ color: 'hsl(var(--muted-foreground))' }}>Financeiro</span>
+              <span style={{ color: 'hsl(var(--muted-foreground))' }}>
+                {secretaria.showFinancial ? 'Informações financeiras visíveis' : 'Informações financeiras ocultas'}
+              </span>
             </Label>
           </div>
           <Button
@@ -410,6 +412,7 @@ export function SecretariasPage() {
 
   const [searchParams, setSearchParams] = useSearchParams()
   const search = searchParams.get('q') ?? ''
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<Secretaria | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Secretaria | null>(null)
@@ -421,6 +424,19 @@ export function SecretariasPage() {
 
   const activeCount = secretarias.filter((s) => s.active).length
   const inactiveCount = secretarias.length - activeCount
+
+  useEffect(() => {
+    function handleShortcut(e: KeyboardEvent) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+      e.preventDefault()
+      searchInputRef.current?.focus()
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [])
 
   const {
     register: registerCreate,
@@ -625,8 +641,10 @@ export function SecretariasPage() {
         <div className="relative flex-1 max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none" style={{ color: 'hsl(var(--muted-foreground))' }} />
           <Input
+            ref={searchInputRef}
             type="text"
-            placeholder="Buscar por nome..."
+            placeholder="Buscar por nome... (pressione /)"
+            title="Pressione / para focar a busca"
             value={search}
             onChange={(e) => {
               const v = e.target.value

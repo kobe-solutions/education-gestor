@@ -59,6 +59,7 @@ interface DataTableProps<T> {
   actions?: (row: T) => ReactNode
   emptyMessage?: string
   emptyIcon?: LucideIcon
+  emptyAction?: ReactNode
   loading?: boolean
   loadingSkeleton?: ReactNode
   caption?: string
@@ -115,6 +116,7 @@ export function DataTable<T>({
   actions,
   emptyMessage = 'Nenhum registro encontrado',
   emptyIcon,
+  emptyAction,
   loading,
   loadingSkeleton,
   caption,
@@ -151,7 +153,7 @@ export function DataTable<T>({
           )
         ) : sortedData.length === 0 ? (
           <div className="p-8">
-            <EmptyState icon={emptyIcon ?? Inbox} title={emptyMessage} />
+            <EmptyState icon={emptyIcon ?? Inbox} title={emptyMessage} action={emptyAction} />
           </div>
         ) : (
           <Table aria-label={caption}>

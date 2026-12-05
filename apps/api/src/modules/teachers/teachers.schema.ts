@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CONTRACT_TYPES = ['clt', 'temporario', 'horista'] as const
+export const CONTRACT_TYPES = ['clt', 'temporario', 'horista', 'efetivo'] as const
 export const WORK_SHIFTS = ['matutino', 'vespertino', 'noturno', 'integral'] as const
 export const AVAILABLE_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 export const EMPLOYMENT_STATUSES = ['ativo', 'inativo', 'licenca'] as const

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useLogin } from '../hooks/useLogin'
 import { useAuth } from '../../../contexts/AuthContext'
 import { extractErrorMessage } from '../../../lib/errors'
@@ -134,7 +134,14 @@ export function LoginPage() {
         )}
 
         <Button type="submit" className="mt-1 w-full" disabled={isPending}>
-          {isPending ? 'Entrando…' : 'Entrar'}
+          {isPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Entrando…
+            </>
+          ) : (
+            'Entrar'
+          )}
         </Button>
       </form>
     </div>

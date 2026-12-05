@@ -323,6 +323,7 @@ export function StudentSchedulingPage() {
   const [sexFilter, setSexFilter] = useState<string>('all')
   const [ageFilter, setAgeFilter] = useState<string>('all')
   const [enrolledClassFilter, setEnrolledClassFilter] = useState<string>('all')
+  const [enrolledSeriesFilter, setEnrolledSeriesFilter] = useState<string>('all')
   const selectedStudent: { id: string; name: string } | null = selectedStudentId
     ? (() => { const s = students.find((s) => s.id === selectedStudentId); return s ? { id: s.id, name: s.name } : null })()
     : null
@@ -338,10 +339,10 @@ export function StudentSchedulingPage() {
   } | null>(null)
 
   const studentClassMap = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; serieName?: string }>()
+    const map = new Map<string, { id: string; name: string; serieId?: string; serieName?: string }>()
     for (const c of classes) {
       for (const s of c.students ?? []) {
-        map.set(s.id, { id: c.id, name: c.name, serieName: c.serie?.name })
+        map.set(s.id, { id: c.id, name: c.name, serieId: c.serie?.id, serieName: c.serie?.name })
       }
     }
     return map
@@ -360,6 +361,14 @@ export function StudentSchedulingPage() {
   const normalizedQuery = studentSearch.trim().toLowerCase()
   const digitsQuery = studentSearch.replace(/\D/g, '')
 
+  const seriesOptions = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const c of classes) {
+      if (c.serie?.id) map.set(c.serie.id, c.serie.name)
+    }
+    return [...map.entries()].map(([id, name]) => ({ id, name }))
+  }, [classes])
+
   const baseList = studentView === 'available' ? unenrolledStudents : enrolledStudents
   const filteredStudents = baseList.filter((s) => {
     const matchesText =
@@ -377,7 +386,11 @@ export function StudentSchedulingPage() {
       studentView !== 'enrolled' ||
       enrolledClassFilter === 'all' ||
       enrolledClass?.id === enrolledClassFilter
-    return matchesText && matchesSex && matchesAge && matchesClass
+    const matchesSeries =
+      studentView !== 'enrolled' ||
+      enrolledSeriesFilter === 'all' ||
+      enrolledClass?.serieId === enrolledSeriesFilter
+    return matchesText && matchesSex && matchesAge && matchesClass && matchesSeries
   })
 
   const filteredClasses = classes.filter((c) =>
@@ -520,19 +533,36 @@ export function StudentSchedulingPage() {
         </div>
 
         {studentView === 'enrolled' && (
-          <Select value={enrolledClassFilter} onValueChange={(v) => setEnrolledClassFilter(v ?? 'all')}>
-            <SelectTrigger className="h-7 text-xs">
-              <SelectValue placeholder="Filtrar por turma" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas as turmas</SelectItem>
-              {classes.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}{c.serie ? ` (${c.serie.name})` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Select value={enrolledSeriesFilter} onValueChange={(v) => setEnrolledSeriesFilter(v ?? 'all')}>
+              <SelectTrigger className="h-7 text-xs">
+                <SelectValue placeholder="Série" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as séries</SelectItem>
+                {seriesOptions.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={enrolledClassFilter} onValueChange={(v) => setEnrolledClassFilter(v ?? 'all')}>
+              <SelectTrigger className="h-7 text-xs">
+                <SelectValue placeholder="Filtrar por turma" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as turmas</SelectItem>
+                {classes
+                  .filter((c) => enrolledSeriesFilter === 'all' || c.serie?.id === enrolledSeriesFilter)
+                  .map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}{c.serie ? ` (${c.serie.name})` : ''}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
         )}
 
         {selectedStudent && (

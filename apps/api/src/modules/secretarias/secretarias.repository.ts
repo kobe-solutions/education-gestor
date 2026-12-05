@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm'
+import { eq, and, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { secretarias, secretariaSchools, schools } from '../../db/schema'
 
@@ -108,6 +108,7 @@ export async function findSchoolsBySecretariaIdRepository(secretariaId: string) 
       coordinator: schools.coordinator,
       phone: schools.phone,
       address: schools.address,
+      studentCount: sql<number>`(select count(*)::int from students where students.school_id = ${schools.id} and students.deleted_at is null)`,
       createdAt: schools.createdAt,
     })
     .from(secretariaSchools)

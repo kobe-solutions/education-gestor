@@ -32,7 +32,7 @@ import { maskCEP, maskCPF, maskPhone, maskRG } from '../../../lib/masks'
 import { toast } from '../../../lib/toast'
 import { Timeline, type TimelineEntry } from '../../../components/Timeline'
 import { ENROLLMENT_STATUS_LABELS } from '../../../lib/labels'
-import { Button } from '../../../components/ui/button'
+import { Button, buttonVariants } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { MaskedInput } from '../../../components/ui/masked-input'
 import { Label } from '../../../components/ui/label'
@@ -542,9 +542,20 @@ export function StudentDetailPage() {
             </CardHeader>
             <CardContent>
               {!tuitions || tuitions.length === 0 ? (
-                <p className="text-xs text-center py-6 text-muted-foreground">
-                  Nenhuma mensalidade registrada
-                </p>
+                <div className="flex flex-col items-center gap-2 py-6 text-center">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Nenhuma mensalidade registrada para este aluno
+                  </p>
+                  <p className="text-[11px] text-muted-foreground max-w-xs">
+                    Gere cobranças individuais ou em lote na área financeira para acompanhar vencimentos e pagamentos aqui.
+                  </p>
+                  <Link
+                    to="/financial"
+                    className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-1' })}
+                  >
+                    Ir para Mensalidades
+                  </Link>
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm" aria-label="Mensalidades do aluno">

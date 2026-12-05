@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate, Link } from 'react-router'
 import { FileText } from 'lucide-react'
 import { api } from '../../../lib/api'
+import { extractErrorMessage } from '../../../lib/errors'
 import { toast } from '../../../lib/toast'
 import { Breadcrumbs } from '../../../components/Breadcrumbs'
 import { Button } from '../../../components/ui/button'
@@ -23,7 +24,7 @@ import {
   useUploadDocument,
   useDeleteDocument,
 } from '../hooks/useStudents'
-import { useClasses, useStudentClasses, useAddStudentToClass } from '../../classes/hooks/useClasses'
+import { useClasses, useStudentClasses } from '../../classes/hooks/useClasses'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSecretariaSchools } from '../../secretarias/hooks/useSecretarias'
 import { ENROLLMENT_STATUS_LABELS } from '../../../lib/labels'
@@ -55,19 +56,26 @@ export function StudentFormPage() {
   const queryClient = useQueryClient()
   const { data: allClasses = [] } = useClasses()
   const { data: studentClasses = [] } = useStudentClasses(id ?? '')
-  const [classToAdd, setClassToAdd] = useState('')
-  const addToClass = useAddStudentToClass(classToAdd)
+  const [addingToClass, setAddingToClass] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
 
-  async function handleAddToClass() {
-    if (!classToAdd || !id) return
-    addToClass.mutate(id, {
-      onSuccess: () => {
-        toast.success('Aluno adicionado à turma')
-        queryClient.invalidateQueries({ queryKey: ['student-classes', id] })
-        setClassToAdd('')
-      },
-      onError: () => toast.error('Erro ao adicionar à turma'),
-    })
+  async function handleAddToClass(classId: string) {
+    if (!classId || !id) return
+    if (studentClasses.some((c) => c.id === classId)) {
+      toast.error('Este aluno já está matriculado nesta turma.')
+      return
+    }
+    setAddingToClass(true)
+    try {
+      await api.post(`/school-classes/${classId}/students`, { id })
+      toast.success('Aluno adicionado à turma')
+      queryClient.invalidateQueries({ queryKey: ['student-classes', id] })
+      queryClient.invalidateQueries({ queryKey: ['classes', classId] })
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Erro ao adicionar à turma'))
+    } finally {
+      setAddingToClass(false)
+    }
   }
 
   async function handleRemoveFromClass(classId: string) {
@@ -130,16 +138,20 @@ export function StudentFormPage() {
   }
 
   function handlePhotoChange(file: File) {
-    uploadPhoto.mutate(file, {
+    setUploadProgress(0)
+    uploadPhoto.mutate({ file, onProgress: setUploadProgress }, {
       onSuccess: () => toast.success('Foto atualizada'),
       onError: () => toast.error('Erro ao enviar foto'),
+      onSettled: () => setUploadProgress(null),
     })
   }
 
   function handleDocUpload(file: File, type: string) {
-    uploadDocument.mutate({ file, type }, {
+    setUploadProgress(0)
+    uploadDocument.mutate({ file, type, onProgress: setUploadProgress }, {
       onSuccess: () => toast.success('Documento anexado'),
       onError: () => toast.error('Erro ao enviar documento'),
+      onSettled: () => setUploadProgress(null),
     })
   }
 
@@ -177,6 +189,15 @@ export function StudentFormPage() {
           { label: isEdit ? student?.name ?? 'Editar' : 'Novo aluno' },
         ]}
       />
+
+      {uploadProgress !== null && (
+        <div className="space-y-1" aria-live="polite">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${uploadProgress}%` }} />
+          </div>
+          <p className="text-[11px] text-muted-foreground">Enviando arquivo... {uploadProgress}%</p>
+        </div>
+      )}
 
       {/* Header Profile Card */}
       <Card>
@@ -297,7 +318,7 @@ export function StudentFormPage() {
             student={student}
             allClasses={allClasses}
             studentClasses={studentClasses}
-            adding={addToClass.isPending}
+            adding={addingToClass}
             onAddToClass={handleAddToClass}
             onRemoveFromClass={handleRemoveFromClass}
             onStatusChange={(status) => updateStudent.mutate({ enrollmentStatus: status })}

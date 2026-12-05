@@ -43,6 +43,28 @@ const columnsBase: Column<Teacher>[] = [
     ),
   },
   {
+    key: 'subjects',
+    label: 'Disciplinas',
+    className: 'hidden md:table-cell',
+    render: (t) =>
+      t.subjects && t.subjects.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {t.subjects.slice(0, 3).map((s) => (
+            <Badge key={s.id} variant="outline" className="text-[10px] font-normal">
+              {s.name}
+            </Badge>
+          ))}
+          {t.subjects.length > 3 && (
+            <Badge variant="secondary" className="text-[10px]">
+              +{t.subjects.length - 3}
+            </Badge>
+          )}
+        </div>
+      ) : (
+        <span style={{ color: 'hsl(var(--muted-foreground))' }}>—</span>
+      ),
+  },
+  {
     key: 'employmentStatus',
     label: 'Situação',
     render: (t) => (

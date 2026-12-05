@@ -20,6 +20,12 @@ function fmtDate(d: string) {
   return new Date(d + 'T00:00:00').toLocaleDateString('pt-BR')
 }
 
+const YEAR_STATUS_DESCRIPTIONS: Record<string, string> = {
+  planning: 'Em preparação: configure períodos e turmas antes de ativar.',
+  active: 'Em andamento: ano letivo principal em uso pela escola.',
+  closed: 'Encerrado: histórico concluído, sem novas alterações.',
+}
+
 export function AcademicYearsPage() {
   const { data: years, isLoading } = useAcademicYears()
   const deleteMutation = useDeleteAcademicYear()
@@ -37,19 +43,15 @@ export function AcademicYearsPage() {
     successMessage: 'Status atualizado',
   })
 
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [userToggled, setUserToggled] = useState<Record<string, boolean>>({})
   const [yearDialog, setYearDialog] = useState(false)
   const [editingYear, setEditingYear] = useState<AcademicYear | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
   const sorted = [...(years ?? [])].sort((a, b) => b.year - a.year)
 
-  function toggleExpand(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
-      return next
-    })
+  function toggleExpand(id: string, currentlyOpen: boolean) {
+    setUserToggled((prev) => ({ ...prev, [id]: !currentlyOpen }))
   }
 
   function handleNextStatus(year: AcademicYear) {
@@ -74,14 +76,20 @@ export function AcademicYearsPage() {
         <PageSkeleton />
       ) : sorted.length === 0 ? (
         <Surface>
-          <div className="py-12 text-center">
-            <p className="text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>Nenhum ano letivo cadastrado.</p>
+          <div className="py-12 px-4 text-center space-y-3 max-w-md mx-auto">
+            <p className="text-base font-semibold text-foreground">Nenhum ano letivo cadastrado</p>
+            <p className="text-sm text-muted-foreground">
+              O ano letivo organiza bimestres/trimestres, turmas, matrículas e diários da escola. Comece criando o ano atual.
+            </p>
+            <Button size="sm" onClick={() => { setEditingYear(undefined); setYearDialog(true) }}>
+              <Plus className="h-4 w-4 mr-1" /> Criar primeiro ano letivo
+            </Button>
           </div>
         </Surface>
       ) : (
         <div className="space-y-3">
           {sorted.map((year) => {
-            const isOpen = expanded.has(year.id)
+            const isOpen = userToggled[year.id] ?? (year.status === 'active' || sorted[0]?.id === year.id)
             return (
               <div
                 key={year.id}
@@ -95,7 +103,7 @@ export function AcademicYearsPage() {
                     size="icon"
                     className="h-7 w-7 shrink-0"
                     aria-label={isOpen ? 'Recolher períodos' : 'Expandir períodos'}
-                    onClick={() => toggleExpand(year.id)}
+                    onClick={() => toggleExpand(year.id, isOpen)}
                   >
                     {isOpen
                       ? <ChevronDown size={16} style={{ color: 'hsl(var(--muted-foreground))' }} />
@@ -103,11 +111,14 @@ export function AcademicYearsPage() {
                   </Button>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm" style={{ color: 'hsl(var(--primary))' }}>
                         {year.name}
                       </span>
                       <StatusBadge status={year.status} kind="year" />
+                      <span className="text-[11px] text-muted-foreground">
+                        {YEAR_STATUS_DESCRIPTIONS[year.status]}
+                      </span>
                     </div>
                     <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground))' }}>
                       {fmtDate(year.startDate)} – {fmtDate(year.endDate)}

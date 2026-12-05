@@ -19,6 +19,7 @@ import {
   EyeOff,
   Camera,
   AlertTriangle,
+  Users,
 } from 'lucide-react'
 import { extractErrorMessage } from '../../../lib/errors'
 import { useSchools, useCreateSchool, useUpdateSchool, useDeleteSchool, useChangeSchoolPassword, usePermanentDeleteSchool } from '../hooks/useSchools'
@@ -170,6 +171,10 @@ function SchoolCard({ school, canManage, isSecretaria, isAdmin, onEdit, onDelete
                   <span className="truncate">{school.address}</span>
                 </div>
               )}
+              <div className="flex items-center gap-2 text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
+                <Users size={14} className="shrink-0" />
+                <span>{school.studentCount ?? 0} {(school.studentCount ?? 0) === 1 ? 'aluno' : 'alunos'}</span>
+              </div>
             </div>
           </div>
         </div>
