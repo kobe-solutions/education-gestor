@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { useParams, Link } from 'react-router'
 import { Plus, Trash2, Pencil, List, CalendarDays } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useForm } from 'react-hook-form'
@@ -404,6 +404,14 @@ export function TimetablePage() {
                 </SelectContent>
               </Select>
               {errors.teacherId && <p className="text-xs text-destructive">{errors.teacherId.message}</p>}
+              {teachers?.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Nenhum professor cadastrado.{' '}
+                  <Link to="/teachers/new" className="font-medium text-primary underline underline-offset-2">
+                    Cadastrar professor
+                  </Link>
+                </p>
+              )}
             </div>
             {!editing && <>
               <div className="rounded-lg bg-muted/40 px-3 py-2 text-sm" aria-live="polite">
@@ -417,6 +425,7 @@ export function TimetablePage() {
               </p>}
             </>}
             <DialogFooter>
+              <p className="mr-auto self-center text-[11px] text-muted-foreground">* Campo obrigatório</p>
               <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
               <Button type="submit" disabled={isPending || (!editing && (!activeYear || selectedDays.length === 0 || selectedPeriods.length === 0 || selectedConflicts.length > 0))}>
                 {isPending ? 'Salvando...' : editing ? 'Salvar alteração' : `Adicionar ${selectedDays.length * selectedPeriods.length || ''} aulas`}

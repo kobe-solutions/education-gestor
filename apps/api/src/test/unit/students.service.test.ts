@@ -74,6 +74,7 @@ const mockMedical = {
   foodRestrictions: null,
   diseases: null,
   medicalContact: null,
+  additionalNotes: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 }

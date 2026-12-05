@@ -38,14 +38,14 @@ function parseCsv(buffer: Buffer): ParseResult {
     return { headers: [], rows: [], totalRows: 0 }
   }
 
-  const headers = Object.keys(records[0])
+  const headers = Object.keys(records[0]).map((h) => h.trim().replace(/^\uFEFF/, ''))
 
   return {
     headers,
     rows: records.map((row) => {
       const cleaned: Record<string, string> = {}
       for (const [key, value] of Object.entries(row)) {
-        cleaned[key.trim()] = value?.trim() ?? ''
+        cleaned[key.trim().replace(/^\uFEFF/, '')] = value?.trim() ?? ''
       }
       return cleaned
     }),

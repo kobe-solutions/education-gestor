@@ -43,7 +43,7 @@ export function AcademicHubPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead title={isProfessor ? 'Minha rotina de ensino' : 'Rotina escolar'} subtitle={isProfessor ? 'Acesse suas turmas e conclua os registros do dia.' : 'Organize as turmas e acompanhe a aprendizagem.'} />
+      <PageHead title={isProfessor ? 'Minha rotina de ensino' : 'Acadêmico'} subtitle={isProfessor ? 'Acesse suas turmas e conclua os registros do dia.' : 'Organize as turmas e acompanhe a aprendizagem.'} />
       {!isProfessor && (
         <TaskSection
           collapsible

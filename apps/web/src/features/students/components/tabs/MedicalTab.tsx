@@ -14,6 +14,7 @@ const medicalSchema = z.object({
   foodRestrictions: z.string().optional(),
   diseases: z.string().optional(),
   medicalContact: z.string().optional(),
+  additionalNotes: z.string().optional(),
 })
 
 export type MedicalForm = z.infer<typeof medicalSchema>
@@ -41,6 +42,7 @@ export function MedicalTab({ studentId, medical, loading = false, saving, onSave
           foodRestrictions: medical.foodRestrictions ?? '',
           diseases: medical.diseases ?? '',
           medicalContact: medical.medicalContact ?? '',
+          additionalNotes: medical.additionalNotes ?? '',
         }
       : undefined,
   })
@@ -57,6 +59,7 @@ export function MedicalTab({ studentId, medical, loading = false, saving, onSave
             { field: 'foodRestrictions' as const, label: 'Restrições alimentares', placeholder: 'Ex: Lactose, glúten...' },
             { field: 'diseases' as const, label: 'Doenças importantes', placeholder: 'Ex: Asma, epilepsia...' },
             { field: 'medicalContact' as const, label: 'Contato médico', placeholder: 'Nome do médico e telefone...' },
+            { field: 'additionalNotes' as const, label: 'Observações adicionais', placeholder: 'Outras informações médicas relevantes...' },
           ].map(({ field, label, placeholder }) => (
             <div key={field} className="space-y-1">
               <Label htmlFor={`medical-${field}`}>{label}<Opt /></Label>

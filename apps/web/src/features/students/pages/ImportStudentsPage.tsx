@@ -11,6 +11,7 @@ import { ACCENT_COLOR } from '../../../lib/colors'
 import { cn } from '../../../lib/utils'
 import { useImportStudents } from '../hooks/useImportStudents'
 import type { ImportResult } from '../hooks/useImportStudents'
+import { extractErrorMessage } from '../../../lib/errors'
 
 const ACCEPTED_TYPES = '.csv,.xlsx,.xls'
 const MAX_SIZE = 10 * 1024 * 1024
@@ -80,11 +81,29 @@ export function ImportStudentsPage() {
     return null
   }, [])
 
-  const handleFileSelect = useCallback((f: File) => {
+  const handleFileSelect = useCallback(async (f: File) => {
     const error = validateFile(f)
     if (error) {
       toast.error(error)
       return
+    }
+    const ext = f.name.toLowerCase().split('.').pop()
+    if (ext === 'csv') {
+      try {
+        const chunk = await f.slice(0, 4096).text()
+        const firstLine = chunk.replace(/^\uFEFF/, '').split(/\r?\n/)[0] ?? ''
+        const cols = firstLine
+          .split(/[,;\t]/)
+          .map((c) => c.trim().replace(/^"|"$/g, ''))
+          .filter(Boolean)
+        if (!cols.includes('name') || !cols.includes('birthDate')) {
+          toast.error('Arquivo CSV fora do modelo. Inclua as colunas obrigatórias "name" e "birthDate" (baixe o modelo padrão).')
+          if (fileInputRef.current) fileInputRef.current.value = ''
+          return
+        }
+      } catch {
+        // fallback to server validation
+      }
     }
     setFile(f)
   }, [validateFile])
@@ -108,7 +127,8 @@ export function ImportStudentsPage() {
       const data = await importMutation.mutateAsync(file)
       setResult(data)
       setStep('result')
-    } catch {
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Erro ao importar planilha'))
       setStep('upload')
     }
   }, [file, importMutation])

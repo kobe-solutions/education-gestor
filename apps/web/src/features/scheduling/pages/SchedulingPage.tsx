@@ -18,6 +18,7 @@ import { useApiMutation } from '../../../hooks/useApiMutation'
 import { computeConflictingSlotIds, findSelectedPeriodOverlaps, findSlotConflicts } from '../lib/conflicts'
 import { toast } from '../../../lib/toast'
 import { Button } from '../../../components/ui/button'
+import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { SearchInput } from '../../../components/SearchInput'
 import { Checkbox } from '../../../components/ui/checkbox'
 import { Label } from '../../../components/ui/label'
@@ -333,6 +334,7 @@ export function SchedulingPage() {
     ? (() => { const t = teachers.find((t) => t.id === selectedTeacherId); return t ? { id: t.id, name: t.name } : null })()
     : null
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
   // Form state
   const [selectedDays, setSelectedDays] = useState<string[]>([])
@@ -417,7 +419,7 @@ export function SchedulingPage() {
   }
 
   function handleDeleteSlot(slotId: string, _classId: string) {
-    deleteSlotApiMutation.mutate(slotId)
+    setDeleteTarget(slotId)
   }
 
   const assignConflicts = useMemo(() => {
@@ -674,6 +676,14 @@ export function SchedulingPage() {
                     Aviso: este professor não marcou disponibilidade para {unavailableSelectedDays.map((day) => WEEK_DAY_LABELS[day]).join(', ')}.
                   </p>
                 )}
+                {teachers.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Nenhum professor cadastrado.{' '}
+                    <Link to="/teachers/new" className="font-medium text-primary underline underline-offset-2">
+                      Cadastrar professor
+                    </Link>
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="assign-subject">Disciplina *</Label>
@@ -731,6 +741,7 @@ export function SchedulingPage() {
           )}
 
           <DialogFooter>
+            <p className="mr-auto self-center text-[11px] text-muted-foreground">* Campo obrigatório</p>
             <Button variant="outline" onClick={() => setAssignTarget(null)}>Cancelar</Button>
             <Button onClick={handleAssign} disabled={createSlotsBatch.isPending || hasAssignConflict || selectedDays.length === 0 || selectedPeriods.length === 0 || !formTeacher || !formSubject || !activeYear}>
               {createSlotsBatch.isPending ? 'Alocando...' : `Alocar ${selectedDays.length * selectedPeriods.length || ''} aulas`}
@@ -738,6 +749,18 @@ export function SchedulingPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onConfirm={() => {
+          if (!deleteTarget) return
+          deleteSlotApiMutation.mutate(deleteTarget, {
+            onSettled: () => setDeleteTarget(null),
+          })
+        }}
+        onCancel={() => setDeleteTarget(null)}
+        description="Esta aula será removida da grade. Esta ação não pode ser desfeita."
+      />
     </div>
   )
 }

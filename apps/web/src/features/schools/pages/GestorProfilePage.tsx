@@ -264,7 +264,8 @@ export function GestorProfilePage() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-stretch sm:justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <p className="text-[11px] text-muted-foreground sm:mr-auto">* Campo obrigatório</p>
           <Button type="submit" className="w-full sm:w-auto" disabled={saveProfile.isPending}>
             {saveProfile.isPending ? 'Salvando...' : 'Salvar alterações'}
           </Button>

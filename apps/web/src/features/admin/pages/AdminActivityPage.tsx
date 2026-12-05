@@ -4,6 +4,7 @@ import { Activity } from 'lucide-react'
 import { useAdminActivity, type ActivityItem } from '../hooks/useAdminActivity'
 import { PageHead } from '../../../components/PageHead'
 import { Badge } from '../../../components/ui/badge'
+import { Button } from '../../../components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../components/ui/tooltip'
 import { DataTable, type Column } from '../../../components/DataTable'
@@ -157,6 +158,16 @@ export function AdminActivityPage() {
 
   const hasFilters = actionFilter || entityFilter
 
+  const clearFilters = () => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('action')
+      next.delete('entity')
+      return next
+    })
+    setPage(1)
+  }
+
   return (
     <TooltipProvider>
       <div className="space-y-5">
@@ -206,8 +217,15 @@ export function AdminActivityPage() {
           columns={columns}
           data={data?.items ?? []}
           rowKey={(a) => a.id}
-          emptyMessage="Nenhum registro de atividade encontrado"
+          emptyMessage={hasFilters ? 'Nenhum registro encontrado com os filtros aplicados' : 'Nenhum registro de atividade encontrado'}
           emptyIcon={Activity}
+          emptyAction={
+            hasFilters ? (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                Limpar filtros
+              </Button>
+            ) : undefined
+          }
           caption="Log de atividades"
           loading={isLoading}
           pagination={{

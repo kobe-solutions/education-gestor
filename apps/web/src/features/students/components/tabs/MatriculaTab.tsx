@@ -114,26 +114,41 @@ export function MatriculaTab({
             </div>
           ))}
 
-          <div className="flex gap-2 pt-1">
-            <Select
-              value={classToAdd}
-              onValueChange={(v) => setClassToAdd(v ?? '')}
-              items={availableClasses.map((c) => ({ value: c.id, label: c.name }))}
-            >
-              <SelectTrigger className="flex-1">
-                <SelectValue placeholder="Selecionar turma..." />
-              </SelectTrigger>
-              <SelectContent>
-                {availableClasses.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button size="sm" onClick={handleAdd} disabled={!classToAdd || adding}>
-              <Plus className="h-3.5 w-3.5" />
-              {adding ? 'Adicionando...' : 'Adicionar'}
-            </Button>
-          </div>
+          {availableClasses.length === 0 ? (
+            <p className="text-xs text-muted-foreground rounded-md border border-dashed px-3 py-2 text-center">
+              {allClasses.length === 0
+                ? 'Nenhuma turma cadastrada na escola.'
+                : 'O aluno já está matriculado em todas as turmas disponíveis (não é possível matricular duas vezes na mesma turma).'}
+            </p>
+          ) : (
+            <div className="space-y-1.5 pt-1">
+              <div className="flex gap-2">
+                <Select
+                  value={classToAdd}
+                  onValueChange={(v) => setClassToAdd(v ?? '')}
+                  items={availableClasses.map((c) => ({ value: c.id, label: c.name }))}
+                >
+                  <SelectTrigger className="flex-1">
+                    <SelectValue placeholder="Selecionar turma..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableClasses.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button size="sm" onClick={handleAdd} disabled={!classToAdd || adding}>
+                  <Plus className="h-3.5 w-3.5" />
+                  {adding ? 'Adicionando...' : 'Adicionar'}
+                </Button>
+              </div>
+              {studentClasses.length > 0 && (
+                <p className="text-[11px] text-muted-foreground">
+                  Turmas em que o aluno já está matriculado não são exibidas para evitar dupla matrícula.
+                </p>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

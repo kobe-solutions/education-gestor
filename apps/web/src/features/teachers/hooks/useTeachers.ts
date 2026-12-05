@@ -148,11 +148,18 @@ export function useChangeMyPassword() {
 export function useUploadTeacherPhoto(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (input: File | { file: File; onProgress?: (percent: number) => void }) => {
+      const file = input instanceof File ? input : input.file
+      const onProgress = input instanceof File ? undefined : input.onProgress
       const form = new FormData()
       form.append('file', file)
       return (await api.post<ApiSuccessResponse<Teacher>>(`/teachers/${id}/photo`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: onProgress
+          ? (event) => {
+              if (event.total) onProgress(Math.round((event.loaded / event.total) * 100))
+            }
+          : undefined,
       })).data.data
     },
     onSuccess: () => {
@@ -176,13 +183,20 @@ export function useTeacherDocuments(teacherId: string) {
 export function useUploadTeacherDocument(teacherId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ file, type }: { file: File; type: string }) => {
+    mutationFn: async ({ file, type, onProgress }: { file: File; type: string; onProgress?: (percent: number) => void }) => {
       const form = new FormData()
       form.append('file', file)
       return (await api.post<ApiSuccessResponse<TeacherDocument>>(
         `/teachers/${teacherId}/documents?type=${type}`,
         form,
-        { headers: { 'Content-Type': 'multipart/form-data' } },
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          onUploadProgress: onProgress
+            ? (event) => {
+                if (event.total) onProgress(Math.round((event.loaded / event.total) * 100))
+              }
+            : undefined,
+        },
       )).data.data
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['teachers', teacherId, 'documents'] }),
@@ -202,11 +216,18 @@ export function useDeleteTeacherDocument(teacherId: string) {
 export function useUploadMyPhoto() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (input: File | { file: File; onProgress?: (percent: number) => void }) => {
+      const file = input instanceof File ? input : input.file
+      const onProgress = input instanceof File ? undefined : input.onProgress
       const form = new FormData()
       form.append('file', file)
       return (await api.post<ApiSuccessResponse<Teacher>>('/teachers/me/photo', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: onProgress
+          ? (event) => {
+              if (event.total) onProgress(Math.round((event.loaded / event.total) * 100))
+            }
+          : undefined,
       })).data.data
     },
     onSuccess: () => {

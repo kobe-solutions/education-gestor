@@ -142,11 +142,16 @@ export function useReversePayment() {
 export function useUploadTuitionBoleto() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+    mutationFn: async ({ id, file, onProgress }: { id: string; file: File; onProgress?: (percent: number) => void }) => {
       const form = new FormData()
       form.append('file', file)
       return (await api.post<ApiSuccessResponse<Tuition>>(`/tuitions/${id}/boleto`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: onProgress
+          ? (event) => {
+              if (event.total) onProgress(Math.round((event.loaded / event.total) * 100))
+            }
+          : undefined,
       })).data.data
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tuitions'] }),
@@ -156,11 +161,16 @@ export function useUploadTuitionBoleto() {
 export function useUploadTuitionReceipt() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+    mutationFn: async ({ id, file, onProgress }: { id: string; file: File; onProgress?: (percent: number) => void }) => {
       const form = new FormData()
       form.append('file', file)
       return (await api.post<ApiSuccessResponse<Tuition>>(`/tuitions/${id}/receipt`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: onProgress
+          ? (event) => {
+              if (event.total) onProgress(Math.round((event.loaded / event.total) * 100))
+            }
+          : undefined,
       })).data.data
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tuitions'] }),

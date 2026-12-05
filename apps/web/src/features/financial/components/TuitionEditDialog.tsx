@@ -6,6 +6,7 @@ import { useUpdateTuition } from '../hooks/useFinancial'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../../../components/ui/dialog'
 import { maskBRL, unmaskBRL } from '../lib/brlMask'
@@ -25,12 +26,14 @@ interface TuitionEditDialogProps {
 
 export function TuitionEditDialog({ tuition, onOpenChange }: TuitionEditDialogProps) {
   const updateMutation = useUpdateTuition()
-  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<TuitionForm>({
+  const { handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<TuitionForm>({
     resolver: zodResolver(tuitionSchema),
     values: tuition
       ? { amount: unmaskBRL(maskBRL(String(tuition.amount))), dueDate: tuition.dueDate }
       : undefined,
   })
+
+  const dueDateValue = watch('dueDate')
 
   const [amountDisplay, setAmountDisplay] = useState(tuition ? maskBRL(String(tuition.amount)) : '')
 
@@ -73,7 +76,11 @@ export function TuitionEditDialog({ tuition, onOpenChange }: TuitionEditDialogPr
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="edit-tuition-due-date">Vencimento</Label>
-            <Input id="edit-tuition-due-date" type="date" {...register('dueDate')} />
+            <DateInput
+              id="edit-tuition-due-date"
+              value={dueDateValue ?? ''}
+              onValueChange={(value) => setValue('dueDate', value, { shouldValidate: true })}
+            />
             {errors.dueDate && <p className="text-xs" style={{ color: 'hsl(var(--destructive))' }}>{errors.dueDate.message}</p>}
           </div>
           <DialogFooter>

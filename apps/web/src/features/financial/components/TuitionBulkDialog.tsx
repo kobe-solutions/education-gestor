@@ -5,6 +5,7 @@ import { useSeries } from '../../series/hooks/useSeries'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import {
   Dialog,
@@ -140,12 +141,10 @@ export function TuitionBulkDialog({ open, onOpenChange }: TuitionBulkDialogProps
 
             <div className="space-y-1.5">
               <Label htmlFor="bulk-due-date">1º Vencimento *</Label>
-              <Input
+              <DateInput
                 id="bulk-due-date"
-                type="date"
                 value={firstDueDate}
-                onChange={(e) => setFirstDueDate(e.target.value)}
-                required
+                onValueChange={setFirstDueDate}
               />
             </div>
 

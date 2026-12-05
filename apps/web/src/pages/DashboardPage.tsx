@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import {
   Users,
@@ -178,6 +179,13 @@ function ActionBadge({ action }: { action: string }) {
 
 function AdminDashboard({ data }: { data: import('../features/dashboard/hooks/useDashboard').AdminDashboard }) {
   const totalStudents = data.studentsByStatus.active + data.studentsByStatus.inactive + data.studentsByStatus.transferred + data.studentsByStatus.cancelled
+  const [detailsOpen, setDetailsOpen] = useState(() => {
+    try {
+      return localStorage.getItem('dashboard:admin-details-open') === 'true'
+    } catch {
+      return false
+    }
+  })
 
   return (
     <div className="space-y-8">
@@ -219,7 +227,19 @@ function AdminDashboard({ data }: { data: import('../features/dashboard/hooks/us
         </div>
       </section>
 
-      <details className="group rounded-xl border bg-card px-5 open:pb-5">
+      <details
+        open={detailsOpen}
+        onToggle={(e) => {
+          const next = e.currentTarget.open
+          setDetailsOpen(next)
+          try {
+            localStorage.setItem('dashboard:admin-details-open', String(next))
+          } catch {
+            // ignore storage errors
+          }
+        }}
+        className="group rounded-xl border bg-card px-5 open:pb-5"
+      >
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
           <span>Ver mais indicadores, escolas e atividade</span>
           <span className="text-sm font-medium text-primary group-open:hidden">Mostrar</span>
@@ -463,6 +483,13 @@ function SchoolDashboard({ data }: { data: import('../features/dashboard/hooks/u
   const { activeSchoolName } = useSchoolContext()
   const { blocked: financialBlocked } = useFinancialBlocked()
   const isProfessor = payload?.role === 'professor'
+  const [detailsOpen, setDetailsOpen] = useState(() => {
+    try {
+      return localStorage.getItem('dashboard:school-details-open') === 'true'
+    } catch {
+      return false
+    }
+  })
 
   return (
     <div className="space-y-8">
@@ -554,7 +581,19 @@ function SchoolDashboard({ data }: { data: import('../features/dashboard/hooks/u
         </div>
       </section>
 
-      <details className="group rounded-xl border bg-card px-5 open:pb-5">
+      <details
+        open={detailsOpen}
+        onToggle={(e) => {
+          const next = e.currentTarget.open
+          setDetailsOpen(next)
+          try {
+            localStorage.setItem('dashboard:school-details-open', String(next))
+          } catch {
+            // ignore storage errors
+          }
+        }}
+        className="group rounded-xl border bg-card px-5 open:pb-5"
+      >
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
           <span>Ver indicadores e detalhes da escola</span>
           <span className="text-sm font-medium text-primary group-open:hidden">Mostrar</span>

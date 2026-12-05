@@ -38,6 +38,7 @@ const mockSchool = {
   showFinancial: true,
   minPassingGrade: 6,
   minAttendancePercentage: 75,
+  studentCount: 0,
   createdAt: new Date(),
 }
 

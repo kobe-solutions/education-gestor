@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useParams, useNavigate, useLocation, Link } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Upload, FileText, Trash2, Camera } from 'lucide-react'
+import { Upload, FileText, Trash2, Camera, CheckCircle2 } from 'lucide-react'
 import { toast } from '../../../lib/toast'
 import { maskCEP, maskCPF, maskPhone, maskRG } from '../../../lib/masks'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { useDraftForm } from '../../../lib/useDraftForm'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../../components/ui/tabs'
-import { Button } from '../../../components/ui/button'
+import { Button, buttonVariants } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { PasswordInput } from '../../../components/ui/password-input'
 import { MaskedInput } from '../../../components/ui/masked-input'
@@ -68,7 +68,7 @@ const enderecoSchema = z.object({
 
 const profissionalSchema = z.object({
   position: z.string().optional(),
-  contractType: z.enum(['clt', 'temporario', 'horista']).optional(),
+  contractType: z.enum(['clt', 'temporario', 'horista', 'efetivo']).optional(),
   workload: z.string().optional(),
   workShift: z.enum(['matutino', 'vespertino', 'noturno', 'integral']).optional(),
   employmentStatus: z.enum(['ativo', 'inativo', 'licenca']).optional(),
@@ -111,14 +111,16 @@ type FormacaoForm = z.infer<typeof formacaoSchema>
 type FinanceiroForm = z.infer<typeof financeiroSchema>
 type SenhaForm = z.infer<typeof senhaSchema>
 
-import { EMPLOYMENT_STATUS_LABELS, CONTRACT_LABELS, SHIFT_LABELS } from '../../../lib/labels'
+import { EMPLOYMENT_STATUS_LABELS, CONTRACT_LABELS, WORK_SHIFT_LABELS } from '../../../lib/labels'
 
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 export function TeacherFormPage() {
   const { id } = useParams<{ id?: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const isEdit = !!id
+  const justCreated = Boolean((location.state as { justCreated?: boolean } | null)?.justCreated)
 
   const { data: teacher, isLoading } = useTeacher(id ?? '')
   const createTeacher = useCreateTeacher()
@@ -213,6 +215,8 @@ export function TeacherFormPage() {
   const deleteDocument = useDeleteTeacherDocument(id ?? '')
   const docInputRef = useRef<HTMLInputElement>(null)
   const [docType, setDocType] = useState('outros')
+  const [photoUploadProgress, setPhotoUploadProgress] = useState(0)
+  const [docUploadProgress, setDocUploadProgress] = useState(0)
 
   // ── Disciplinas ────────────────────────────────────────────────────────
   const { data: subjects = [] } = useSubjects()
@@ -223,18 +227,22 @@ export function TeacherFormPage() {
   function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    uploadPhoto.mutate(file, {
+    setPhotoUploadProgress(0)
+    uploadPhoto.mutate({ file, onProgress: setPhotoUploadProgress }, {
       onSuccess: () => toast.success('Foto atualizada'),
       onError: () => toast.error('Erro ao enviar foto'),
+      onSettled: () => setPhotoUploadProgress(0),
     })
   }
 
   function handleDocUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    uploadDocument.mutate({ file, type: docType }, {
+    setDocUploadProgress(0)
+    uploadDocument.mutate({ file, type: docType, onProgress: setDocUploadProgress }, {
       onSuccess: () => toast.success('Documento anexado'),
       onError: () => toast.error('Erro ao enviar documento'),
+      onSettled: () => setDocUploadProgress(0),
     })
     e.target.value = ''
   }
@@ -269,7 +277,7 @@ export function TeacherFormPage() {
       const created = await createTeacher.mutateAsync({ ...cleaned, password })
       pessoalDraft.clear()
       toast.success('Professor cadastrado!')
-      navigate(`/teachers/${created.id}/edit`, { replace: true })
+      navigate(`/teachers/${created.id}/edit`, { replace: true, state: { justCreated: true } })
     }
   }
 
@@ -357,6 +365,15 @@ export function TeacherFormPage() {
       </div>
 
       {!isEdit && <p className="rounded-lg border border-primary/20 bg-secondary px-4 py-3 text-sm text-secondary-foreground">Comece pelos dados pessoais. Depois de salvar o cadastro, as outras etapas ficarão disponíveis.</p>}
+      {isEdit && justCreated && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+          <div>
+            <p className="font-medium">Cadastro inicial salvo! As etapas 2 a 7 foram liberadas.</p>
+            <p className="text-xs opacity-90">Você já pode preencher endereço, dados de trabalho, formação, disciplinas, documentos e dados bancários.</p>
+          </div>
+        </div>
+      )}
       <Tabs defaultValue="pessoal" className="space-y-4">
         <div>
           {isEdit && <p className="mb-2 text-sm text-muted-foreground">As informações são separadas por assunto. Salve uma etapa antes de seguir para outra.</p>}
@@ -399,6 +416,14 @@ export function TeacherFormPage() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">JPEG, PNG ou WebP. Máximo 10MB.</p>
+                {uploadPhoto.isPending && (
+                  <div className="w-full space-y-1" aria-live="polite">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${photoUploadProgress}%` }} />
+                    </div>
+                    <p className="text-center text-[11px] text-muted-foreground">Enviando... {photoUploadProgress}%</p>
+                  </div>
+                )}
               </Card>
             )}
             <Card>
@@ -407,7 +432,7 @@ export function TeacherFormPage() {
                 <span className="text-[11px] text-muted-foreground">Os campos com * são obrigatórios.</span>
               </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="name">Nome completo *</Label>
                   <Input {...pessoalForm.register('name')} />
                   {pessoalForm.formState.errors.name && (
@@ -503,7 +528,7 @@ export function TeacherFormPage() {
                   <Label htmlFor="addressCep">CEP<Opt /></Label>
                   <MaskedInput mask="cep" placeholder="00000-000" {...enderecoForm.register('addressCep')} />
                 </div>
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="addressStreet">Logradouro<Opt /></Label>
                   <Input placeholder="Rua, Avenida..." {...enderecoForm.register('addressStreet')} />
                 </div>
@@ -519,7 +544,7 @@ export function TeacherFormPage() {
                   <Label htmlFor="addressNeighborhood">Bairro<Opt /></Label>
                   <Input {...enderecoForm.register('addressNeighborhood')} />
                 </div>
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="addressCity">Cidade<Opt /></Label>
                   <Input {...enderecoForm.register('addressCity')} />
                 </div>
@@ -543,7 +568,7 @@ export function TeacherFormPage() {
             <Card>
               <CardHeader><CardTitle className="text-sm">Dados profissionais</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="teacher-position">Cargo / Função<Opt /></Label>
                   <Input id="teacher-position" placeholder="Professor, Coordenador, Auxiliar..." {...profissionalForm.register('position')} />
                 </div>
@@ -573,7 +598,7 @@ export function TeacherFormPage() {
                   >
                     <SelectTrigger id="teacher-work-shift"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(SHIFT_LABELS).map(([v, l]) => (
+                      {Object.entries(WORK_SHIFT_LABELS).map(([v, l]) => (
                         <SelectItem key={v} value={v}>{l}</SelectItem>
                       ))}
                     </SelectContent>
@@ -621,7 +646,7 @@ export function TeacherFormPage() {
                 <div className="sm:col-span-2 space-y-2">
                   <Label>Turnos disponíveis<Opt /></Label>
                   <div className="flex flex-wrap gap-2">
-                    {Object.entries(SHIFT_LABELS).map(([value, label]) => {
+                    {Object.entries(WORK_SHIFT_LABELS).map(([value, label]) => {
                       const selected = (profissionalForm.watch('availableShifts') ?? []).includes(value)
                       return (
                         <Button
@@ -667,11 +692,11 @@ export function TeacherFormPage() {
                   <Label htmlFor="teacher-degree">Curso de formação<Opt /></Label>
                   <Input id="teacher-degree" placeholder="Licenciatura em Matemática..." {...formacaoForm.register('degree')} />
                 </div>
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="teacher-institution">Instituição<Opt /></Label>
                   <Input id="teacher-institution" placeholder="Nome da universidade / faculdade" {...formacaoForm.register('institution')} />
                 </div>
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="teacher-professional-registry">Registro profissional<Opt /></Label>
                   <Input id="teacher-professional-registry" placeholder="CREA, CREF, CRP, etc." {...formacaoForm.register('professionalRegistry')} />
                 </div>
@@ -692,51 +717,62 @@ export function TeacherFormPage() {
               <CardTitle className="text-sm">Disciplinas que leciona</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-end gap-2">
-                <div className="flex-1 space-y-1">
-                  <Label htmlFor="teacher-subject">Adicionar disciplina</Label>
-                  <Select
-                    value={subjectToAdd}
-                    onValueChange={(v) => v && setSubjectToAdd(v)}
-                    items={subjects
-                      .filter((s) => !teacher?.subjects?.some((ts) => ts.id === s.id))
-                      .map((s) => ({ value: s.id, label: s.name }))}
-                  >
-                    <SelectTrigger aria-label="Selecionar disciplina">
-                      <SelectValue placeholder="Selecionar disciplina" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subjects
-                        .filter((s) => !teacher?.subjects?.some((ts) => ts.id === s.id))
-                        .map((s) => (
-                          <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                        ))}
-                      {subjects.length > 0 && teacher?.subjects?.length === subjects.length && (
-                        <SelectItem value="__none" disabled>Nenhuma disciplina disponível</SelectItem>
-                      )}
-                      {subjects.length === 0 && (
-                        <SelectItem value="__none" disabled>Nenhuma disciplina cadastrada</SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
+              {subjects.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-4 text-center space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Nenhuma disciplina cadastrada na escola ainda.
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Cadastre as disciplinas primeiro para poder vinculá-las aos professores.
+                  </p>
+                  <Link to="/subjects" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    Ir para Disciplinas
+                  </Link>
                 </div>
-                <Button
-                  size="sm"
-                  disabled={!subjectToAdd || addSubject.isPending}
-                  onClick={() => {
-                    if (!subjectToAdd) return
-                    addSubject.mutate(subjectToAdd, {
-                      onSuccess: () => {
-                        toast.success('Disciplina vinculada')
-                        setSubjectToAdd('')
-                      },
-                      onError: () => toast.error('Erro ao vincular disciplina'),
-                    })
-                  }}
-                >
-                  {addSubject.isPending ? 'Adicionando...' : 'Adicionar'}
-                </Button>
-              </div>
+              ) : (
+                <div className="flex items-end gap-2">
+                  <div className="flex-1 space-y-1">
+                    <Label htmlFor="teacher-subject">Adicionar disciplina</Label>
+                    <Select
+                      value={subjectToAdd}
+                      onValueChange={(v) => v && setSubjectToAdd(v)}
+                      items={subjects
+                        .filter((s) => !teacher?.subjects?.some((ts) => ts.id === s.id))
+                        .map((s) => ({ value: s.id, label: s.name }))}
+                    >
+                      <SelectTrigger aria-label="Selecionar disciplina">
+                        <SelectValue placeholder="Selecionar disciplina" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {subjects
+                          .filter((s) => !teacher?.subjects?.some((ts) => ts.id === s.id))
+                          .map((s) => (
+                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                          ))}
+                        {subjects.length > 0 && teacher?.subjects?.length === subjects.length && (
+                          <SelectItem value="__none" disabled>Nenhuma disciplina disponível</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button
+                    size="sm"
+                    disabled={!subjectToAdd || addSubject.isPending}
+                    onClick={() => {
+                      if (!subjectToAdd) return
+                      addSubject.mutate(subjectToAdd, {
+                        onSuccess: () => {
+                          toast.success('Disciplina vinculada')
+                          setSubjectToAdd('')
+                        },
+                        onError: () => toast.error('Erro ao vincular disciplina'),
+                      })
+                    }}
+                  >
+                    {addSubject.isPending ? 'Adicionando...' : 'Adicionar'}
+                  </Button>
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-2">
                 {(!teacher?.subjects || teacher.subjects.length === 0) && (
@@ -792,6 +828,14 @@ export function TeacherFormPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-2">
+              {uploadDocument.isPending && (
+                <div className="space-y-1" aria-live="polite">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${docUploadProgress}%` }} />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Enviando documento... {docUploadProgress}%</p>
+                </div>
+              )}
               {(!documents || documents.length === 0) && (
                 <p className="text-xs text-muted-foreground text-center py-8">Nenhum documento anexado</p>
               )}
@@ -811,7 +855,15 @@ export function TeacherFormPage() {
                     <Button variant="ghost" size="sm" className="text-xs" onClick={() => window.open(doc.fileUrl, '_blank')}>
                       Ver
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteDocument.mutate(doc.id)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Excluir documento ${doc.name}`}
+                      onClick={() => deleteDocument.mutate(doc.id, {
+                        onSuccess: () => toast.success('Documento removido'),
+                        onError: () => toast.error('Erro ao remover documento'),
+                      })}
+                    >
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   </div>
@@ -843,7 +895,7 @@ export function TeacherFormPage() {
                   <Label htmlFor="teacher-account-type">Tipo de conta<Opt /></Label>
                   <Input id="teacher-account-type" placeholder="Corrente, Poupança..." {...financeiroForm.register('accountType')} />
                 </div>
-                <div className="col-span-2 space-y-1">
+                <div className="sm:col-span-2 space-y-1">
                   <Label htmlFor="teacher-pix-key">Chave PIX<Opt /></Label>
                   <Input id="teacher-pix-key" placeholder="CPF, e-mail, telefone ou chave aleatória" {...financeiroForm.register('pixKey')} />
                 </div>

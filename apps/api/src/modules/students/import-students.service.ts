@@ -27,6 +27,15 @@ export async function importStudentsService(
     }
   }
 
+  const requiredHeaders = ['name', 'birthDate']
+  const headerSet = new Set(parsed.headers)
+  const missingHeaders = requiredHeaders.filter((h) => !headerSet.has(h))
+  if (missingHeaders.length > 0) {
+    throw new Error(
+      `Modelo de planilha inválido. Colunas obrigatórias ausentes: ${missingHeaders.join(', ')}. Baixe o modelo CSV padrão.`,
+    )
+  }
+
   const cpfs = parsed.rows.map((row) => row.cpf ?? '').filter(Boolean)
   const existingCpfs = await findExistingCpfRepository(schoolId, cpfs)
 

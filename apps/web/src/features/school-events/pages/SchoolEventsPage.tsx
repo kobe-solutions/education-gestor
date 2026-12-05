@@ -6,10 +6,12 @@ import {
   CalendarDays,
   Clock,
   MapPin,
+  ArrowLeftRight,
 } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
+import { DateInput } from "../../../components/ui/date-input";
 import { Label } from "../../../components/ui/label";
 import { Textarea } from "../../../components/ui/textarea";
 import {
@@ -178,6 +180,7 @@ export function SchoolEventsPage() {
   const { payload } = useAuth();
   const { schoolKey, enabled } = useSchoolKey();
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [swappedAxes, setSwappedAxes] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<SchoolEvent | null>(null);
   const [form, setForm] = useState({
@@ -272,7 +275,7 @@ export function SchoolEventsPage() {
     setForm({
       title: "",
       category: "Prova",
-      date: `${dd}/${mm}/${yyyy}`,
+      date: `${yyyy}-${mm}-${dd}`,
       startTime: startHour,
       endTime: endHour,
       location: "",
@@ -384,6 +387,15 @@ export function SchoolEventsPage() {
               <ChevronRight className="size-4" />
             </Button>
           </div>
+          <Button
+            variant={swappedAxes ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setSwappedAxes((v) => !v)}
+            title="Alternar eixos de dias e horários"
+          >
+            <ArrowLeftRight className="size-3.5" />
+            <span className="hidden sm:inline">Inverter eixos</span>
+          </Button>
           {canManage && (
             <Button
               size="sm"
@@ -505,6 +517,88 @@ export function SchoolEventsPage() {
             <div className="flex h-full min-h-80 items-center justify-center p-6 text-sm text-muted-foreground">
               Carregando eventos...
             </div>
+          ) : swappedAxes ? (
+            <>
+              <div className="sticky top-0 z-10 grid min-w-220 grid-cols-[100px_repeat(15,minmax(68px,1fr))] border-b bg-background">
+                <div className="border-r p-2 text-[10px] font-medium text-muted-foreground">
+                  Dia / Hora
+                </div>
+                {hours.map((hour) => (
+                  <div
+                    key={hour}
+                    className="border-r py-2 text-center text-[11px] font-medium text-muted-foreground last:border-r-0"
+                  >
+                    {String(hour).padStart(2, "0")}:00
+                  </div>
+                ))}
+              </div>
+              <div className="min-w-220 divide-y">
+                {days.map((day) => {
+                  const dayEvents = sortedEvents.filter((event) =>
+                    sameDay(event.start, day),
+                  );
+                  return (
+                    <div
+                      key={day.toISOString()}
+                      className={cn(
+                        "grid grid-cols-[100px_repeat(15,minmax(68px,1fr))] min-h-18",
+                        sameDay(day, new Date()) && "bg-primary/4",
+                      )}
+                    >
+                      <div className="border-r p-2 flex flex-col justify-center">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {weekDays[day.getDay()]}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-sm font-semibold",
+                            sameDay(day, new Date()) && "text-primary",
+                          )}
+                        >
+                          {String(day.getDate()).padStart(2, "0")}/
+                          {String(day.getMonth() + 1).padStart(2, "0")}
+                        </span>
+                      </div>
+                      {hours.map((hour) => {
+                        const cellEvents = dayEvents.filter((event) =>
+                          event.allDay
+                            ? hour === hours[0]
+                            : event.start.getHours() === hour,
+                        );
+                        return (
+                          <div
+                            key={hour}
+                            className="relative border-r p-1 last:border-r-0"
+                          >
+                            <button
+                              type="button"
+                              aria-label={`Novo evento em ${String(day.getDate()).padStart(2, "0")}/${String(day.getMonth() + 1).padStart(2, "0")} às ${String(hour).padStart(2, "0")}:00`}
+                              onClick={() => openCreateAt(day, hour)}
+                              className="absolute inset-0 hover:bg-primary/5 transition-colors cursor-pointer"
+                            />
+                            <div className="relative z-10 space-y-1">
+                              {cellEvents.map((event) => (
+                                <button
+                                  key={event.id}
+                                  type="button"
+                                  onClick={() => setSelectedEvent(event)}
+                                  className={cn(
+                                    "w-full truncate rounded border-l px-1 py-0.5 text-left text-[10px] font-medium shadow-xs",
+                                    categoryStyle(event.category).event,
+                                  )}
+                                >
+                                  {event.title}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           ) : (
             <>
               <div className="sticky top-0 z-10 grid min-w-180 grid-cols-[64px_repeat(7,minmax(100px,1fr))] border-b bg-background">
@@ -677,7 +771,7 @@ export function SchoolEventsPage() {
                 placeholder="Ex.: Simulado ENEM"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="event-category">Tipo</Label>
                 <Select
@@ -706,19 +800,10 @@ export function SchoolEventsPage() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="event-date">Data</Label>
-                <Input
+                <DateInput
                   id="event-date"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/AAAA"
-                  maxLength={10}
                   value={form.date}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      date: formatBrazilianDateInput(event.target.value),
-                    })
-                  }
+                  onValueChange={(date) => setForm({ ...form, date })}
                 />
               </div>
             </div>
@@ -733,7 +818,7 @@ export function SchoolEventsPage() {
               Evento de dia todo
             </label>
             {!form.allDay && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="event-start">Início</Label>
                   <Input

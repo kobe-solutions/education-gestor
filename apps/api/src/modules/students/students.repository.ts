@@ -58,6 +58,7 @@ type UpsertMedicalInput = {
   foodRestrictions?: string
   diseases?: string
   medicalContact?: string
+  additionalNotes?: string
 }
 
 type CreateDocumentInput = {

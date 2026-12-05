@@ -169,15 +169,15 @@ export function EducationLevelsPage() {
                       <StatusBadge status={String(level.active)} kind="active" />
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1 justify-end">
+                      <div className="flex items-center gap-1 justify-end">
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Ver séries"
-                          aria-label="Ver séries"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-1 text-xs"
                           onClick={() => navigate(`/education-levels/${level.id}/series`)}
                         >
-                          <ChevronRight className="h-4 w-4" />
+                          Ver séries
+                          <ChevronRight className="h-3.5 w-3.5" />
                         </Button>
                         <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEdit(level)}>
                           <Pencil className="h-4 w-4" />

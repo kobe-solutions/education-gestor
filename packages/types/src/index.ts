@@ -35,6 +35,7 @@ export interface School {
   showFinancial: boolean
   minPassingGrade: number
   minAttendancePercentage: number
+  studentCount?: number
   createdAt: string
 }
 
@@ -114,6 +115,7 @@ export interface StudentMedical {
   foodRestrictions: string | null
   diseases: string | null
   medicalContact: string | null
+  additionalNotes: string | null
   createdAt: string
   updatedAt: string
 }
@@ -140,7 +142,7 @@ export interface TeacherDocument {
   createdAt: string
 }
 
-export type ContractType = 'clt' | 'temporario' | 'horista'
+export type ContractType = 'clt' | 'temporario' | 'horista' | 'efetivo'
 export type WorkShift = 'matutino' | 'vespertino' | 'noturno' | 'integral'
 export type EmploymentStatus = 'ativo' | 'inativo' | 'licenca'
 

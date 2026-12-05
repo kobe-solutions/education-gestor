@@ -11,6 +11,7 @@ export const studentMedical = pgTable('student_medical', {
   foodRestrictions: text('food_restrictions'),
   diseases: text('diseases'),
   medicalContact: text('medical_contact'),
+  additionalNotes: text('additional_notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })

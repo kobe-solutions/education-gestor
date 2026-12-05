@@ -15,6 +15,7 @@ import { useFinancialBlocked } from '../../../lib/useFinancialBlocked'
 import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../../../components/ui/dialog'
 import { SearchInput } from '../../../components/SearchInput'
 import { DataTable, type Column } from '../../../components/DataTable'
@@ -89,18 +90,23 @@ export function TuitionsPage() {
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const uploadBoleto = useUploadTuitionBoleto()
   const uploadReceipt = useUploadTuitionReceipt()
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
 
   function handleBoletoUpload(tuitionId: string, file: File) {
-    uploadBoleto.mutate({ id: tuitionId, file }, {
+    setUploadProgress(0)
+    uploadBoleto.mutate({ id: tuitionId, file, onProgress: setUploadProgress }, {
       onSuccess: () => toast.success('Boleto anexado'),
       onError: (err) => toast.error(extractErrorMessage(err, 'Erro ao anexar boleto')),
+      onSettled: () => setUploadProgress(null),
     })
   }
 
   function handleReceiptUpload(tuitionId: string, file: File) {
-    uploadReceipt.mutate({ id: tuitionId, file }, {
+    setUploadProgress(0)
+    uploadReceipt.mutate({ id: tuitionId, file, onProgress: setUploadProgress }, {
       onSuccess: () => toast.success('Comprovante anexado'),
       onError: (err) => toast.error(extractErrorMessage(err, 'Erro ao anexar comprovante')),
+      onSettled: () => setUploadProgress(null),
     })
   }
 
@@ -186,6 +192,15 @@ export function TuitionsPage() {
         }
       />
 
+      {uploadProgress !== null && (
+        <div className="space-y-1" aria-live="polite">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${uploadProgress}%` }} />
+          </div>
+          <p className="text-[11px] text-muted-foreground">Enviando arquivo... {uploadProgress}%</p>
+        </div>
+      )}
+
       <UpcomingTuitions />
 
       <div className="flex gap-3 flex-wrap items-end">
@@ -230,24 +245,22 @@ export function TuitionsPage() {
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <label className="text-xs text-muted-foreground" htmlFor="tuitions-date-from">De</label>
-          <Input
-            type="date"
+          <DateInput
             value={dateFrom}
-            onChange={(e) => {
+            onValueChange={(value) => {
               setPage(1)
-              setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('dateFrom'); else next.set('dateFrom', e.target.value); return next })
+              setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('dateFrom'); else next.set('dateFrom', value); return next })
             }}
             id="tuitions-date-from"
             className="h-9 w-[calc(50%-1.25rem)] min-w-32 text-xs sm:w-40"
             aria-label="Data inicial"
           />
           <label className="text-xs text-muted-foreground" htmlFor="tuitions-date-to">Até</label>
-          <Input
-            type="date"
+          <DateInput
             value={dateTo}
-            onChange={(e) => {
+            onValueChange={(value) => {
               setPage(1)
-              setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('dateTo'); else next.set('dateTo', e.target.value); return next })
+              setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('dateTo'); else next.set('dateTo', value); return next })
             }}
             id="tuitions-date-to"
             className="h-9 w-[calc(50%-1.25rem)] min-w-32 text-xs sm:w-40"

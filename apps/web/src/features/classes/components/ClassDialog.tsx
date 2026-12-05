@@ -192,6 +192,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
             </div>
           )}
           <DialogFooter>
+            <p className="mr-auto self-center text-[11px] text-muted-foreground">* Campo obrigatório</p>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
             {!isEdit && step > 0 && <Button type="button" variant="outline" onClick={() => setStep((current) => current - 1)}>Voltar</Button>}
             {!isEdit && step < 2
