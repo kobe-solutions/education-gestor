@@ -7,6 +7,7 @@ import { useStudents } from '../../students/hooks/useStudents'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../../../components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
@@ -30,12 +31,13 @@ export function TuitionCreateDialog({ open, onOpenChange }: TuitionCreateDialogP
   const students = studentsData?.data ?? []
   const createMutation = useCreateTuition()
 
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<TuitionForm>({
+  const { handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<TuitionForm>({
     resolver: zodResolver(tuitionSchema),
   })
 
   const [amountDisplay, setAmountDisplay] = useState('')
   const studentIdValue = watch('studentId')
+  const dueDateValue = watch('dueDate')
 
   const createApiMutation = useApiMutation({
     mutationFn: (data: TuitionForm) => createMutation.mutateAsync(data),
@@ -86,7 +88,11 @@ export function TuitionCreateDialog({ open, onOpenChange }: TuitionCreateDialogP
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="tuition-due-date">Vencimento</Label>
-            <Input id="tuition-due-date" type="date" {...register('dueDate')} />
+            <DateInput
+              id="tuition-due-date"
+              value={dueDateValue ?? ''}
+              onValueChange={(value) => setValue('dueDate', value, { shouldValidate: true })}
+            />
             {errors.dueDate && <p className="text-xs" style={{ color: 'hsl(var(--destructive))' }}>{errors.dueDate.message}</p>}
           </div>
           <DialogFooter>
