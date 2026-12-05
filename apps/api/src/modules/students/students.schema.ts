@@ -56,6 +56,7 @@ export const upsertMedicalBodySchema = z.object({
   foodRestrictions: z.string().optional(),
   diseases: z.string().optional(),
   medicalContact: z.string().optional(),
+  additionalNotes: z.string().optional(),
 })
 
 export const createGuardianBodySchema = z.object({

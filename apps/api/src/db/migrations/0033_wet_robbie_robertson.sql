@@ -1,0 +1,1 @@
+ALTER TABLE "student_medical" ADD COLUMN "additional_notes" text;
