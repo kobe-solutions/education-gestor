@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Clock3, GraduationCap, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { useDraftForm } from '../../../lib/useDraftForm'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
@@ -62,6 +63,7 @@ export function ClassPeriodsPage() {
   const createBatchMutation = useCreateClassPeriodsBatch()
   const updateMutation = useUpdateClassPeriod()
   const deleteMutation = useDeleteClassPeriod()
+  let clearFormDraft = () => {}
 
   const createBatchApiMutation = useApiMutation({
     mutationFn: (data: FormData[]) => createBatchMutation.mutateAsync(data),
@@ -72,7 +74,7 @@ export function ClassPeriodsPage() {
   const updateApiMutation = useApiMutation({
     mutationFn: (vars: { id: string; data: Partial<FormData> }) => updateMutation.mutateAsync(vars),
     successMessage: 'Período de aula atualizado',
-    onSuccess: () => handleClose(),
+    onSuccess: () => { clearFormDraft(); handleClose() },
   })
 
   const deleteApiMutation = useApiMutation({
@@ -96,10 +98,12 @@ export function ClassPeriodsPage() {
   const [editing, setEditing] = useState<ClassPeriod | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, watch, getValues, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', startTime: '07:30', endTime: '08:20', order: 1 },
   })
+  const draft = useDraftForm({ watch, reset, getValues }, `class-period:${editing?.id ?? 'new'}`, dialogOpen)
+  clearFormDraft = draft.clear
 
   const selectedWizardLevel = educationLevels.find((level) => level.id === wizardLevelId)
   const wizardSuggestion = selectedWizardLevel?.type === 'infantil_creche' || selectedWizardLevel?.type === 'infantil_pre_escola'

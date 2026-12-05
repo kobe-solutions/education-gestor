@@ -16,6 +16,7 @@ import { Label } from '../../../components/ui/label'
 import { Separator } from '../../../components/ui/separator'
 import { Avatar } from '../../../components/Avatar'
 import { PhotoCropDialog } from '../../../components/PhotoCropDialog'
+import { useDraftForm } from '../../../lib/useDraftForm'
 
 const profileSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
@@ -48,11 +49,7 @@ export function ProfessorProfilePage() {
   const changePassword = useChangeMyPassword()
   const uploadPhoto = useUploadMyPhoto()
 
-  const {
-    register: regProfile,
-    handleSubmit: handleProfileSubmit,
-    formState: { errors: profileErrors },
-  } = useForm<ProfileValues>({
+  const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     values: {
       name: teacher?.name ?? '',
@@ -60,6 +57,12 @@ export function ProfessorProfilePage() {
       phone: teacher?.phone ? maskPhone(teacher.phone) : '',
     },
   })
+  const {
+    register: regProfile,
+    handleSubmit: handleProfileSubmit,
+    formState: { errors: profileErrors },
+  } = profileForm
+  const profileDraft = useDraftForm(profileForm, `professor:${teacherId}:profile`, !isLoading)
 
   const {
     register: regPassword,
@@ -76,6 +79,7 @@ export function ProfessorProfilePage() {
       onSuccess: () => toast.success('Perfil atualizado com sucesso'),
       onError: () => toast.error('Erro ao atualizar perfil'),
     })
+    profileDraft.clear()
   }
 
   async function onPasswordSubmit(data: PasswordValues) {

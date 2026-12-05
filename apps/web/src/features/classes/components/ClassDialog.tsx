@@ -13,6 +13,7 @@ import { useCreateClass, useUpdateClass } from '../hooks/useClasses'
 import { useAcademicYears } from '../hooks/useAcademicYears'
 import { useSeries } from '../../series/hooks/useSeries'
 import { toast } from '../../../lib/toast'
+import { useDraftForm } from '../../../lib/useDraftForm'
 import type { SchoolClass } from '@education-gestor/types'
 
 const schema = z.object({
@@ -38,7 +39,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
   const createMutation = useCreateClass()
   const updateMutation = useUpdateClass(schoolClass?.id ?? '')
 
-  const { register, handleSubmit, reset, setValue, watch, trigger, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, getValues, trigger, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', shift: '', serieId: '', academicYearId: '' },
   })
@@ -62,6 +63,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
       reset({ name: '', shift: '', serieId: initialSerieId ?? '', academicYearId: '' })
     }
   }, [open, schoolClass, initialSerieId, reset])
+  const draft = useDraftForm({ watch, reset, getValues }, `class:${schoolClass?.id ?? `new:${initialSerieId ?? 'none'}`}`, open)
 
   async function handleNextStep() {
     const fields: Array<keyof FormData> = step === 0 ? ['name'] : ['shift']
@@ -83,6 +85,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
     const mutation = isEdit ? updateMutation : createMutation
     mutation.mutate(payload, {
       onSuccess: () => {
+        draft.clear()
         toast.success(isEdit ? 'Turma atualizada' : 'Turma criada com sucesso')
         onClose()
       },

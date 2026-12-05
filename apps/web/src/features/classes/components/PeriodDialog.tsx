@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDraftState } from '../../../lib/useDraftForm'
 import { extractErrorMessage } from '../../../lib/errors'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
@@ -75,6 +76,9 @@ export function PeriodDialog({
   )
   const [errors, setErrors] = useState<Partial<Record<keyof PeriodFormData, string>>>({})
   const [overlapError, setOverlapError] = useState<string | null>(null)
+  let clearFormDraft = () => {}
+  const draft = useDraftState(form, setForm, `academic-period:${yearId}:${editing?.id ?? 'new'}`, open)
+  clearFormDraft = draft.clear
 
   const createMutation = useCreateAcademicPeriod(yearId)
   const updateMutation = useUpdateAcademicPeriod(yearId)
@@ -83,7 +87,7 @@ export function PeriodDialog({
   const createApiMutation = useApiMutation({
     mutationFn: (data: Omit<PeriodFormData, 'order'> & { order: number }) => createMutation.mutateAsync(data),
     successMessage: 'Período criado',
-    onSuccess: () => onClose(),
+    onSuccess: () => { clearFormDraft(); onClose() },
     onError: (err) => {
       const msg = extractErrorMessage(err)
       if (msg.includes('sobrepõe')) {
@@ -95,7 +99,7 @@ export function PeriodDialog({
   const updateApiMutation = useApiMutation({
     mutationFn: (vars: { id: string; data: Record<string, unknown> }) => updateMutation.mutateAsync(vars),
     successMessage: 'Período atualizado',
-    onSuccess: () => onClose(),
+    onSuccess: () => { clearFormDraft(); onClose() },
     onError: (err) => {
       const msg = extractErrorMessage(err)
       if (msg.includes('sobrepõe')) {

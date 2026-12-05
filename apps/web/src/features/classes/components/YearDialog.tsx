@@ -5,6 +5,7 @@ import { DateInput } from '../../../components/ui/date-input'
 import { Label } from '../../../components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../components/ui/dialog'
 import { useApiMutation } from '../../../hooks/useApiMutation'
+import { useDraftState } from '../../../lib/useDraftForm'
 import { useCreateAcademicYear, useUpdateAcademicYear } from '../hooks/useAcademicYears'
 import type { AcademicYear } from '@education-gestor/types'
 
@@ -41,6 +42,9 @@ export function YearDialog({
       : emptyYear,
   )
   const [errors, setErrors] = useState<Partial<Record<keyof YearFormData, string>>>({})
+  let clearFormDraft = () => {}
+  const draft = useDraftState(form, setForm, `academic-year:${editing?.id ?? 'new'}`, open)
+  clearFormDraft = draft.clear
 
   const createMutation = useCreateAcademicYear()
   const updateMutation = useUpdateAcademicYear()
@@ -49,13 +53,13 @@ export function YearDialog({
     mutationFn: (data: { year: number; name: string; startDate: string; endDate: string; registrationStart?: string; registrationEnd?: string }) =>
       createMutation.mutateAsync(data),
     successMessage: 'Ano letivo criado',
-    onSuccess: () => onClose(),
+    onSuccess: () => { clearFormDraft(); onClose() },
   })
 
   const updateYearApiMutation = useApiMutation({
     mutationFn: (vars: { id: string; data: Record<string, unknown> }) => updateMutation.mutateAsync(vars),
     successMessage: 'Ano letivo atualizado',
-    onSuccess: () => onClose(),
+    onSuccess: () => { clearFormDraft(); onClose() },
   })
 
   const activeYearMutation = editing ? updateYearApiMutation : createYearApiMutation

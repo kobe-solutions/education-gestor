@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { useDraftForm } from '../../../lib/useDraftForm'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { extractErrorMessage } from '../../../lib/errors'
@@ -37,11 +38,10 @@ export function TeacherDialog({ open, onClose, teacher }: TeacherDialogProps) {
   const createMutation = useCreateTeacher()
   const updateMutation = useUpdateTeacher(teacher?.id ?? '')
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, watch, getValues, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema as any),
     defaultValues: { name: '', email: '', password: '' },
   })
-
   useEffect(() => {
     if (teacher) {
       reset({ name: teacher.name, email: teacher.email, password: '' })
@@ -50,6 +50,8 @@ export function TeacherDialog({ open, onClose, teacher }: TeacherDialogProps) {
     }
   }, [teacher, reset])
 
+  const draft = useDraftForm({ watch, reset, getValues }, `teacher:quick-create:${teacher?.id ?? 'new'}`, open, ['password'])
+
   function onSubmit(data: FormData) {
     const payload = isEdit
       ? { name: data.name, email: data.email, ...(data.password ? { password: data.password } : {}) }
@@ -57,6 +59,7 @@ export function TeacherDialog({ open, onClose, teacher }: TeacherDialogProps) {
     const mutation = isEdit ? updateMutation : createMutation
     mutation.mutate(payload as any, {
       onSuccess: () => {
+        draft.clear()
         toast.success(isEdit ? 'Professor atualizado' : 'Professor criado com sucesso')
         onClose()
       },

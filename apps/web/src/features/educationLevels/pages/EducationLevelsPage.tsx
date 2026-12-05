@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Plus, Pencil, Trash2, ChevronRight } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { useDraftForm } from '../../../lib/useDraftForm'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
@@ -44,18 +45,19 @@ export function EducationLevelsPage() {
   const createMutation = useCreateEducationLevel()
   const updateMutation = useUpdateEducationLevel()
   const deleteMutation = useDeleteEducationLevel()
+  let clearFormDraft = () => {}
 
   const createApiMutation = useApiMutation({
     mutationFn: (data: { type: string; modality?: string; name: string }) => createMutation.mutateAsync(data),
     successMessage: 'Nível criado com sucesso',
-    onSuccess: () => handleClose(),
+    onSuccess: () => { clearFormDraft(); handleClose() },
   })
 
   const updateApiMutation = useApiMutation({
     mutationFn: (vars: { id: string; data: { type: string; modality?: string; name: string } }) =>
       updateMutation.mutateAsync(vars),
     successMessage: 'Nível atualizado',
-    onSuccess: () => handleClose(),
+    onSuccess: () => { clearFormDraft(); handleClose() },
   })
 
   const deleteApiMutation = useApiMutation({
@@ -69,10 +71,12 @@ export function EducationLevelsPage() {
   const [editing, setEditing] = useState<EducationLevel | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, getValues, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { type: '', modality: '', name: '' },
   })
+  const draft = useDraftForm({ watch, reset, getValues }, `education-level:${editing?.id ?? 'new'}`, dialogOpen)
+  clearFormDraft = draft.clear
 
   const typeValue = watch('type')
   const modalityValue = watch('modality')
