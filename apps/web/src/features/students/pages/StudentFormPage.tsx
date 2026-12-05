@@ -40,7 +40,7 @@ export function StudentFormPage() {
 
   const { data: student, isLoading } = useStudent(id ?? '')
   const { data: guardians } = useStudentGuardians(id ?? '')
-  const { data: medical } = useStudentMedical(id ?? '')
+  const { data: medical, isLoading: medicalLoading } = useStudentMedical(id ?? '')
   const { data: documents } = useStudentDocuments(id ?? '')
 
   const createStudent = useCreateStudent()
@@ -274,7 +274,9 @@ export function StudentFormPage() {
         {/* ── Aba 3: Ficha Médica ────────────────────────────────────────── */}
         <TabsContent value="saude">
           <MedicalTab
+            studentId={id}
             medical={medical}
+            loading={medicalLoading}
             saving={upsertMedical.isPending}
             onSave={onSaveMedical}
           />

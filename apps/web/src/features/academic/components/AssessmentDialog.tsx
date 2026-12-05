@@ -11,6 +11,7 @@ import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
 import type { Assessment } from '@education-gestor/types'
+import { useDraftState } from '../../../lib/useDraftForm'
 
 const QUICK_SUGGESTIONS = ['Prova', 'Trabalho', 'Seminário', 'Atividade', 'Participação']
 
@@ -36,7 +37,6 @@ export function AssessmentDialog({
   const [name, setName] = useState('')
   const [weight, setWeight] = useState('1')
   const [error, setError] = useState<string | null>(null)
-
   useEffect(() => {
     if (open) {
       setName(assessment?.name ?? '')
@@ -44,6 +44,9 @@ export function AssessmentDialog({
       setError(null)
     }
   }, [open, assessment])
+
+  const nameDraft = useDraftState(name, setName, `assessment:${periodName}:${assessment?.id ?? 'new'}:name`, open)
+  const weightDraft = useDraftState(weight, setWeight, `assessment:${periodName}:${assessment?.id ?? 'new'}:weight`, open)
 
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -59,6 +62,8 @@ export function AssessmentDialog({
     }
     setError(null)
     onSubmit({ name: trimmed, weight: parsedWeight })
+    nameDraft.clear()
+    weightDraft.clear()
   }
 
   return (
