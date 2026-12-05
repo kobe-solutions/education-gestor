@@ -38,6 +38,9 @@ import {
 } from '../../../components/ui/dialog'
 import { parseLocalDate, formatDateBR } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
+import { useDraftState } from '../../../lib/useDraftForm'
+
+const EMPTY_ATTENDANCE: Record<string, boolean> = {}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -214,7 +217,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   const selectedClassId = searchParams.get('class') ?? classes[0]?.id ?? ''
   const today = useMemo(() => new Date().toISOString().slice(0, 10), [])
   const selectedDate = searchParams.get('date') ?? today
-  const [attendanceMap, setAttendanceMap] = useState<Map<string, boolean>>(new Map())
+  const [attendanceMap, setAttendanceMap] = useState<Record<string, boolean>>({})
   const searchQuery = searchParams.get('student') ?? ''
   const filterMode = (searchParams.get('filter') as 'all' | 'present' | 'absent') ?? 'all'
   const [focusedIndex, setFocusedIndex] = useState<number>(0)
@@ -224,6 +227,20 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   const { data: schoolClass, isLoading: isClassLoading } = useClass(selectedClassId)
   const { data: existingAttendance } = useClassAttendance(selectedClassId, selectedDate)
   const registerBulk = useRegisterBulkAttendance()
+  const shouldSaveAttendanceDraft = useCallback((draft: Record<string, boolean>) => (
+    schoolClass?.students.some((student) => {
+      const savedAttendance = existingAttendance?.find((record) => record.studentId === student.id)
+      return draft[student.id] !== (savedAttendance?.present ?? true)
+    }) ?? false
+  ), [existingAttendance, schoolClass])
+  const attendanceDraft = useDraftState(
+    attendanceMap,
+    setAttendanceMap,
+    `professor:attendance:${selectedClassId}:${selectedDate}`,
+    !!selectedClassId,
+    EMPTY_ATTENDANCE,
+    shouldSaveAttendanceDraft,
+  )
   const hasExistingAttendance = (existingAttendance?.length ?? 0) > 0
 
   const classMap = useMemo(() => {
@@ -251,41 +268,36 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   }, [dateOptions])
 
   useEffect(() => {
+    if (!attendanceDraft.ready || attendanceDraft.hasDraft) return
     if (schoolClass && selectedClassId && selectedDate) {
-      const map = new Map<string, boolean>()
+      const map: Record<string, boolean> = {}
       for (const student of schoolClass.students) {
         const record = existingAttendance?.find((a) => a.studentId === student.id)
-        map.set(student.id, record ? record.present : true)
+        map[student.id] = record ? record.present : true
       }
       setAttendanceMap(map)
       setFocusedIndex(0)
     }
-  }, [existingAttendance, schoolClass, selectedClassId, selectedDate])
+  }, [attendanceDraft.ready, attendanceDraft.hasDraft, existingAttendance, schoolClass, selectedClassId, selectedDate])
 
   const toggleAttendance = useCallback((studentId: string) => {
-    setAttendanceMap((prev) => {
-      const next = new Map(prev)
-      next.set(studentId, !prev.get(studentId))
-      return next
-    })
+    setAttendanceMap((prev) => ({ ...prev, [studentId]: !(prev[studentId] ?? true) }))
   }, [])
 
   const setStudentStatus = useCallback((studentId: string, present: boolean) => {
-    setAttendanceMap((prev) => {
-      const next = new Map(prev)
-      next.set(studentId, present)
-      return next
-    })
+    setAttendanceMap((prev) => ({ ...prev, [studentId]: present }))
   }, [])
 
   const executeSave = useCallback(() => {
     if (!selectedClassId || !selectedDate) return
-    const attendances = Array.from(attendanceMap.entries()).map(([studentId, present]) => ({
+    const attendances = Object.entries(attendanceMap).map(([studentId, present]) => ({
       studentId,
       present,
     }))
-    registerBulk.mutate({ classId: selectedClassId, date: selectedDate, attendances })
-  }, [selectedClassId, selectedDate, attendanceMap, registerBulk])
+    registerBulk.mutate({ classId: selectedClassId, date: selectedDate, attendances }, {
+      onSuccess: () => attendanceDraft.clear(),
+    })
+  }, [selectedClassId, selectedDate, attendanceMap, attendanceDraft, registerBulk])
 
   const handleSave = useCallback(() => {
     if (!selectedClassId || !selectedDate) return
@@ -298,24 +310,24 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
 
   const markAllPresent = useCallback(() => {
     if (!schoolClass) return
-    const next = new Map<string, boolean>()
-    schoolClass.students.forEach((s) => next.set(s.id, true))
+    const next: Record<string, boolean> = {}
+    schoolClass.students.forEach((s) => { next[s.id] = true })
     setAttendanceMap(next)
   }, [schoolClass])
 
   const markAllAbsent = useCallback(() => {
     if (!schoolClass) return
-    const next = new Map<string, boolean>()
-    schoolClass.students.forEach((s) => next.set(s.id, false))
+    const next: Record<string, boolean> = {}
+    schoolClass.students.forEach((s) => { next[s.id] = false })
     setAttendanceMap(next)
   }, [schoolClass])
 
   const invertSelection = useCallback(() => {
     if (!schoolClass) return
     setAttendanceMap((prev) => {
-      const next = new Map<string, boolean>()
+      const next: Record<string, boolean> = {}
       schoolClass.students.forEach((s) => {
-        next.set(s.id, !prev.get(s.id))
+        next[s.id] = !(prev[s.id] ?? true)
       })
       return next
     })
@@ -325,14 +337,14 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   const filteredStudents = useMemo(() => {
     return students.filter((s) => {
       const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase())
-      const isPresent = attendanceMap.get(s.id) ?? true
+      const isPresent = attendanceMap[s.id] ?? true
       if (filterMode === 'present') return matchesSearch && isPresent
       if (filterMode === 'absent') return matchesSearch && !isPresent
       return matchesSearch
     })
   }, [students, searchQuery, filterMode, attendanceMap])
 
-  const absentCount = Array.from(attendanceMap.values()).filter((v) => !v).length
+  const absentCount = Object.values(attendanceMap).filter((v) => !v).length
   const presentCount = students.length - absentCount
   const attendanceRate = students.length > 0 ? Math.round((presentCount / students.length) * 100) : 0
 
@@ -606,7 +618,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
                   </TableHeader>
                   <TableBody>
                     {filteredStudents.map((student, index) => {
-                      const isPresent = attendanceMap.get(student.id) ?? true
+                      const isPresent = attendanceMap[student.id] ?? true
                       const isFocused = focusedIndex === index
 
                       return (

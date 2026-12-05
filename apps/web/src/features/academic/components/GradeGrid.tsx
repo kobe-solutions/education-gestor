@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Calculator,
   Check,
@@ -32,6 +32,7 @@ import {
 } from '../../../components/ui/alert-dialog'
 import { cn } from '../../../lib/utils'
 import { toast } from '../../../lib/toast'
+import { useDraftState } from '../../../lib/useDraftForm'
 import {
   useClassAssessments,
   useClassGradeConfigs,
@@ -60,6 +61,7 @@ interface GradeGridProps {
 }
 
 const SUMMARY_TAB = '__summary__'
+const EMPTY_GRADE_VALUES: Record<string, string> = {}
 
 function cellKey(studentId: string, periodId: string, assessmentId: string | null) {
   return `${studentId}:${periodId}:${assessmentId ?? 'legacy'}`
@@ -178,15 +180,39 @@ export function GradeGrid({
 
   const [values, setValues] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState<Set<string>>(new Set())
+  const shouldSaveGradeDraft = useCallback(
+    (draft: Record<string, string>) => Object.entries(draft).some(([key, value]) =>
+      isDirtyValue(value, originalGradesMap.get(key)?.value),
+    ),
+    [originalGradesMap],
+  )
+  const gradeDraft = useDraftState(
+    values,
+    setValues,
+    `professor:grades:${classId}:${subjectId}`,
+    !!classId && !!subjectId,
+    EMPTY_GRADE_VALUES,
+    shouldSaveGradeDraft,
+  )
 
   useEffect(() => {
+    if (!gradeDraft.ready || gradeDraft.hasDraft) return
     const map: Record<string, string> = {}
     for (const [key, entry] of originalGradesMap.entries()) {
       map[key] = entry.value
     }
     setValues(map)
     setDirty(new Set())
-  }, [classId, subjectId, originalGradesMap])
+  }, [classId, subjectId, originalGradesMap, gradeDraft.ready, gradeDraft.hasDraft])
+
+  useEffect(() => {
+    if (!gradeDraft.ready || !gradeDraft.hasDraft) return
+    const nextDirty = new Set<string>()
+    for (const [key, value] of Object.entries(values)) {
+      if (isDirtyValue(value, originalGradesMap.get(key)?.value)) nextDirty.add(key)
+    }
+    setDirty(nextDirty)
+  }, [gradeDraft.ready, gradeDraft.hasDraft, originalGradesMap, values])
 
   const changedCount = dirty.size
   const invalidKeys = useMemo(() => {
@@ -253,6 +279,7 @@ export function GradeGrid({
       {
         onSuccess: () => {
           setDirty(new Set())
+          gradeDraft.clear()
         },
       },
     )
