@@ -1,4 +1,4 @@
-import { eq, or, and, isNull } from 'drizzle-orm'
+import { eq, or, and, isNull, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { schools, secretariaSchools } from '../../db/schema'
 
@@ -15,6 +15,7 @@ const schoolFields = {
   showFinancial: schools.showFinancial,
   minPassingGrade: schools.minPassingGrade,
   minAttendancePercentage: schools.minAttendancePercentage,
+  studentCount: sql<number>`(select count(*)::int from students where students.school_id = ${schools.id} and students.deleted_at is null)`,
   createdAt: schools.createdAt,
 }
 
