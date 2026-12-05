@@ -8,12 +8,14 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useTeacher, useUpdateMyProfile, useChangeMyPassword, useUploadMyPhoto } from '../../teachers/hooks/useTeachers'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
+import { PasswordInput } from '../../../components/ui/password-input'
 import { MaskedInput } from '../../../components/ui/masked-input'
 import { maskPhone } from '../../../lib/masks'
 import { Button } from '../../../components/ui/button'
 import { Label } from '../../../components/ui/label'
 import { Separator } from '../../../components/ui/separator'
 import { Avatar } from '../../../components/Avatar'
+import { PhotoCropDialog } from '../../../components/PhotoCropDialog'
 
 const profileSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
@@ -22,7 +24,7 @@ const profileSchema = z.object({
 })
 
 const passwordSchema = z.object({
-  password: z.string().min(6, 'Mínimo de 6 caracteres'),
+  password: z.string().min(8, 'Mínimo de 8 caracteres'),
   confirmPassword: z.string().min(1, 'Confirme a senha'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Senhas não conferem',
@@ -36,6 +38,9 @@ export function ProfessorProfilePage() {
   const { payload } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
+  const [cropFileName, setCropFileName] = useState('photo.jpg')
 
   const teacherId = payload?.userId ?? ''
   const { data: teacher, isLoading } = useTeacher(teacherId)
@@ -85,6 +90,7 @@ export function ProfessorProfilePage() {
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    if (e.target) e.target.value = ''
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       toast.error('Formato inválido. Use JPEG, PNG ou WebP.')
@@ -94,12 +100,28 @@ export function ProfessorProfilePage() {
       toast.error('Arquivo muito grande. Máximo 10MB.')
       return
     }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setCropFileName(file.name || 'photo.jpg')
+      setCropSrc(typeof reader.result === 'string' ? reader.result : null)
+    }
+    reader.onerror = () => toast.error('Não foi possível carregar a imagem.')
+    reader.readAsDataURL(file)
+  }
+
+  async function handleCropped(file: File) {
     setUploading(true)
-    await uploadPhoto.mutateAsync(file, {
-      onSuccess: () => toast.success('Foto atualizada com sucesso'),
-      onError: () => toast.error('Erro ao enviar foto'),
-      onSettled: () => setUploading(false),
-    })
+    setUploadProgress(0)
+    try {
+      await uploadPhoto.mutateAsync({ file, onProgress: setUploadProgress }, {
+        onSuccess: () => toast.success('Foto atualizada com sucesso'),
+        onError: () => toast.error('Erro ao enviar foto'),
+      })
+    } finally {
+      setUploading(false)
+      setUploadProgress(0)
+      setCropSrc(null)
+    }
   }
 
   if (isLoading) {
@@ -150,6 +172,17 @@ export function ProfessorProfilePage() {
           <div className="text-sm text-muted-foreground">
             <p>JPEG, PNG ou WebP</p>
             <p>Máximo 10MB</p>
+            {uploading && (
+              <div className="mt-2 w-48 space-y-1" aria-live="polite">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+                <p className="text-[11px]">Enviando foto... {uploadProgress}%</p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -201,25 +234,35 @@ export function ProfessorProfilePage() {
         <CardContent>
           <form onSubmit={handlePasswordSubmit(onPasswordSubmit)} className="space-y-4">
             <div className="space-y-1">
-              <Label htmlFor="password">Nova senha</Label>
-              <Input id="password" type="password" {...regPassword('password')} />
+              <Label htmlFor="password">Nova senha *</Label>
+              <PasswordInput id="password" placeholder="Mínimo 8 caracteres" autoComplete="new-password" {...regPassword('password')} />
               {passwordErrors.password && (
                 <p className="text-sm text-red-500">{passwordErrors.password.message}</p>
               )}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="confirmPassword">Confirmar senha</Label>
-              <Input id="confirmPassword" type="password" {...regPassword('confirmPassword')} />
+              <Label htmlFor="confirmPassword">Confirmar senha *</Label>
+              <PasswordInput id="confirmPassword" placeholder="Repita a nova senha" autoComplete="new-password" {...regPassword('confirmPassword')} />
               {passwordErrors.confirmPassword && (
                 <p className="text-sm text-red-500">{passwordErrors.confirmPassword.message}</p>
               )}
             </div>
+            <p className="text-xs text-muted-foreground">Campos marcados com * são obrigatórios.</p>
             <Button type="submit" disabled={changePassword.isPending}>
               {changePassword.isPending ? 'Alterando...' : 'Alterar senha'}
             </Button>
           </form>
         </CardContent>
       </Card>
+
+      <PhotoCropDialog
+        open={!!cropSrc}
+        onOpenChange={(value) => { if (!value) setCropSrc(null) }}
+        imageSrc={cropSrc}
+        fileName={cropFileName}
+        onCrop={handleCropped}
+        busy={uploading}
+      />
     </div>
   )
 }
