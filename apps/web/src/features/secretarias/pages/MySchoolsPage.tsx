@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { Users } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSchoolContext } from '../../../contexts/SchoolContext'
 import { useSecretariaSchools } from '../hooks/useSecretarias'
@@ -47,7 +48,11 @@ export function MySchoolsPage() {
                 <h3 className="text-base font-semibold" style={{ color: 'hsl(var(--foreground))' }}>{school.name}</h3>
                 {isActive && <StatusBadge status="true" kind="active" />}
               </div>
-              <p className="text-sm mb-3" style={{ color: 'hsl(var(--muted-foreground))' }}>{school.email}</p>
+              <p className="text-sm mb-2" style={{ color: 'hsl(var(--muted-foreground))' }}>{school.email}</p>
+              <p className="text-xs mb-3 flex items-center gap-1.5 text-muted-foreground">
+                <Users className="h-3.5 w-3.5 shrink-0" />
+                <span>{school.studentCount ?? 0} {(school.studentCount ?? 0) === 1 ? 'aluno' : 'alunos'}</span>
+              </p>
               <Button
                 size="sm"
                 variant={isActive ? 'secondary' : 'default'}

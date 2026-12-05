@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   ArrowRight,
@@ -189,6 +189,7 @@ export function MyClassesPage() {
   const { data, isLoading } = useTeacherDashboard()
   const [searchParams, setSearchParams] = useSearchParams()
   const searchQuery = searchParams.get('q') ?? ''
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [studentsModalClass, setStudentsModalClass] = useState<{ id: string; name: string } | null>(null)
   const { data: selectedClassDetail, isLoading: loadingClassStudents } = useClass(studentsModalClass?.id ?? '')
 
@@ -228,6 +229,19 @@ export function MyClassesPage() {
         c.subjects.some((s) => s.name.toLowerCase().includes(q)),
     )
   }, [data, searchQuery])
+
+  useEffect(() => {
+    function handleShortcut(e: KeyboardEvent) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+      e.preventDefault()
+      searchInputRef.current?.focus()
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [])
 
   if (isLoading) return <MyClassesSkeleton />
   if (!data) {
@@ -307,7 +321,9 @@ export function MyClassesPage() {
           style={{ color: 'hsl(var(--muted-foreground))' }}
         />
         <Input
-          placeholder="Buscar por nome da turma ou disciplina..."
+          ref={searchInputRef}
+          placeholder="Buscar por nome da turma ou disciplina... (pressione /)"
+          title="Pressione / para focar a busca"
           value={searchQuery}
           onChange={(e) =>
             setSearchParams((prev) => {

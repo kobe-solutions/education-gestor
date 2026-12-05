@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   Check,
   X,
@@ -219,6 +219,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   const filterMode = (searchParams.get('filter') as 'all' | 'present' | 'absent') ?? 'all'
   const [focusedIndex, setFocusedIndex] = useState<number>(0)
   const [confirmOverwriteOpen, setConfirmOverwriteOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const { data: schoolClass, isLoading: isClassLoading } = useClass(selectedClassId)
   const { data: existingAttendance } = useClassAttendance(selectedClassId, selectedDate)
@@ -346,6 +347,12 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
         handleSave()
+        return
+      }
+
+      if (e.key === '/' && !isInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        searchInputRef.current?.focus()
         return
       }
 
@@ -541,7 +548,9 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
               <div className="relative w-full sm:max-w-xs">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por nome do aluno..."
+                  ref={searchInputRef}
+                  placeholder="Buscar por nome do aluno... (pressione /)"
+                  title="Pressione / para focar a busca"
                   value={searchQuery}
                   onChange={(e) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('student'); else next.set('student', e.target.value); return next })}
                   className="pl-8 h-9 text-xs"
