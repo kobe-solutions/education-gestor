@@ -9,7 +9,7 @@ import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
-import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
 import { SearchInput } from '../../../components/SearchInput'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { DataTable, type Column } from '../../../components/DataTable'
@@ -257,20 +257,18 @@ export function StudentsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Input
-            type="date"
+          <DateInput
             aria-label="Matrícula de"
             title="Matrícula de"
             value={dateFrom}
-            onChange={(e) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('dateFrom'); else next.set('dateFrom', e.target.value); return next })}
+            onValueChange={(value) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('dateFrom'); else next.set('dateFrom', value); return next })}
             className="h-9 w-[140px] text-xs"
           />
-          <Input
-            type="date"
+          <DateInput
             aria-label="Matrícula até"
             title="Matrícula até"
             value={dateTo}
-            onChange={(e) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('dateTo'); else next.set('dateTo', e.target.value); return next })}
+            onValueChange={(value) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('dateTo'); else next.set('dateTo', value); return next })}
             className="h-9 w-[140px] text-xs"
           />
           <input
