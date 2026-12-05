@@ -6,6 +6,7 @@ import { Label } from '../../../../components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../components/ui/card'
 import { Textarea } from '../../../../components/ui/textarea'
 import type { StudentMedical } from '@education-gestor/types'
+import { useDraftForm } from '../../../../lib/useDraftForm'
 
 const medicalSchema = z.object({
   allergies: z.string().optional(),
@@ -22,12 +23,14 @@ function Opt() {
 }
 
 interface MedicalTabProps {
+  studentId?: string
   medical?: StudentMedical
+  loading?: boolean
   saving: boolean
   onSave(data: MedicalForm): void
 }
 
-export function MedicalTab({ medical, saving, onSave }: MedicalTabProps) {
+export function MedicalTab({ studentId, medical, loading = false, saving, onSave }: MedicalTabProps) {
   const form = useForm<MedicalForm>({
     resolver: zodResolver(medicalSchema),
     mode: 'onBlur',
@@ -41,9 +44,10 @@ export function MedicalTab({ medical, saving, onSave }: MedicalTabProps) {
         }
       : undefined,
   })
+  const draft = useDraftForm(form, `student:${studentId ?? medical?.studentId ?? 'new'}:medical`, !loading)
 
   return (
-    <form onSubmit={form.handleSubmit(onSave)} className="space-y-4">
+    <form onSubmit={form.handleSubmit(async (data) => { await onSave(data); draft.clear() })} className="space-y-4">
       <Card>
         <CardHeader><CardTitle className="text-sm">Ficha médica</CardTitle></CardHeader>
         <CardContent className="space-y-4">

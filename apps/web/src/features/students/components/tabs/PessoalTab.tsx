@@ -12,6 +12,7 @@ import { Textarea } from '../../../../components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../../components/ui/select'
 import { maskCPF, maskPhone, maskRG } from '../../../../lib/masks'
 import { useUnsavedChanges } from '../../../../lib/useUnsavedChanges'
+import { useDraftForm } from '../../../../lib/useDraftForm'
 import type { Student } from '@education-gestor/types'
 
 export const pessoalSchema = z.object({
@@ -63,6 +64,7 @@ export function PessoalTab({ isEdit, student, uploadingPhoto, saving, onSave, on
         }
       : undefined,
   })
+  const draft = useDraftForm(form, `student:${student?.id ?? 'new'}:personal`)
 
   useUnsavedChanges(form.formState.isDirty)
 
@@ -137,7 +139,7 @@ export function PessoalTab({ isEdit, student, uploadingPhoto, saving, onSave, on
           <span className="text-[11px] text-muted-foreground">Os campos com * são obrigatórios.</span>
         </CardHeader>
         <CardContent>
-          <form onSubmit={form.handleSubmit(onSave)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(async (data) => { await onSave(data); draft.clear() })} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="col-span-1 sm:col-span-2 space-y-1.5">
                 <Label htmlFor="name">Nome completo *</Label>

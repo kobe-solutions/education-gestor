@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { useParams } from 'react-router'
 import { Plus, Pencil, Trash2, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { useDraftForm } from '../../../lib/useDraftForm'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useSeries, useCreateSerie, useUpdateSerie, useDeleteSerie } from '../hooks/useSeries'
@@ -38,17 +39,18 @@ export function SeriesPage() {
   const createMutation = useCreateSerie()
   const updateMutation = useUpdateSerie()
   const deleteMutation = useDeleteSerie()
+  let clearFormDraft = () => {}
 
   const createApiMutation = useApiMutation({
     mutationFn: (data: { educationLevelId: string; name: string; order?: number }) => createMutation.mutateAsync(data),
     successMessage: 'Série criada com sucesso',
-    onSuccess: () => handleClose(),
+    onSuccess: () => { clearFormDraft(); handleClose() },
   })
 
   const updateApiMutation = useApiMutation({
     mutationFn: (vars: { id: string; data: { name: string; order?: number } }) => updateMutation.mutateAsync(vars),
     successMessage: 'Série atualizada',
-    onSuccess: () => handleClose(),
+    onSuccess: () => { clearFormDraft(); handleClose() },
   })
 
   const deleteApiMutation = useApiMutation({
@@ -67,10 +69,12 @@ export function SeriesPage() {
 
   const currentLevel = levelId ? levels?.find((l) => l.id === levelId) : undefined
 
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, getValues, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { educationLevelId: levelId ?? '', name: '', order: 0 },
   })
+  const draft = useDraftForm({ watch, reset, getValues }, `series:${editing?.id ?? `new:${levelId ?? 'any'}`}`, dialogOpen)
+  clearFormDraft = draft.clear
 
   const levelIdValue = watch('educationLevelId')
 

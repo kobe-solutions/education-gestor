@@ -7,6 +7,7 @@ import { Upload, FileText, Trash2, Camera } from 'lucide-react'
 import { toast } from '../../../lib/toast'
 import { maskCEP, maskCPF, maskPhone, maskRG } from '../../../lib/masks'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
+import { useDraftForm } from '../../../lib/useDraftForm'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../../components/ui/tabs'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
@@ -197,6 +198,12 @@ export function TeacherFormPage() {
   })
 
   const senhaForm = useForm<SenhaForm>({ resolver: zodResolver(senhaSchema), mode: 'onBlur' })
+  const teacherDraftId = id ?? 'new'
+  const pessoalDraft = useDraftForm(pessoalForm, `teacher:${teacherDraftId}:personal`, true, ['password'])
+  const enderecoDraft = useDraftForm(enderecoForm, `teacher:${teacherDraftId}:address`)
+  const profissionalDraft = useDraftForm(profissionalForm, `teacher:${teacherDraftId}:professional`)
+  const formacaoDraft = useDraftForm(formacaoForm, `teacher:${teacherDraftId}:education`)
+  const financeiroDraft = useDraftForm(financeiroForm, `teacher:${teacherDraftId}:financial`)
 
   // ── Photo & Documents ──────────────────────────────────────────────────
   const photoInputRef = useRef<HTMLInputElement>(null)
@@ -253,12 +260,14 @@ export function TeacherFormPage() {
       } else {
         toast.success('Dados pessoais salvos')
       }
+      pessoalDraft.clear()
     } else {
       if (!password) {
         pessoalForm.setError('password', { message: 'Senha obrigatória' })
         return
       }
       const created = await createTeacher.mutateAsync({ ...cleaned, password })
+      pessoalDraft.clear()
       toast.success('Professor cadastrado!')
       navigate(`/teachers/${created.id}/edit`, { replace: true })
     }
@@ -266,21 +275,25 @@ export function TeacherFormPage() {
 
   async function onSaveEndereco(data: EnderecoForm) {
     await updateTeacher.mutateAsync(data)
+    enderecoDraft.clear()
     toast.success('Endereço salvo')
   }
 
   async function onSaveProfissional(data: ProfissionalForm) {
     await updateTeacher.mutateAsync(data)
+    profissionalDraft.clear()
     toast.success('Dados profissionais salvos')
   }
 
   async function onSaveFormacao(data: FormacaoForm) {
     await updateTeacher.mutateAsync(data)
+    formacaoDraft.clear()
     toast.success('Formação acadêmica salva')
   }
 
   async function onSaveFinanceiro(data: FinanceiroForm) {
     await updateTeacher.mutateAsync(data)
+    financeiroDraft.clear()
     toast.success('Dados financeiros salvos')
   }
 

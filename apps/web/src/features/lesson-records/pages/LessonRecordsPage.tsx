@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, CalendarDays, FileText, GraduationCap, Paperclip, Pencil, Plus, Trash2, Upload, Users, X } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { Button } from '../../../components/ui/button'
@@ -11,6 +11,7 @@ import { useCreateLessonRecord, useDeleteLessonRecord, useLessonRecords, useUpda
 import { useAllTeachers } from '../../teachers/hooks/useTeachers'
 import { useClasses } from '../../classes/hooks/useClasses'
 import { toast } from '../../../lib/toast'
+import { useDraftState } from '../../../lib/useDraftForm'
 import { extractErrorMessage } from '../../../lib/errors'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import {
@@ -147,6 +148,26 @@ export function LessonRecordsPage() {
   const [dragOver, setDragOver] = useState(false)
   const [formError, setFormError] = useState('')
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [lessonTopic, setLessonTopic] = useState('')
+  const [lessonDescription, setLessonDescription] = useState('')
+  useEffect(() => {
+    if (!formOpen) return
+    setLessonTopic(editingRecord?.topic ?? '')
+    setLessonDescription(editingRecord?.description ?? '')
+    setSelectedOccurrence('')
+    setSelectedTimetableSlotId(editingRecord?.timetableSlotId ?? '')
+    setLessonDate(editingRecord ? dateToBrazilian(editingRecord.date) : todayBrazilianDate())
+    setClassId(editingRecord?.classId ?? '')
+    setSubjectId(editingRecord?.subjectId ?? '')
+  }, [formOpen, editingRecord])
+  const draftName = `lesson-record:${editingRecord?.id ?? 'new'}`
+  const topicDraft = useDraftState(lessonTopic, setLessonTopic, `${draftName}:topic`, formOpen)
+  const descriptionDraft = useDraftState(lessonDescription, setLessonDescription, `${draftName}:description`, formOpen)
+  const occurrenceDraft = useDraftState(selectedOccurrence, setSelectedOccurrence, `${draftName}:occurrence`, formOpen)
+  const slotDraft = useDraftState(selectedTimetableSlotId, setSelectedTimetableSlotId, `${draftName}:slot`, formOpen)
+  const dateDraft = useDraftState(lessonDate, setLessonDate, `${draftName}:date`, formOpen)
+  const classDraft = useDraftState(classId, setClassId, `${draftName}:class`, formOpen)
+  const subjectDraft = useDraftState(subjectId, setSubjectId, `${draftName}:subject`, formOpen)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { data: records = [], isLoading, isError, refetch } = useLessonRecords(month, {
     ...(teacherFilter ? { teacherId: teacherFilter } : {}),
@@ -281,6 +302,13 @@ export function LessonRecordsPage() {
         })
         toast.success('Registro de aula criado.')
       }
+      topicDraft.clear()
+      descriptionDraft.clear()
+      occurrenceDraft.clear()
+      slotDraft.clear()
+      dateDraft.clear()
+      classDraft.clear()
+      subjectDraft.clear()
       formElement.reset()
       setClassId('')
       setSubjectId('')
@@ -402,11 +430,11 @@ export function LessonRecordsPage() {
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="lesson-topic">Conteúdo trabalhado</Label>
-              <Input id="lesson-topic" name="topic" required minLength={3} maxLength={160} defaultValue={editingRecord?.topic ?? ''} placeholder="Ex.: Frações equivalentes — capítulo 4" />
+              <Input id="lesson-topic" name="topic" required minLength={3} maxLength={160} value={lessonTopic} onChange={(event) => setLessonTopic(event.target.value)} placeholder="Ex.: Frações equivalentes — capítulo 4" />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="lesson-description">Descrição da aula</Label>
-              <Textarea id="lesson-description" name="description" rows={4} maxLength={4000} defaultValue={editingRecord?.description ?? ''} placeholder="O que foi feito, objetivos e observações importantes" />
+              <Textarea id="lesson-description" name="description" rows={4} maxLength={4000} value={lessonDescription} onChange={(event) => setLessonDescription(event.target.value)} placeholder="O que foi feito, objetivos e observações importantes" />
             </div>
             <div className="space-y-2 sm:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

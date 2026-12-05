@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../../../components
 import { Badge } from '../../../../components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../../components/ui/select'
 import { maskCEP, maskCPF, maskPhone } from '../../../../lib/masks'
+import { useDraftForm } from '../../../../lib/useDraftForm'
 import type { Student, Guardian } from '@education-gestor/types'
 
 const RELATIONSHIP_OPTIONS = [
@@ -75,6 +76,8 @@ export function FamiliaTab({
   onAddGuardian,
   onDeleteGuardian,
 }: FamiliaTabProps) {
+  const [showGuardianForm, setShowGuardianForm] = useState(false)
+  const [selectedRelOption, setSelectedRelOption] = useState<string>('')
   const familiaForm = useForm<FamiliaForm>({
     resolver: zodResolver(familiaSchema),
     mode: 'onBlur',
@@ -93,18 +96,18 @@ export function FamiliaTab({
         }
       : undefined,
   })
+  const familyDraft = useDraftForm(familiaForm, `student:${student?.id ?? 'new'}:family`)
 
   const guardianForm = useForm<GuardianForm>({
     resolver: zodResolver(guardianSchema),
     mode: 'onBlur',
     defaultValues: { relationship: '', isResponsible: false, isAuthorizedPickup: false },
   })
-
-  const [showGuardianForm, setShowGuardianForm] = useState(false)
-  const [selectedRelOption, setSelectedRelOption] = useState<string>('')
+  const guardianDraft = useDraftForm(guardianForm, `student:${student?.id ?? 'new'}:guardian`, showGuardianForm)
 
   async function handleAdd(data: GuardianForm) {
     await onAddGuardian(data)
+    guardianDraft.clear()
     guardianForm.reset()
     setSelectedRelOption('')
     setShowGuardianForm(false)
@@ -112,7 +115,7 @@ export function FamiliaTab({
 
   return (
     <div className="space-y-6">
-      <form onSubmit={familiaForm.handleSubmit(onSaveFamilia)} className="space-y-4">
+      <form onSubmit={familiaForm.handleSubmit(async (data) => { await onSaveFamilia(data); familyDraft.clear() })} className="space-y-4">
         <Card>
           <CardHeader><CardTitle className="text-sm">Dados familiares</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
