@@ -27,9 +27,17 @@ export const CONTRACT_LABELS: Record<string, string> = {
   clt: 'CLT',
   temporario: 'Temporário',
   horista: 'Horista',
+  efetivo: 'Efetivo',
 }
 
 // ─── Shift / Turno ──────────────────────────────────────────────────────────
+
+export const WORK_SHIFT_LABELS: Record<string, string> = {
+  matutino: 'Matutino',
+  vespertino: 'Vespertino',
+  noturno: 'Noturno',
+  integral: 'Integral',
+}
 
 export const SHIFT_LABELS: Record<string, string> = {
   matutino: 'Matutino',
