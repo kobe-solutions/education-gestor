@@ -5,6 +5,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { SectionHeader } from './SectionHeader'
 import { TONE_CONFIG, type ToneKey } from '../../../lib/colors'
 import { api, type ApiSuccessResponse } from '../../../lib/api'
+import { Button } from '../../../components/ui/button'
+import { Input } from '../../../components/ui/input'
+import { DateInput } from '../../../components/ui/date-input'
+import { Label } from '../../../components/ui/label'
 import { useSchoolKey } from '../../../lib/useSchoolKey'
 import type { Alerts } from '../hooks/useDashboard'
 
@@ -312,41 +316,57 @@ function DemandCrudSection({ showForm, setShowForm }: { showForm: boolean; setSh
                     </span>
                   </td>
                   <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       {d.status === 'open' && (
-                        <button
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-primary hover:text-primary"
                           onClick={() => updateMutation.mutate({ id: d.id, status: 'in_progress' })}
-                          className="p-1 rounded transition-colors hover:bg-accent"
                           title="Iniciar"
+                          aria-label="Iniciar demanda"
                         >
-                          <Clock size={14} style={{ color: '#1e40af' }} />
-                        </button>
+                          <Clock className="h-4 w-4" />
+                        </Button>
                       )}
                       {(d.status === 'open' || d.status === 'in_progress') && (
-                        <button
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
                           onClick={() => updateMutation.mutate({ id: d.id, status: 'resolved' })}
-                          className="p-1 rounded transition-colors hover:bg-accent"
                           title="Resolver"
+                          aria-label="Resolver demanda"
                         >
-                          <CheckCircle2 size={14} style={{ color: '#065f46' }} />
-                        </button>
+                          <CheckCircle2 className="h-4 w-4" />
+                        </Button>
                       )}
                       {(d.status === 'open' || d.status === 'in_progress') && (
-                        <button
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
                           onClick={() => updateMutation.mutate({ id: d.id, status: 'cancelled' })}
-                          className="p-1 rounded transition-colors hover:bg-accent"
                           title="Cancelar"
+                          aria-label="Cancelar demanda"
                         >
-                          <XCircle size={14} style={{ color: '#6b7280' }} />
-                        </button>
+                          <XCircle className="h-4 w-4" />
+                        </Button>
                       )}
-                      <button
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:text-destructive"
                         onClick={() => { if (confirm('Excluir esta demanda?')) deleteMutation.mutate(d.id) }}
-                        className="p-1 rounded transition-colors hover:bg-accent"
                         title="Excluir"
+                        aria-label="Excluir demanda"
                       >
-                        <XCircle size={14} style={{ color: '#991b1b' }} />
-                      </button>
+                        <XCircle className="h-4 w-4" />
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -382,54 +402,76 @@ function DemandForm({ onSubmit, onCancel, isLoading }: {
   return (
     <form onSubmit={handleSubmit} className="px-5 py-4 border-b" style={{ borderColor: 'hsl(var(--border))' }}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <input
-          placeholder="Tipo *"
-          value={form.type}
-          onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
-          className="rounded-md px-3 py-2 text-sm border"
-          style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
-          required
-        />
-        <input
-          placeholder="Título *"
-          value={form.title}
-          onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-          className="rounded-md px-3 py-2 text-sm border"
-          style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
-          required
-        />
-        <input
-          placeholder="Responsável"
-          value={form.responsible}
-          onChange={(e) => setForm((p) => ({ ...p, responsible: e.target.value }))}
-          className="rounded-md px-3 py-2 text-sm border"
-          style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
-        />
-        <input
-          placeholder="Descrição"
-          value={form.description}
-          onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-          className="rounded-md px-3 py-2 text-sm border"
-          style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
-        />
-        <select
-          value={form.priority}
-          onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
-          className="rounded-md px-3 py-2 text-sm border"
-          style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
-        >
-          <option value="low">Baixa</option>
-          <option value="medium">Média</option>
-          <option value="high">Alta</option>
-        </select>
-        <input
-          type="date"
-          value={form.dueDate}
-          onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))}
-          className="rounded-md px-3 py-2 text-sm border"
-          style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
-          placeholder="Prazo"
-        />
+        <div className="space-y-1">
+          <Label htmlFor="demand-type" className="text-xs">Tipo da demanda *</Label>
+          <Input
+            id="demand-type"
+            list="demand-type-options"
+            placeholder="Ex: Manutenção, Pedagógico..."
+            value={form.type}
+            onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
+            required
+          />
+          <datalist id="demand-type-options">
+            <option value="Manutenção" />
+            <option value="Pedagógico" />
+            <option value="Administrativo" />
+            <option value="Financeiro" />
+            <option value="Tecnologia" />
+          </datalist>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="demand-title" className="text-xs">Título *</Label>
+          <Input
+            id="demand-title"
+            placeholder="Resumo da demanda"
+            value={form.title}
+            onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+            required
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="demand-responsible" className="text-xs">Responsável</Label>
+          <Input
+            id="demand-responsible"
+            placeholder="Nome do responsável"
+            value={form.responsible}
+            onChange={(e) => setForm((p) => ({ ...p, responsible: e.target.value }))}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="demand-description" className="text-xs">Descrição</Label>
+          <Input
+            id="demand-description"
+            placeholder="Detalhes adicionais"
+            value={form.description}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+            className="rounded-md px-3 py-2 text-sm border"
+            style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="demand-priority" className="text-xs">Prioridade</Label>
+          <select
+            id="demand-priority"
+            value={form.priority}
+            onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
+            className="h-9 w-full rounded-md px-3 py-2 text-sm border"
+            style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}
+          >
+            <option value="low">Baixa</option>
+            <option value="medium">Média</option>
+            <option value="high">Alta</option>
+          </select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="demand-due-date" className="text-xs">Prazo</Label>
+          <DateInput
+            id="demand-due-date"
+            value={form.dueDate}
+            onValueChange={(value) => setForm((p) => ({ ...p, dueDate: value }))}
+          />
+        </div>
       </div>
       <div className="flex items-center gap-2 mt-3">
         <button
