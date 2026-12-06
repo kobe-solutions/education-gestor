@@ -40,7 +40,7 @@ export function ClassesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Turmas</h1>
         <Button size="sm" onClick={handleCreate}>
           <Plus className="h-4 w-4" />
@@ -70,7 +70,7 @@ export function ClassesPage() {
                   <TableHead>Turno</TableHead>
                   <TableHead>Período Letivo</TableHead>
                   <TableHead>Alunos</TableHead>
-                  <TableHead className="w-64" />
+                  <TableHead className="w-56" />
                 </TableRow>
               </TableHeader>
               <TableBody>
