@@ -601,7 +601,7 @@ export function LessonRecordsPage() {
         ) : (
           records.map((record) => (
             <article key={record.id} className="rounded-xl border bg-card p-4 sm:p-5">
-              <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />{readableDate(record.date)}</span>
@@ -630,7 +630,7 @@ export function LessonRecordsPage() {
                   {!isTeacher && <p className="mt-2 text-xs text-muted-foreground">Professor(a): {record.teacherName}</p>}
                 </div>
                 {isTeacher && (
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex flex-wrap gap-2 sm:shrink-0">
                     <Button type="button" variant="outline" size="sm" onClick={() => {
                       const scheduled = scheduledLessons.find((item) => item.date === record.date && (
                         record.timetableSlotId

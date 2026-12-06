@@ -100,7 +100,7 @@ export function YearDialog({
           <DialogTitle>{editing ? 'Editar ano letivo' : 'Novo ano letivo'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="academic-year-start">Início *</Label>
               <DateInput
@@ -144,7 +144,7 @@ export function YearDialog({
               {errors.year && <p className="text-xs text-destructive">{errors.year}</p>}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="academic-year-registration-start">Início das matrículas</Label>
               <DateInput id="academic-year-registration-start" value={form.registrationStart} onValueChange={(registrationStart) => setForm({ ...form, registrationStart })} />

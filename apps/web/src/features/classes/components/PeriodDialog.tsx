@@ -159,7 +159,7 @@ export function PeriodDialog({
             <Input id="period-order" type="number" min={1} value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} />
             {errors.order && <p className="text-xs text-destructive">{errors.order}</p>}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="period-start">Início *</Label>
               <DateInput

@@ -205,7 +205,7 @@ export function EducationLevelsPage() {
               <Label htmlFor="education-level-type">Tipo *</Label>
               <Select value={typeValue} onValueChange={(v) => { if (v !== null) setValue('type', v) }}
                 items={LEVEL_TYPES.map(([value, label]) => ({ value, label }))}>
-                <SelectTrigger id="education-level-type">
+                <SelectTrigger id="education-level-type" className="w-full">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -220,7 +220,7 @@ export function EducationLevelsPage() {
               <Label htmlFor="education-level-modality">Modalidade (opcional)</Label>
               <Select value={modalityValue ?? ''} onValueChange={(v) => { if (v !== null) setValue('modality', v === 'none' ? '' : v) }}
                 items={[{ value: 'none', label: 'Nenhuma' }, ...MODALITIES.map(([value, label]) => ({ value, label }))]}>
-                <SelectTrigger id="education-level-modality">
+                <SelectTrigger id="education-level-modality" className="w-full">
                   <SelectValue placeholder="Nenhuma modalidade específica" />
                 </SelectTrigger>
                 <SelectContent>

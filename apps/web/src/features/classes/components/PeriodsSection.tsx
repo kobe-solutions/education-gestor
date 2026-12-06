@@ -33,7 +33,7 @@ export function PeriodsSection({ year }: { year: AcademicYear }) {
 
   return (
     <div style={{ borderTop: '1px solid hsl(var(--border))', background: 'hsl(var(--accent))' }}>
-      <div className="px-5 py-3 flex items-center justify-between">
+      <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'hsl(var(--muted-foreground))' }}>
           Períodos letivos
         </span>

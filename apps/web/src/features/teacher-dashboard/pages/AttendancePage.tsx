@@ -167,7 +167,7 @@ function KeyboardShortcutBar() {
 
   return (
     <div className="rounded-xl border p-3 bg-card text-card-foreground text-xs space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-semibold">
           <Keyboard className="size-4 text-primary" />
           <span>Atalhos de Teclado Disponíveis</span>
@@ -411,7 +411,9 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
   return (
     <div className="space-y-4">
       {/* Keyboard shortcut bar */}
-      <KeyboardShortcutBar />
+      <div className="hidden lg:block">
+        <KeyboardShortcutBar />
+      </div>
 
       {hasExistingAttendance && (
         <div
@@ -448,7 +450,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
                   return next
                 })
               }>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione uma turma">
                     {selectedClassId ? classMap[selectedClassId] : ''}
                   </SelectValue>
@@ -474,7 +476,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
                   return next
                 })
               }>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione uma data">
                     {selectedDate ? dateLabels[selectedDate] : ''}
                   </SelectValue>

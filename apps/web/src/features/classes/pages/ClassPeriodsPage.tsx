@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Clock3, GraduationCap, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useDraftForm } from '../../../lib/useDraftForm'
@@ -55,6 +55,58 @@ function toTime(value: number) {
 
 function ordinal(value: number) {
   return `${value}º tempo`
+}
+
+function WizardNumberInput({ id, label, value, min, max, onValueChange }: {
+  id: string
+  label: string
+  value: number
+  min: number
+  max: number
+  onValueChange: (value: number) => void
+}) {
+  const [draft, setDraft] = useState(String(value))
+
+  useEffect(() => {
+    setDraft(String(value))
+  }, [value])
+
+  function handleChange(raw: string) {
+    setDraft(raw)
+    const parsed = Number(raw)
+    if (raw.trim() === '' || !Number.isFinite(parsed)) return
+    onValueChange(parsed)
+  }
+
+  function handleBlur() {
+    const parsed = Number(draft)
+    if (draft.trim() === '' || !Number.isFinite(parsed)) {
+      setDraft(String(value))
+      return
+    }
+    const clamped = Math.min(max, Math.max(min, Math.round(parsed)))
+    setDraft(String(clamped))
+    if (clamped !== value) onValueChange(clamped)
+  }
+
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        className="w-full"
+        min={min}
+        max={max}
+        value={draft}
+        onChange={(event) => handleChange(event.target.value)}
+        onBlur={handleBlur}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+        }}
+      />
+    </div>
+  )
 }
 
 export function ClassPeriodsPage() {
@@ -348,39 +400,38 @@ export function ClassPeriodsPage() {
               </div>
               <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 sm:gap-4">
                 <div className="min-w-0 space-y-1.5"><Label htmlFor="wizard-start">Primeiro início</Label><Input id="wizard-start" type="time" className="w-full" value={wizardStart} onChange={(event) => setWizardStart(event.target.value)} /></div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="wizard-count">Quantidade de tempos</Label>
-                  <Input
-                    id="wizard-count"
-                    type="number"
-                    className="w-full"
-                    min={1}
-                    max={30}
-                    value={wizardCount}
-                    onChange={(event) => {
-                      const next = Math.max(1, Math.min(30, Number(event.target.value) || 1))
-                      setWizardCount(next)
-                      setWizardRecesses((current) =>
-                        current
-                          .slice(0, Math.max(0, next - 1))
-                          .map((recess) => ({ ...recess, after: Math.min(recess.after, Math.max(1, next - 1)) })),
-                      )
-                    }}
-                  />
-                </div>
-                <div className="min-w-0 space-y-1.5"><Label htmlFor="wizard-duration">Duração da aula (min)</Label><Input id="wizard-duration" type="number" className="w-full" min={10} max={180} value={wizardDuration} onChange={(event) => setWizardDuration(Number(event.target.value) || 10)} /></div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="wizard-recess-count">Quantidade de intervalos</Label>
-                  <Input
-                    id="wizard-recess-count"
-                    type="number"
-                    className="w-full"
-                    min={0}
-                    max={Math.max(0, wizardCount - 1)}
-                    value={wizardRecesses.length}
-                    onChange={(event) => updateRecessCount(Number(event.target.value) || 0)}
-                  />
-                </div>
+                <WizardNumberInput
+                  id="wizard-count"
+                  label="Quantidade de tempos"
+                  value={wizardCount}
+                  min={1}
+                  max={30}
+                  onValueChange={(next) => {
+                    const count = Math.max(1, Math.min(30, Math.round(next)))
+                    setWizardCount(count)
+                    setWizardRecesses((current) =>
+                      current
+                        .slice(0, Math.max(0, count - 1))
+                        .map((recess) => ({ ...recess, after: Math.min(recess.after, Math.max(1, count - 1)) })),
+                    )
+                  }}
+                />
+                <WizardNumberInput
+                  id="wizard-duration"
+                  label="Duração da aula (min)"
+                  value={wizardDuration}
+                  min={10}
+                  max={180}
+                  onValueChange={setWizardDuration}
+                />
+                <WizardNumberInput
+                  id="wizard-recess-count"
+                  label="Quantidade de intervalos"
+                  value={wizardRecesses.length}
+                  min={0}
+                  max={Math.max(0, wizardCount - 1)}
+                  onValueChange={updateRecessCount}
+                />
               </div>
               {wizardRecesses.length > 0 && (
                 <div className="space-y-3 rounded-xl border p-4">
@@ -413,25 +464,18 @@ export function ClassPeriodsPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="min-w-0 space-y-1.5">
-                        <Label htmlFor={`wizard-recess-duration-${idx}`}>
-                          {wizardRecesses.length > 1 ? `Duração do intervalo ${idx + 1} (min)` : 'Duração do intervalo (min)'}
-                        </Label>
-                        <Input
-                          id={`wizard-recess-duration-${idx}`}
-                          type="number"
-                          className="w-full"
-                          min={5}
-                          max={120}
-                          value={recess.duration}
-                          onChange={(event) => {
-                            const duration = Number(event.target.value) || 5
-                            setWizardRecesses((current) =>
-                              current.map((item, itemIdx) => (itemIdx === idx ? { ...item, duration } : item)),
-                            )
-                          }}
-                        />
-                      </div>
+                      <WizardNumberInput
+                        id={`wizard-recess-duration-${idx}`}
+                        label={wizardRecesses.length > 1 ? `Duração do intervalo ${idx + 1} (min)` : 'Duração do intervalo (min)'}
+                        value={recess.duration}
+                        min={5}
+                        max={120}
+                        onValueChange={(duration) => {
+                          setWizardRecesses((current) =>
+                            current.map((item, itemIdx) => (itemIdx === idx ? { ...item, duration } : item)),
+                          )
+                        }}
+                      />
                     </div>
                   ))}
                 </div>

@@ -508,7 +508,7 @@ export function StudentSchedulingPage() {
 
         <div className="grid grid-cols-2 gap-1.5">
           <Select value={sexFilter} onValueChange={(v) => setSexFilter(v ?? 'all')}>
-            <SelectTrigger className="h-7 text-xs">
+            <SelectTrigger className="w-full h-7 text-xs">
               <SelectValue placeholder="Sexo" />
             </SelectTrigger>
             <SelectContent>
@@ -519,7 +519,7 @@ export function StudentSchedulingPage() {
             </SelectContent>
           </Select>
           <Select value={ageFilter} onValueChange={(v) => setAgeFilter(v ?? 'all')}>
-            <SelectTrigger className="h-7 text-xs">
+            <SelectTrigger className="w-full h-7 text-xs">
               <SelectValue placeholder="Idade" />
             </SelectTrigger>
             <SelectContent>
@@ -535,7 +535,7 @@ export function StudentSchedulingPage() {
         {studentView === 'enrolled' && (
           <div className="grid grid-cols-2 gap-1.5">
             <Select value={enrolledSeriesFilter} onValueChange={(v) => setEnrolledSeriesFilter(v ?? 'all')}>
-              <SelectTrigger className="h-7 text-xs">
+              <SelectTrigger className="w-full h-7 text-xs">
                 <SelectValue placeholder="Série" />
               </SelectTrigger>
               <SelectContent>
@@ -548,7 +548,7 @@ export function StudentSchedulingPage() {
               </SelectContent>
             </Select>
             <Select value={enrolledClassFilter} onValueChange={(v) => setEnrolledClassFilter(v ?? 'all')}>
-              <SelectTrigger className="h-7 text-xs">
+              <SelectTrigger className="w-full h-7 text-xs">
                 <SelectValue placeholder="Filtrar por turma" />
               </SelectTrigger>
               <SelectContent>
@@ -566,11 +566,11 @@ export function StudentSchedulingPage() {
         )}
 
         {selectedStudent && (
-          <div className="flex items-center justify-between rounded-md bg-primary/10 border border-primary/30 px-3 py-1.5">
-            <span className="text-xs font-medium text-primary">
+          <div className="flex items-center justify-between gap-2 rounded-md bg-primary/10 border border-primary/30 px-3 py-1.5">
+            <span className="min-w-0 truncate text-xs font-medium text-primary">
               {selectedStudent.name.split(' ')[0]} selecionado
             </span>
-            <Button variant="ghost" size="icon" aria-label="Remover aluno selecionado" className="h-5 w-5 text-primary hover:opacity-70" onClick={() => setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('studentId'); return next })}>
+            <Button variant="ghost" size="icon" aria-label="Remover aluno selecionado" className="h-5 w-5 shrink-0 text-primary hover:opacity-70" onClick={() => setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('studentId'); return next })}>
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>

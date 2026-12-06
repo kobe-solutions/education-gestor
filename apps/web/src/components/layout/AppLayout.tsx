@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  Activity, BookOpen, Building2, CalendarCheck, ChartNoAxesColumn, ClipboardList, Keyboard,
-  DollarSign, GraduationCap, LayoutDashboard, LogOut, Menu, Moon, School,
-  Sun, Users, X,
+  Activity, BookOpen, Building2, CalendarCheck, CalendarClock, CalendarDays, ChartNoAxesColumn, ClipboardList, Keyboard,
+  DollarSign, GraduationCap, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, School,
+  Sun, TrendingUp, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
@@ -32,16 +32,16 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: '/', label: 'Início', icon: LayoutDashboard, roles: ['admin', 'gestor', 'secretaria'], matchPaths: ['/'] },
-  { to: '/professor', label: 'Meu dia', icon: CalendarCheck, roles: ['professor'], matchPaths: ['/professor'] },
+  { to: '/professor', label: 'Meu dia', icon: CalendarClock, roles: ['professor'], matchPaths: ['/professor'] },
   { to: '/people', label: 'Pessoas', icon: Users, roles: ['gestor', 'secretaria'], matchPaths: ['/people', '/students', '/teachers'] },
   { to: '/academic', label: 'Acadêmico', icon: BookOpen, roles: ['gestor', 'secretaria'], matchPaths: ['/academic', '/classes', '/structure', '/education-levels', '/series', '/scheduling', '/academic-years', '/academic-periods', '/class-periods', '/subjects', '/grades', '/attendance', '/lesson-records', '/dashboard/registration-status'] },
-  { to: '/school-events', label: 'Calendário', icon: CalendarCheck, roles: ['gestor'], matchPaths: ['/school-events'] },
+  { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['gestor'], matchPaths: ['/school-events'] },
   { to: '/professor/classes', label: 'Minhas turmas', icon: GraduationCap, roles: ['professor'], matchPaths: ['/professor/classes', '/classes'] },
   { to: '/lesson-records', label: 'Registro de aulas', icon: ClipboardList, roles: ['professor'], matchPaths: ['/lesson-records'] },
   { to: '/professor/grades', label: 'Notas', icon: ChartNoAxesColumn, roles: ['professor'], matchPaths: ['/professor/grades'] },
-  { to: '/professor/performance', label: 'Desempenho', icon: ChartNoAxesColumn, roles: ['professor'], matchPaths: ['/professor/performance'] },
+  { to: '/professor/performance', label: 'Desempenho', icon: TrendingUp, roles: ['professor'], matchPaths: ['/professor/performance'] },
   { to: '/professor/attendance', label: 'Frequência', icon: CalendarCheck, roles: ['professor'], matchPaths: ['/professor/attendance'] },
-  { to: '/school-events', label: 'Calendário', icon: CalendarCheck, roles: ['professor'], matchPaths: ['/school-events'] },
+  { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['professor'], matchPaths: ['/school-events'] },
   { to: '/professor/profile', label: 'Meu perfil', icon: Users, roles: ['professor'], matchPaths: ['/professor/profile'] },
   { to: '/financial', label: 'Mensalidades', icon: DollarSign, roles: ['gestor', 'secretaria'], matchPaths: ['/financial'] },
   { to: '/profile', label: 'Perfil da escola', icon: School, roles: ['gestor'], matchPaths: ['/profile'] },
@@ -87,7 +87,7 @@ function BrandMark() {
   )
 }
 
-function Sidebar({ items, pathname, onNavigate, userName, userPhotoUrl, schoolName, role, onLogout, onOpenShortcuts }: {
+function Sidebar({ items, pathname, onNavigate, userName, userPhotoUrl, schoolName, role, onLogout, onOpenShortcuts, onCollapse, collapsed = false }: {
   items: NavItem[]
   pathname: string
   onNavigate?: () => void
@@ -97,54 +97,109 @@ function Sidebar({ items, pathname, onNavigate, userName, userPhotoUrl, schoolNa
   role?: string
   onLogout: () => void
   onOpenShortcuts?: () => void
+  onCollapse?: () => void
+  collapsed?: boolean
 }) {
   const activeItem = getActiveItem(items, pathname)
   return (
-    <aside className="flex h-full w-[252px] shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-      <Link to="/" onClick={onNavigate} className="flex h-[72px] items-center gap-3 border-b px-5">
-        <BrandMark />
-        <span className="min-w-0">
-          <span className="block text-[15px] font-bold tracking-wide">IRIS Educação</span>
-          <span className="block truncate text-xs text-muted-foreground">{schoolName || (role === 'secretaria' ? 'Gestão da rede de ensino' : 'Gestão escolar')}</span>
-        </span>
-      </Link>
-      <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto px-3 py-5">
-        <p className="mb-2 px-3 text-xs font-semibold text-muted-foreground">MENU PRINCIPAL</p>
+    <aside
+      className={cn(
+        'flex h-full shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-200',
+        collapsed ? 'w-[72px]' : 'w-[252px]',
+      )}
+    >
+      <div className={cn('flex h-[72px] items-center border-b', collapsed ? 'justify-center px-2' : 'gap-2 px-3')}>
+        <Link
+          to="/"
+          onClick={onNavigate}
+          aria-label="IRIS Educação — Início"
+          title={collapsed ? 'IRIS Educação' : undefined}
+          className={cn('flex min-w-0 items-center gap-3', collapsed ? 'justify-center' : 'flex-1')}
+        >
+          <BrandMark />
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="block text-[15px] font-bold tracking-wide">IRIS Educação</span>
+              <span className="block truncate text-xs text-muted-foreground">{schoolName || (role === 'secretaria' ? 'Gestão da rede de ensino' : 'Gestão escolar')}</span>
+            </span>
+          )}
+        </Link>
+        {!collapsed && onCollapse && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Recolher menu lateral"
+            title="Recolher menu lateral"
+            className="size-8 shrink-0 text-muted-foreground"
+            onClick={onCollapse}
+          >
+            <PanelLeftClose size={18} />
+          </Button>
+        )}
+      </div>
+      <nav aria-label="Navegação principal" className={cn('flex-1 overflow-y-auto py-5', collapsed ? 'px-2' : 'px-3')}>
+        {!collapsed && <p className="mb-2 px-3 text-xs font-semibold text-muted-foreground">MENU PRINCIPAL</p>}
         <div className="space-y-1">
           {items.map((item) => {
             const Icon = item.icon
             const active = activeItem?.to === item.to
             return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={onNavigate}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                  active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground',
-                )}
-              >
-                <Icon size={18} strokeWidth={2} aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
+              <Tooltip key={item.to}>
+                <TooltipTrigger
+                  render={<Link
+                    to={item.to}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    aria-label={collapsed ? item.label : undefined}
+                    title={collapsed ? item.label : undefined}
+                    className={cn(
+                      'flex min-h-11 items-center rounded-lg text-sm font-medium transition-colors',
+                      collapsed ? 'justify-center px-2' : 'gap-3 px-3',
+                      active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground',
+                    )}
+                  >
+                    <Icon size={18} strokeWidth={2} aria-hidden="true" />
+                    {!collapsed && <span>{item.label}</span>}
+                  </Link>}
+                />
+                {collapsed && <TooltipContent side="right">{item.label}</TooltipContent>}
+              </Tooltip>
             )
           })}
         </div>
       </nav>
-      <div className="border-t p-3">
-        {onOpenShortcuts && <Button variant="ghost" className="mb-1 w-full justify-start gap-3 px-2 text-xs text-muted-foreground" onClick={onOpenShortcuts}><Keyboard size={16} /> Atalhos de teclado <kbd className="ml-auto rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">?</kbd></Button>}
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <Avatar name={userName} photoUrl={userPhotoUrl} size={36} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{userName}</p>
-            <p className="truncate text-xs text-muted-foreground">Minha conta</p>
-          </div>
+      <div className={cn('border-t', collapsed ? 'flex flex-col items-center gap-1 px-2 py-3' : 'p-3')}>
+        {onOpenShortcuts && (collapsed ? (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon" className="size-9 shrink-0" onClick={onLogout} aria-label="Sair da conta"><LogOut size={17} /></Button>} />
-            <TooltipContent>Sair da conta</TooltipContent>
+            <TooltipTrigger render={<Button variant="ghost" size="icon" className="size-9 text-muted-foreground" onClick={onOpenShortcuts} aria-label="Atalhos de teclado"><Keyboard size={17} /></Button>} />
+            <TooltipContent side="right">Atalhos de teclado</TooltipContent>
           </Tooltip>
-        </div>
+        ) : (
+          <Button variant="ghost" className="mb-1 w-full justify-start gap-3 px-2 text-xs text-muted-foreground" onClick={onOpenShortcuts}><Keyboard size={16} /> Atalhos de teclado <kbd className="ml-auto rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">?</kbd></Button>
+        ))}
+        {collapsed ? (
+          <>
+            <span className="flex size-9 items-center justify-center" title={userName}>
+              <Avatar name={userName} photoUrl={userPhotoUrl} size={36} />
+            </span>
+            <Tooltip>
+              <TooltipTrigger render={<Button variant="ghost" size="icon" className="size-9 shrink-0" onClick={onLogout} aria-label="Sair da conta"><LogOut size={17} /></Button>} />
+              <TooltipContent side="right">Sair da conta</TooltipContent>
+            </Tooltip>
+          </>
+        ) : (
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <Avatar name={userName} photoUrl={userPhotoUrl} size={36} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{userName}</p>
+              <p className="truncate text-xs text-muted-foreground">Minha conta</p>
+            </div>
+            <Tooltip>
+              <TooltipTrigger render={<Button variant="ghost" size="icon" className="size-9 shrink-0" onClick={onLogout} aria-label="Sair da conta"><LogOut size={17} /></Button>} />
+              <TooltipContent>Sair da conta</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
       </div>
     </aside>
   )
@@ -156,9 +211,14 @@ export function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('iris-sidebar-collapsed') === 'true')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const { activeSchoolName } = useSchoolContext()
   useKeyboardShortcuts(() => setShortcutsOpen(true))
+
+  useEffect(() => {
+    localStorage.setItem('iris-sidebar-collapsed', String(sidebarCollapsed))
+  }, [sidebarCollapsed])
 
   useEffect(() => {
     const state = location.state as { accessDenied?: boolean; requiresSchoolSelection?: boolean } | null
@@ -211,7 +271,7 @@ export function AppLayout() {
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
       <div className="hidden md:block">
-        <Sidebar items={visibleItems} pathname={location.pathname} userName={userName} userPhotoUrl={userPhotoUrl ?? undefined} schoolName={contextSchoolName ?? undefined} role={role} onLogout={handleLogout} onOpenShortcuts={() => setShortcutsOpen(true)} />
+        <Sidebar items={visibleItems} pathname={location.pathname} userName={userName} userPhotoUrl={userPhotoUrl ?? undefined} schoolName={contextSchoolName ?? undefined} role={role} onLogout={handleLogout} onOpenShortcuts={() => setShortcutsOpen(true)} onCollapse={() => setSidebarCollapsed(true)} collapsed={sidebarCollapsed} />
       </div>
 
       {mobileMenuOpen && <button type="button" className="fixed inset-0 z-40 bg-slate-950/45 md:hidden" aria-label="Fechar menu" onClick={() => setMobileMenuOpen(false)} />}
@@ -223,22 +283,25 @@ export function AppLayout() {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm md:px-7">
-          <Button variant="ghost" size="icon" className="size-10 md:hidden" aria-label="Abrir menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20} /></Button>
+        <header className="z-20 flex h-16 shrink-0 items-center gap-1.5 border-b bg-background/95 px-3 backdrop-blur-sm sm:gap-3 sm:px-4 md:px-7">
+          <Button variant="ghost" size="icon" className="size-10 shrink-0 md:hidden" aria-label="Abrir menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20} /></Button>
+          {sidebarCollapsed && (
+            <Button variant="ghost" size="icon" className="hidden size-10 shrink-0 md:inline-flex" aria-label="Expandir menu lateral" title="Expandir menu lateral" onClick={() => setSidebarCollapsed(false)}><PanelLeftOpen size={20} /></Button>
+          )}
           <BackButton role={role} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{activeItem?.label ?? 'IRIS Educação'}</p>
             <p className="hidden truncate text-xs text-muted-foreground sm:block">{contextSchoolName ? `Escola ativa: ${contextSchoolName}` : ROLE_LABELS[role ?? ''] ?? 'Gestão escolar'}</p>
           </div>
           {role === 'secretaria' && (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="hidden text-right text-[11px] leading-tight text-muted-foreground lg:block">Escola<br />em uso</span>
-              <div className="max-w-[210px]"><SchoolSelector /></div>
+              <div className="w-[104px] min-w-0 sm:w-[170px] lg:w-[210px]"><SchoolSelector /></div>
             </div>
           )}
           <NotificationsMenu />
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon" className="size-10" aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</Button>} />
+            <TooltipTrigger render={<Button variant="ghost" size="icon" className="size-10 shrink-0" aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</Button>} />
             <TooltipContent>{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</TooltipContent>
           </Tooltip>
           <div className="hidden items-center gap-2 border-l pl-3 sm:flex">

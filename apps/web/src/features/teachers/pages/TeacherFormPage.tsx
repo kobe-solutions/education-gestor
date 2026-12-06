@@ -457,7 +457,7 @@ export function TeacherFormPage() {
                     value={pessoalForm.watch('sex') ?? ''}
                     onValueChange={(v) => pessoalForm.setValue('sex', v as 'M' | 'F' | 'outro')}
                   >
-                    <SelectTrigger id="sex"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                    <SelectTrigger id="sex" className="w-full"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="M">Masculino</SelectItem>
                       <SelectItem value="F">Feminino</SelectItem>
@@ -578,7 +578,7 @@ export function TeacherFormPage() {
                     value={profissionalForm.watch('contractType') ?? ''}
                     onValueChange={(v) => profissionalForm.setValue('contractType', v as any)}
                   >
-                    <SelectTrigger id="teacher-contract-type"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                    <SelectTrigger id="teacher-contract-type" className="w-full"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(CONTRACT_LABELS).map(([v, l]) => (
                         <SelectItem key={v} value={v}>{l}</SelectItem>
@@ -596,7 +596,7 @@ export function TeacherFormPage() {
                     value={profissionalForm.watch('workShift') ?? ''}
                     onValueChange={(v) => profissionalForm.setValue('workShift', v as any)}
                   >
-                    <SelectTrigger id="teacher-work-shift"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                    <SelectTrigger id="teacher-work-shift" className="w-full"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(WORK_SHIFT_LABELS).map(([v, l]) => (
                         <SelectItem key={v} value={v}>{l}</SelectItem>
@@ -610,7 +610,7 @@ export function TeacherFormPage() {
                     value={profissionalForm.watch('employmentStatus') ?? 'ativo'}
                     onValueChange={(v) => profissionalForm.setValue('employmentStatus', v as any)}
                   >
-                    <SelectTrigger id="teacher-employment-status"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="teacher-employment-status" className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(EMPLOYMENT_STATUS_LABELS).map(([v, l]) => (
                         <SelectItem key={v} value={v}>{l}</SelectItem>
@@ -730,7 +730,7 @@ export function TeacherFormPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="flex items-end gap-2">
+                <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end">
                   <div className="flex-1 space-y-1">
                     <Label htmlFor="teacher-subject">Adicionar disciplina</Label>
                     <Select
@@ -740,7 +740,7 @@ export function TeacherFormPage() {
                         .filter((s) => !teacher?.subjects?.some((ts) => ts.id === s.id))
                         .map((s) => ({ value: s.id, label: s.name }))}
                     >
-                      <SelectTrigger aria-label="Selecionar disciplina">
+                      <SelectTrigger aria-label="Selecionar disciplina" className="w-full">
                         <SelectValue placeholder="Selecionar disciplina" />
                       </SelectTrigger>
                       <SelectContent>
@@ -805,9 +805,9 @@ export function TeacherFormPage() {
         <TabsContent value="documentos">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-sm">Documentos e anexos</CardTitle>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={docType}
                     onChange={(e) => setDocType(e.target.value)}
@@ -840,8 +840,8 @@ export function TeacherFormPage() {
                 <p className="text-xs text-muted-foreground text-center py-8">Nenhum documento anexado</p>
               )}
               {documents?.map((doc) => (
-                <div key={doc.id} className="flex items-center justify-between border rounded-sm px-3 py-2">
-                  <div className="flex items-center gap-3">
+                <div key={doc.id} className="flex items-center justify-between gap-2 border rounded-sm px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-3">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div>
                       <p className="text-sm">{doc.name}</p>

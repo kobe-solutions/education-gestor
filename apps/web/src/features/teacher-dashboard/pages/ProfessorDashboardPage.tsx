@@ -216,7 +216,7 @@ function CurrentClassCard({ slots }: { slots: import('../hooks/useTeacherDashboa
         className="rounded-xl p-5"
         style={{ background: 'hsl(var(--card))', border: '1px dashed hsl(var(--border))' }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div
             className="flex items-center justify-center rounded-lg shrink-0"
             style={{ width: 40, height: 40, background: TONE_CONFIG.slate.iconBg, color: TONE_CONFIG.slate.iconColor }}
@@ -342,7 +342,7 @@ function TodayScheduleTable({
       }}
     >
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
               {['Horário', 'Turma', 'Disciplina', 'Pendências', 'Ações'].map((h) => (

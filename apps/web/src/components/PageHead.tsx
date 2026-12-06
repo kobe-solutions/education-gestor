@@ -39,8 +39,8 @@ export function PageHead({ title, subtitle, actions, backTo, breadcrumb, tabs }:
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
-          <div>
-            <h1 className="text-xl font-bold leading-tight tracking-tight text-primary">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold leading-tight tracking-tight text-primary break-words">
               {title}
             </h1>
             {subtitle && (
@@ -50,7 +50,7 @@ export function PageHead({ title, subtitle, actions, backTo, breadcrumb, tabs }:
             )}
           </div>
         </div>
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
       </div>
       {tabs && tabs}
     </div>

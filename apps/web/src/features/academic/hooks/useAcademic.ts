@@ -249,8 +249,9 @@ export function useRegisterBulkAttendance() {
       return res.data
     },
     onSuccess: (response, vars) => {
-      toast.success(response.message)
+      toast.success(response.message, { position: 'top-center' })
       qc.invalidateQueries({ queryKey: ['attendances', 'class', vars.classId] })
+      qc.invalidateQueries({ queryKey: ['teacher-dashboard'] })
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'Erro ao registrar frequência'))

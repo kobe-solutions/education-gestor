@@ -232,7 +232,7 @@ export function StudentsPage() {
         </Button>
         <div className={cn('w-full sm:w-auto flex gap-3 flex-wrap items-end', !filtersOpen && 'hidden sm:flex')}>
           <Select value={sexFilter} onValueChange={(v) => { setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!v || v === 'all') next.delete('sex'); else next.set('sex', v); return next }) }}>
-            <SelectTrigger aria-label="Filtrar por sexo" className="w-[130px]">
+            <SelectTrigger aria-label="Filtrar por sexo" className="w-full sm:w-[130px]">
               <SelectValue placeholder="Sexo" />
             </SelectTrigger>
             <SelectContent>
@@ -247,7 +247,7 @@ export function StudentsPage() {
             onValueChange={(v) => { setPage(1); setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!v || v === 'all') next.delete('classId'); else next.set('classId', v); return next }) }}
             items={[{ value: 'all', label: 'Todas as turmas' }, ...(classes ?? []).map((c) => ({ value: c.id, label: c.name }))]}
           >
-            <SelectTrigger aria-label="Filtrar por turma" className="w-[180px]">
+            <SelectTrigger aria-label="Filtrar por turma" className="w-full sm:w-[180px]">
               <SelectValue placeholder="Turma" />
             </SelectTrigger>
             <SelectContent>
@@ -262,14 +262,14 @@ export function StudentsPage() {
             title="Matrícula de"
             value={dateFrom}
             onValueChange={(value) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('dateFrom'); else next.set('dateFrom', value); return next })}
-            className="h-9 w-[140px] text-xs"
+            className="h-9 w-full text-xs sm:w-[140px]"
           />
           <DateInput
             aria-label="Matrícula até"
             title="Matrícula até"
             value={dateTo}
             onValueChange={(value) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!value) next.delete('dateTo'); else next.set('dateTo', value); return next })}
-            className="h-9 w-[140px] text-xs"
+            className="h-9 w-full text-xs sm:w-[140px]"
           />
           <input
             type="number"
@@ -278,7 +278,7 @@ export function StudentsPage() {
             placeholder="Idade min"
             value={minAge}
             onChange={(e) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('minAge'); else next.set('minAge', e.target.value); return next })}
-            className="h-9 w-24 px-2.5 text-xs rounded-md border outline-hidden"
+            className="h-9 w-full px-2.5 text-xs rounded-md border outline-hidden sm:w-24"
             style={{ border: '1px solid hsl(var(--input))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }}
           />
           <input
@@ -288,7 +288,7 @@ export function StudentsPage() {
             placeholder="Idade max"
             value={maxAge}
             onChange={(e) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (!e.target.value) next.delete('maxAge'); else next.set('maxAge', e.target.value); return next })}
-            className="h-9 w-24 px-2.5 text-xs rounded-md border outline-hidden"
+            className="h-9 w-full px-2.5 text-xs rounded-md border outline-hidden sm:w-24"
             style={{ border: '1px solid hsl(var(--input))', background: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }}
           />
         </div>

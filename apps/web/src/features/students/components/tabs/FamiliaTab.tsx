@@ -178,7 +178,7 @@ export function FamiliaTab({
       {/* Responsáveis e autorizados */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-sm">Responsáveis & Autorizados a buscar</CardTitle>
             <Button
               size="sm"
@@ -216,7 +216,7 @@ export function FamiliaTab({
                     }
                   }}
                 >
-                  <SelectTrigger id="guardian-relationship">
+                  <SelectTrigger id="guardian-relationship" className="w-full">
                     <SelectValue placeholder="Selecione o parentesco" />
                   </SelectTrigger>
                   <SelectContent>

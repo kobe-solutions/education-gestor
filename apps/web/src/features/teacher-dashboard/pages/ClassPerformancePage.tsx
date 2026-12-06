@@ -273,7 +273,7 @@ export function ClassPerformancePage() {
               ...data.classes.map((c) => ({ value: c.id, label: c.name })),
             ]}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Todas as turmas" />
             </SelectTrigger>
             <SelectContent>

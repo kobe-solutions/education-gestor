@@ -530,7 +530,7 @@ export function SchoolsPage() {
               <p className="font-medium text-foreground">Acesso do gestor escolar</p>
               <p className="mt-0.5">O e-mail e a senha abaixo serão as credenciais usadas pelo gestor para entrar na plataforma.</p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="create-school-email">Email *</Label>
                 <Input id="create-school-email" type="email" {...createForm.register('email')} />
@@ -546,7 +546,7 @@ export function SchoolsPage() {
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="create-school-director">Diretor</Label>
                 <Input id="create-school-director" placeholder="Nome do diretor" {...createForm.register('director')} />
@@ -556,7 +556,7 @@ export function SchoolsPage() {
                 <Input id="create-school-coordinator" placeholder="Nome do coordenador" {...createForm.register('coordinator')} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="create-school-phone">Telefone</Label>
                 <MaskedInput id="create-school-phone" mask="phone" placeholder="(00) 00000-0000" {...createForm.register('phone')} />
@@ -586,7 +586,7 @@ export function SchoolsPage() {
             <DialogDescription className="sr-only">Editar dados da escola</DialogDescription>
           </DialogHeader>
           <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="edit-school-name">Nome *</Label>
                 <Input
@@ -626,7 +626,7 @@ export function SchoolsPage() {
                 <p className="text-xs text-destructive">{editForm.formState.errors.email.message}</p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="edit-school-director">Diretor</Label>
                 <Input id="edit-school-director" placeholder="Nome do diretor" {...editForm.register('director')} />
@@ -636,7 +636,7 @@ export function SchoolsPage() {
                 <Input id="edit-school-coordinator" placeholder="Nome do coordenador" {...editForm.register('coordinator')} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="edit-school-phone">Telefone</Label>
                 <MaskedInput id="edit-school-phone" mask="phone" placeholder="(00) 00000-0000" {...editForm.register('phone')} />

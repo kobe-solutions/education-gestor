@@ -91,6 +91,12 @@ function TeacherCard({ teacher, colorIdx, assignmentCount, isSelected, onSelect 
         e.dataTransfer.effectAllowed = 'copy'
         e.dataTransfer.setData('teacherId', teacher.id)
         e.dataTransfer.setData('teacherName', teacher.name)
+        const rect = e.currentTarget.getBoundingClientRect()
+        e.dataTransfer.setDragImage(
+          e.currentTarget,
+          Math.min(rect.width / 2, 120),
+          Math.min(rect.height / 2, 24),
+        )
       }}
       onClick={onSelect}
       role="button"
@@ -103,7 +109,7 @@ function TeacherCard({ teacher, colorIdx, assignmentCount, isSelected, onSelect 
         }
       }}
       className={[
-        'group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-grab active:cursor-grabbing transition-all duration-150 select-none',
+        'group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-grab active:cursor-grabbing transition-all duration-150 select-none [&>*]:pointer-events-none',
         isSelected
           ? `border-2 ${color.ring} ring-2 ring-offset-1 bg-card shadow-md`
           : 'border-border bg-card hover:shadow-sm hover:border-muted-foreground/30',
@@ -138,32 +144,52 @@ function TeacherCard({ teacher, colorIdx, assignmentCount, isSelected, onSelect 
 interface SlotPillProps {
   slot: TimetableSlot
   colorIdx: number
+  orderLabel: string
   conflicting?: boolean
   onRemove: () => void
 }
 
-function SlotPill({ slot, colorIdx, conflicting = false, onRemove }: SlotPillProps) {
+function SlotPill({ slot, colorIdx, orderLabel, conflicting = false, onRemove }: SlotPillProps) {
   const color = TEACHER_COLORS[colorIdx]
+  const [showTeacher, setShowTeacher] = useState(false)
+
   return (
-    <div className={`group relative flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${color.light}`}>
-      <div className={`h-5 w-5 rounded-full ${color.bg} flex items-center justify-center shrink-0`}>
+    <div className={`group relative flex items-start gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${color.light}`}>
+      <div className={`mt-0.5 h-5 w-5 rounded-full ${color.bg} flex items-center justify-center shrink-0`}>
         <span className="text-[9px] font-bold text-white">{initials(slot.teacher.name)}</span>
       </div>
-      <div className="min-w-0">
-        <p className="line-clamp-2 break-words leading-tight" style={{ maxWidth: 150 }}>{slot.subject.name}</p>
-        <p className="text-[10px] opacity-70 font-normal">{slot.classPeriod.startTime}–{slot.classPeriod.endTime}</p>
-      </div>
-      {conflicting && (
-        <TriangleAlert
-          className="h-3.5 w-3.5 shrink-0 text-red-500"
-          aria-label="Conflito de horário"
-          data-tooltip="Este professor já está alocado em outro horário sobreposto"
-        />
-      )}
+      <button
+        type="button"
+        onClick={() => setShowTeacher((value) => !value)}
+        aria-expanded={showTeacher}
+        aria-label={showTeacher ? `Ocultar professor de ${slot.subject.name}` : `Mostrar professor de ${slot.subject.name}`}
+        className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current"
+      >
+        <span className="flex items-center gap-1">
+          <span className="shrink-0 rounded bg-background/70 px-1 text-[9px] font-semibold tracking-wide">{orderLabel}</span>
+          {conflicting && (
+            <TriangleAlert
+              className="h-3 w-3 shrink-0 text-red-500"
+              aria-label="Conflito de horário"
+              data-tooltip="Este professor já está alocado em outro horário sobreposto"
+            />
+          )}
+          {showTeacher ? (
+            <ChevronUp className="ml-auto h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="ml-auto h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+          )}
+        </span>
+        <span className="mt-0.5 block line-clamp-2 break-words leading-tight" style={{ maxWidth: 150 }}>{slot.subject.name}</span>
+        {showTeacher && (
+          <span className="mt-0.5 block break-words text-[10px] font-normal leading-tight opacity-80">{slot.teacher.name}</span>
+        )}
+        <span className="block text-[10px] font-normal opacity-70">{slot.classPeriod.startTime}–{slot.classPeriod.endTime}</span>
+      </button>
       <Button
         variant="ghost"
         size="icon"
-        className="ml-auto opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shrink-0 hover:text-red-600 h-5 w-5"
+        className="mt-0.5 shrink-0 h-5 w-5 opacity-100 transition-opacity hover:text-red-600 lg:opacity-0 lg:group-hover:opacity-100"
         onClick={onRemove}
         aria-label={`Remover aula de ${slot.subject.name}`}
       >
@@ -204,6 +230,12 @@ function DayColumn({
   const shiftKey = schoolClass.shift.toLowerCase()
   const shiftLabel = formatShiftLabel(schoolClass.shift)
   const shiftBadge = SHIFT_BADGE_CLASSES[shiftKey] ?? 'bg-muted text-muted-foreground border-border'
+
+  const sortedSlots = [...slots].sort((a, b) => {
+    const orderDiff = (a.classPeriod.order ?? 0) - (b.classPeriod.order ?? 0)
+    if (orderDiff !== 0) return orderDiff
+    return a.classPeriod.startTime.localeCompare(b.classPeriod.startTime)
+  })
 
   return (
     <div
@@ -267,11 +299,12 @@ function DayColumn({
           {slots.length === 0 ? (
             <p className="text-[11px] text-muted-foreground text-center py-4">Nenhuma aula alocada</p>
           ) : (
-            slots.map((slot) => (
+            sortedSlots.map((slot, index) => (
               <SlotPill
                 key={slot.id}
                 slot={slot}
                 colorIdx={teacherColorMap[slot.teacherId] ?? 0}
+                orderLabel={`${slot.classPeriod.order || index + 1}ª aula`}
                 conflicting={conflictingSlotIds.has(slot.id)}
                 onRemove={() => onDeleteSlot(slot.id, slot.classId)}
               />
@@ -470,14 +503,14 @@ export function SchedulingPage() {
         </div>
 
         {selectedTeacher && (
-          <div className="flex items-center justify-between rounded-md bg-primary/10 border border-primary/30 px-3 py-1.5">
-            <div className="flex items-center gap-2">
-              <Zap className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs font-medium text-primary">
+          <div className="flex items-center justify-between gap-2 rounded-md bg-primary/10 border border-primary/30 px-3 py-1.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <Zap className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="truncate text-xs font-medium text-primary">
                 {selectedTeacher.name.split(' ')[0]} selecionado
               </span>
             </div>
-            <Button variant="ghost" size="icon" className="h-5 w-5 text-primary hover:opacity-70" onClick={() => setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('teacherId'); return next })}>
+            <Button variant="ghost" size="icon" className="h-5 w-5 shrink-0 text-primary hover:opacity-70" onClick={() => setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('teacherId'); return next })}>
               <X className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -659,7 +692,7 @@ export function SchedulingPage() {
                     }
                   })}
                 >
-                  <SelectTrigger id="assign-teacher"><SelectValue placeholder="Selecionar professor" /></SelectTrigger>
+                  <SelectTrigger id="assign-teacher" className="w-full"><SelectValue placeholder="Selecionar professor" /></SelectTrigger>
                   <SelectContent>
                     {teachers.map((t) => {
                       const unavailable = isTeacherUnavailableForSelection(t)
@@ -693,7 +726,7 @@ export function SchedulingPage() {
                   items={availableSubjects.map((s) => ({ value: s.id, label: s.name }))}
                   disabled={!formTeacher || availableSubjects.length === 0}
                 >
-                  <SelectTrigger id="assign-subject">
+                  <SelectTrigger id="assign-subject" className="w-full">
                     <SelectValue
                       placeholder={
                         !formTeacher

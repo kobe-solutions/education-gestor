@@ -23,7 +23,7 @@ export function SchoolSelector() {
   return (
     <Select value={activeSchoolId ?? ''} onValueChange={(v) => { if (v !== null) handleChange(v) }}
       items={schools?.map((school) => ({ value: school.id, label: school.name }))}>
-      <SelectTrigger aria-label="Escola da rede em uso" className="h-9 w-full max-w-52 text-sm sm:w-52">
+      <SelectTrigger aria-label="Escola da rede em uso" className="h-9 w-full text-sm">
         <SelectValue placeholder="Escolher escola" />
       </SelectTrigger>
       <SelectContent>

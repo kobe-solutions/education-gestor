@@ -67,7 +67,7 @@ export function AttendancePage() {
       <h1 className="text-xl font-semibold">Frequência</h1>
 
       <Tabs defaultValue="registro">
-        <TabsList className="!w-full !flex-col md:!flex-row !h-auto md:!h-9 bg-background border border-border p-1" aria-label="Abas de frequência">
+        <TabsList className="w-full! flex-col! md:flex-row! h-auto! md:h-9! bg-background border border-border p-1" aria-label="Abas de frequência">
           <TabsTrigger value="registro" className="!w-full md:!w-auto">
             <Calendar className="size-4 mr-1 shrink-0" />
             Registro de Frequência
@@ -107,7 +107,7 @@ export function AttendancePage() {
           {isReady && Object.keys(attendance).length > 0 && (
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-sm">Chamada — {date}</CardTitle>
                   <div className="flex items-center gap-2">
                     {saved && <span className="text-xs text-green-600">Salvo!</span>}

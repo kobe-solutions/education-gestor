@@ -199,7 +199,7 @@ export function ImportStudentsPage() {
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
                     className={cn(
-                      'relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-10 transition-all duration-200 cursor-pointer group',
+                      'relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-all duration-200 cursor-pointer group sm:p-10',
                       dragOver && 'scale-[1.01]',
                     )}
                     style={{
@@ -255,7 +255,7 @@ export function ImportStudentsPage() {
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <Button
                       onClick={handleImport}
                       disabled={!file || importMutation.isPending}
@@ -394,9 +394,9 @@ export function ImportStudentsPage() {
           {/* Details table */}
           {result.details.length > 0 && (
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-base">Detalhes da Importação</CardTitle>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {(['all', 'success', 'error'] as const).map((tab) => (
                     <button
                       key={tab}
@@ -418,7 +418,7 @@ export function ImportStudentsPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[420px] text-sm">
                     <thead>
                       <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
                         <th className="text-left font-medium px-4 py-3" style={{ color: 'hsl(var(--muted-foreground))' }}>Linha</th>
@@ -462,7 +462,7 @@ export function ImportStudentsPage() {
           )}
 
           {/* Actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button onClick={handleReset} className="gap-2">
               <Upload size={16} />
               Nova Importação

@@ -354,7 +354,7 @@ function SecretariaCard({ secretaria, onEdit, onDelete, onResetPassword, onSchoo
                 <Label htmlFor="secretaria-link-school" className="text-xs">Vincular escola</Label>
                 <Select value={selectedSchoolId ?? ''} onValueChange={(v) => { setSelectedSchoolId(v); setLinkError(null) }}
                   items={availableSchools.map((s) => ({ value: s.id, label: s.name }))}>
-                  <SelectTrigger id="secretaria-link-school">
+                  <SelectTrigger id="secretaria-link-school" className="w-full">
                     <SelectValue placeholder="Selecione uma escola" />
                   </SelectTrigger>
                   <SelectContent>
@@ -688,7 +688,7 @@ export function SecretariasPage() {
                   <div className="flex-1 space-y-3">
                     <div className="h-5 w-48 rounded-md" style={{ background: 'hsl(var(--muted))' }} />
                     <div className="h-3 w-32 rounded-sm" style={{ background: 'hsl(var(--muted))' }} />
-                    <div className="grid grid-cols-2 gap-3 mt-4">
+                    <div className="grid grid-cols-1 gap-3 mt-4 sm:grid-cols-2">
                       <div className="h-4 rounded-sm" style={{ background: 'hsl(var(--muted))' }} />
                       <div className="h-4 rounded-sm" style={{ background: 'hsl(var(--muted))' }} />
                     </div>

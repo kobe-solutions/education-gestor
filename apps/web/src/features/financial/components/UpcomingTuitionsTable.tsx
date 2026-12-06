@@ -26,7 +26,7 @@ export function UpcomingTuitionsTable({ upcomingTuitions }: UpcomingTuitionsTabl
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
                 {['Aluno', 'Vencimento', 'Valor', 'Status'].map((h) => (

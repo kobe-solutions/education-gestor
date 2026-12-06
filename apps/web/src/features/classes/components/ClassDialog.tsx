@@ -106,9 +106,9 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
           {!isEdit && <p className="text-sm text-muted-foreground">Vamos organizar as informações em três etapas rápidas.</p>}
         </DialogHeader>
         {!isEdit && (
-          <ol aria-label="Etapas para criar uma turma" className="grid grid-cols-3 gap-2">
+          <ol aria-label="Etapas para criar uma turma" className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {['Identificação', 'Organização', 'Revisão'].map((label, index) => (
-              <li key={label} aria-current={step === index ? 'step' : undefined} className={`rounded-lg border px-3 py-2 text-xs ${step === index ? 'border-primary bg-primary/5 text-foreground' : 'text-muted-foreground'}`}>
+              <li key={label} aria-current={step === index ? 'step' : undefined} className={`rounded-lg border px-2 py-2 text-[11px] sm:px-3 sm:text-xs ${step === index ? 'border-primary bg-primary/5 text-foreground' : 'text-muted-foreground'}`}>
                 <span className="font-semibold">{index + 1}.</span> {label}
               </li>
             ))}
@@ -131,7 +131,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
                 ...(seriesList?.map((s) => ({ value: s.id, label: `${s.educationLevel ? `${s.educationLevel.name} — ` : ''}${s.name}` })) ?? []),
               ]}
             >
-              <SelectTrigger id="class-series"><SelectValue placeholder="Selecione a série" /></SelectTrigger>
+              <SelectTrigger id="class-series" className="w-full"><SelectValue placeholder="Selecione a série" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Nenhuma</SelectItem>
                 {seriesList?.map((s) => <SelectItem key={s.id} value={s.id}>{s.educationLevel ? `${s.educationLevel.name} — ` : ''}{s.name}</SelectItem>)}
@@ -144,7 +144,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
             <Label htmlFor="class-shift">Turno *</Label>
             <Select value={shiftValue} onValueChange={(v) => { if (v !== null) setValue('shift', v, { shouldDirty: true }) }}
               items={[{ value: 'manhã', label: 'Manhã' }, { value: 'tarde', label: 'Tarde' }, { value: 'noite', label: 'Noite' }, { value: 'integral', label: 'Integral' }]}>
-              <SelectTrigger id="class-shift">
+              <SelectTrigger id="class-shift" className="w-full">
                 <SelectValue placeholder="Selecione o turno" />
               </SelectTrigger>
               <SelectContent>
@@ -166,7 +166,7 @@ export function ClassDialog({ open, onClose, schoolClass, initialSerieId }: Clas
                 ...(academicYears?.map((year) => ({ value: year.id, label: year.name })) ?? []),
               ]}
             >
-              <SelectTrigger id="class-academic-year"><SelectValue placeholder="Selecione o ano letivo" /></SelectTrigger>
+              <SelectTrigger id="class-academic-year" className="w-full"><SelectValue placeholder="Selecione o ano letivo" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Nenhuma</SelectItem>
                 {academicYears?.map((year) => <SelectItem key={year.id} value={year.id}>{year.name}</SelectItem>)}

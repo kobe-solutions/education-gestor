@@ -181,7 +181,7 @@ export function AdminActivityPage() {
             value={actionFilter || 'todas'}
             onValueChange={(v) => updateFilter('action', v)}
           >
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger className="w-full sm:w-[150px]">
               <SelectValue placeholder="Ação" />
             </SelectTrigger>
             <SelectContent>
@@ -197,7 +197,7 @@ export function AdminActivityPage() {
             value={entityFilter || 'todas'}
             onValueChange={(v) => updateFilter('entity', v)}
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Entidade" />
             </SelectTrigger>
             <SelectContent>

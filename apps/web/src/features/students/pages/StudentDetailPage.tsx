@@ -376,7 +376,7 @@ export function StudentDetailPage() {
           {/* Responsáveis */}
           <Card>
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Users className="h-4 w-4 text-primary" />
                   Responsáveis
@@ -456,7 +456,7 @@ export function StudentDetailPage() {
               ) : (
                 <div className="space-y-2">
                   {studentClasses.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between border rounded-md p-2.5">
+                    <div key={c.id} className="flex items-center justify-between gap-2 border rounded-md p-2.5">
                       <span className="text-sm font-medium">{c.name}</span>
                       <Link to={`/classes/${c.id}`}>
                         <Button size="sm" variant="ghost" className="text-xs h-7 px-2">
@@ -558,7 +558,7 @@ export function StudentDetailPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm" aria-label="Mensalidades do aluno">
+                  <table className="w-full min-w-[360px] text-sm" aria-label="Mensalidades do aluno">
                     <thead>
                       <tr className="border-b text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
                         <th className="text-left py-2 px-2">Vencimento</th>
@@ -605,7 +605,7 @@ export function StudentDetailPage() {
                 <p className="text-xs text-destructive">{errors.relationship.message}</p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="detail-guardian-email">Email</Label>
                 <Input id="detail-guardian-email" type="email" {...register('email')} placeholder="email@exemplo.com" />
@@ -618,7 +618,7 @@ export function StudentDetailPage() {
                 <MaskedInput id="detail-guardian-phone" mask="phone" {...register('phone')} placeholder="(00) 00000-0000" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="detail-guardian-cpf">CPF</Label>
                 <MaskedInput id="detail-guardian-cpf" mask="cpf" {...register('cpf')} placeholder="000.000.000-00" />
