@@ -114,6 +114,29 @@ const createMutate = vi.fn()
 const upsertConfigMutate = vi.fn()
 const saveBulkMutate = vi.fn()
 
+const mockProfessorAuth = {
+  payload: {
+    userId: 't1',
+    schoolId: 's1',
+    name: 'Professor Teste',
+    role: 'professor' as const,
+  },
+}
+
+function renderGrid() {
+  return renderWithProviders(
+    <GradeGrid
+      classId="c1"
+      subjectId="sub1"
+      teacherId="t1"
+      students={[{ id: 'stu1', name: 'Maria Silva' }]}
+      periods={mockPeriods}
+      grades={mockGrades}
+    />,
+    { mockAuth: mockProfessorAuth },
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(useClassAssessments).mockReturnValue({ data: mockAssessments } as any)
@@ -126,25 +149,16 @@ beforeEach(() => {
 })
 
 describe('GradeGrid', () => {
-  it('calcula média simples entre múltiplas avaliações no bimestre 1', () => {
-    renderWithProviders(
-      <GradeGrid
-        classId="c1"
-        subjectId="sub1"
-        teacherId="t1"
-        students={[{ id: 'stu1', name: 'Maria Silva' }]}
-        periods={mockPeriods}
-        grades={mockGrades}
-      />,
-    )
+  it('calcula média simples entre múltiplas avaliações no bimestre 1', async () => {
+    renderGrid()
 
-    expect(screen.getByText('Prova 1')).toBeInTheDocument()
+    expect(await screen.findByText('Prova 1')).toBeInTheDocument()
     expect(screen.getByText('Trabalho')).toBeInTheDocument()
     // (8.00 + 5.00) / 2 = 6.50
-    expect(screen.getByText('6.50')).toBeInTheDocument()
+    expect(await screen.findByText('6.50')).toBeInTheDocument()
   })
 
-  it('calcula média ponderada quando configuração está como weighted', () => {
+  it('calcula média ponderada quando configuração está como weighted', async () => {
     const weightedConfig: PeriodGradeConfig[] = [
       {
         id: 'cfg1',
@@ -159,34 +173,16 @@ describe('GradeGrid', () => {
     ]
     vi.mocked(useClassGradeConfigs).mockReturnValue({ data: weightedConfig } as any)
 
-    renderWithProviders(
-      <GradeGrid
-        classId="c1"
-        subjectId="sub1"
-        teacherId="t1"
-        students={[{ id: 'stu1', name: 'Maria Silva' }]}
-        periods={mockPeriods}
-        grades={mockGrades}
-      />,
-    )
+    renderGrid()
 
-    expect(screen.getByText('Peso 2')).toBeInTheDocument()
+    expect(await screen.findByText('Peso 2')).toBeInTheDocument()
     expect(screen.getByText('Peso 1')).toBeInTheDocument()
     // (8.00*2 + 5.00*1) / 3 = 7.00
-    expect(screen.getByText('7.00')).toBeInTheDocument()
+    expect(await screen.findByText('7.00')).toBeInTheDocument()
   })
 
   it('permite alternar o método de cálculo para Média Ponderada', () => {
-    renderWithProviders(
-      <GradeGrid
-        classId="c1"
-        subjectId="sub1"
-        teacherId="t1"
-        students={[{ id: 'stu1', name: 'Maria Silva' }]}
-        periods={mockPeriods}
-        grades={mockGrades}
-      />,
-    )
+    renderGrid()
 
     fireEvent.click(screen.getByRole('button', { name: 'Média Ponderada' }))
     expect(upsertConfigMutate).toHaveBeenCalledWith(
@@ -201,16 +197,7 @@ describe('GradeGrid', () => {
   })
 
   it('abre modal para adicionar nova avaliação e envia dados', () => {
-    renderWithProviders(
-      <GradeGrid
-        classId="c1"
-        subjectId="sub1"
-        teacherId="t1"
-        students={[{ id: 'stu1', name: 'Maria Silva' }]}
-        periods={mockPeriods}
-        grades={mockGrades}
-      />,
-    )
+    renderGrid()
 
     fireEvent.click(screen.getByRole('button', { name: /Adicionar avaliação/i }))
     fireEvent.change(screen.getByLabelText(/Nome da avaliação/i), { target: { value: 'Seminário' } })
