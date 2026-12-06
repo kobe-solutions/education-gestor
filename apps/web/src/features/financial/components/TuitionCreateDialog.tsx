@@ -61,7 +61,7 @@ export function TuitionCreateDialog({ open, onOpenChange }: TuitionCreateDialogP
             <Label htmlFor="tuition-student">Aluno</Label>
             <Select value={studentIdValue} onValueChange={(v) => { if (v !== null) setValue('studentId', v) }}
               items={students?.map((s) => ({ value: s.id, label: s.name }))}>
-              <SelectTrigger id="tuition-student"><SelectValue placeholder="Selecione o aluno" /></SelectTrigger>
+              <SelectTrigger id="tuition-student" className="w-full"><SelectValue placeholder="Selecione o aluno" /></SelectTrigger>
               <SelectContent>
                 {students?.map((s) => (
                   <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
