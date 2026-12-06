@@ -112,7 +112,7 @@ export function PhotoCropDialog({
 
         <div className="space-y-4">
           <div className="mx-auto flex items-center justify-center">
-            <div className="relative h-72 w-72 overflow-hidden rounded-full border bg-muted">
+            <div className="relative h-56 w-56 max-w-full overflow-hidden rounded-full border bg-muted sm:h-72 sm:w-72">
               <canvas ref={previewRef} className="h-full w-full" aria-label="Pré-visualização da foto" />
               {!ready && (
                 <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">

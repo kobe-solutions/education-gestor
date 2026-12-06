@@ -154,7 +154,7 @@ export function NotificationsMenu() {
       </Button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-80 max-h-[70vh] overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5">
+        <div className="absolute right-0 top-11 z-50 max-h-[70vh] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5">
           <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Notificações
           </p>

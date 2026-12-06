@@ -14,11 +14,11 @@ export function Pagination({ page, total, limit, onPageChange, itemName = 'regis
   if (total <= 0) return null
 
   return (
-    <div className="flex items-center justify-between px-2 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3">
       <p className="text-xs text-muted-foreground">
         {total} {total === 1 ? itemName : `${itemName}s`} · Página {page} de {totalPages}
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <Button
           variant="outline"
           size="icon"
