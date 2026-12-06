@@ -187,8 +187,8 @@ export function TimetablePage() {
         ]}
       />
 
-      <div className="flex items-center gap-3">
-        <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold">
             Grade Horária — {schoolClass?.name ?? '...'}
           </h1>
@@ -271,9 +271,9 @@ export function TimetablePage() {
                   {daySlots
                     .sort((a, b) => a.classPeriod.startTime.localeCompare(b.classPeriod.startTime))
                     .map((slot) => (
-                      <div key={slot.id} className="flex items-center justify-between px-4 py-3">
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm font-mono text-muted-foreground w-20">
+                      <div key={slot.id} className="flex items-center justify-between gap-2 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+                          <span className="w-20 shrink-0 text-xs sm:text-sm font-mono text-muted-foreground">
                             {slot.classPeriod.startTime} – {slot.classPeriod.endTime}
                           </span>
                           <div>
@@ -342,7 +342,7 @@ export function TimetablePage() {
               <Label htmlFor="timetable-period">Horário *</Label>
               <Select value={classPeriodIdValue} onValueChange={(v) => { if (v !== null) setValue('classPeriodId', v) }}
                 items={classPeriods?.map((cp) => ({ value: cp.id, label: `${cp.name} (${cp.startTime}–${cp.endTime})` }))}>
-                <SelectTrigger id="timetable-period">
+                <SelectTrigger id="timetable-period" className="w-full">
                   <SelectValue placeholder="Selecione o horário" />
                 </SelectTrigger>
                 <SelectContent>
@@ -359,7 +359,7 @@ export function TimetablePage() {
               <Label htmlFor="timetable-weekday">Dia da semana *</Label>
               <Select value={weekDayValue} onValueChange={(v) => { if (v !== null) setValue('weekDay', v as typeof WEEK_DAYS[number]) }}
                 items={WEEK_DAYS.map((d) => ({ value: d, label: WEEK_DAY_LABELS[d] }))}>
-                <SelectTrigger id="timetable-weekday">
+                <SelectTrigger id="timetable-weekday" className="w-full">
                   <SelectValue placeholder="Dia" />
                 </SelectTrigger>
                 <SelectContent>
@@ -379,7 +379,7 @@ export function TimetablePage() {
               <Label htmlFor="timetable-subject">Disciplina *</Label>
               <Select value={subjectIdValue} onValueChange={(v) => { if (v !== null) setValue('subjectId', v) }}
                 items={subjects?.map((s) => ({ value: s.id, label: s.name }))}>
-                <SelectTrigger id="timetable-subject">
+                <SelectTrigger id="timetable-subject" className="w-full">
                   <SelectValue placeholder="Selecione a disciplina" />
                 </SelectTrigger>
                 <SelectContent>
@@ -394,7 +394,7 @@ export function TimetablePage() {
               <Label htmlFor="timetable-teacher">Professor *</Label>
               <Select value={teacherIdValue} onValueChange={(v) => { if (v !== null) setValue('teacherId', v) }}
                 items={teachers?.map((t) => ({ value: t.id, label: t.name }))}>
-                <SelectTrigger id="timetable-teacher">
+                <SelectTrigger id="timetable-teacher" className="w-full">
                   <SelectValue placeholder="Selecione o professor" />
                 </SelectTrigger>
                 <SelectContent>

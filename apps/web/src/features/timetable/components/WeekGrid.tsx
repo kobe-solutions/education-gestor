@@ -55,7 +55,7 @@ export function WeekGrid({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm border-collapse">
+      <table className="w-full min-w-[720px] text-sm border-collapse">
         <thead>
           <tr>
             <th
