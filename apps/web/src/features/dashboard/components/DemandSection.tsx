@@ -221,7 +221,7 @@ function DemandCrudSection({ showForm, setShowForm }: { showForm: boolean; setSh
         boxShadow: 'var(--shadow-sm)',
       }}
     >
-      <div className="flex items-center justify-between px-5 py-3.5 border-b" style={{ borderColor: 'hsl(var(--border))' }}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b" style={{ borderColor: 'hsl(var(--border))' }}>
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold" style={{ color: 'hsl(var(--foreground))' }}>Demandas Personalizadas</span>
           <span
@@ -261,7 +261,7 @@ function DemandCrudSection({ showForm, setShowForm }: { showForm: boolean; setSh
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
                 {['Tipo', 'Título', 'Responsável', 'Prioridade', 'Status', 'Prazo', 'Ações'].map((h) => (
@@ -544,7 +544,7 @@ function DemandDetailTable({ type, alerts }: { type: string; alerts: Alerts }) {
     >
       {headerBanner}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
               {columns.map((h) => (

@@ -331,7 +331,7 @@ function AdminDashboard({ data }: { data: import('../features/dashboard/hooks/us
             <EmptyState icon={School} title="Nenhuma escola cadastrada" />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[320px] text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
                     {['Escola', 'Alunos'].map((h) => (
@@ -395,7 +395,7 @@ function AdminDashboard({ data }: { data: import('../features/dashboard/hooks/us
             <EmptyState icon={Activity} title="Nenhuma atividade registrada" />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
                     {['Data', 'Usuário', 'Ação', 'Entidade'].map((h) => (
@@ -683,7 +683,7 @@ function SchoolDashboard({ data }: { data: import('../features/dashboard/hooks/u
             }}
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[680px] text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid hsl(var(--border))' }}>
                     {['Nome', 'Qtd. alunos', 'Frequência', 'Dias registrados', 'Média geral'].map((h) => (
