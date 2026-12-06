@@ -108,8 +108,8 @@ export function SeriesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold">
             {currentLevel ? `Séries — ${currentLevel.name}` : 'Séries'}
           </h1>
@@ -227,7 +227,7 @@ export function SeriesPage() {
                 <Label htmlFor="series-level">Nível de ensino *</Label>
                 <Select value={levelIdValue} onValueChange={(v) => { if (v !== null) setValue('educationLevelId', v) }}
                   items={levels?.map((l) => ({ value: l.id, label: l.name }))}>
-                  <SelectTrigger id="series-level">
+                  <SelectTrigger id="series-level" className="w-full">
                     <SelectValue placeholder="Selecione o nível" />
                   </SelectTrigger>
                   <SelectContent>

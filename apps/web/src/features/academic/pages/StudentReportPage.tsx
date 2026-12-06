@@ -98,7 +98,7 @@ export function StudentReportPage() {
             className="rounded-xl p-5 print:shadow-none print:border print:border-black"
             style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', boxShadow: 'var(--shadow-sm)' }}
           >
-            <div className="flex items-center justify-between mb-4 print:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 print:hidden">
               <h2 className="font-semibold text-sm" style={{ color: 'hsl(var(--primary))' }}>
                 Situação Final
               </h2>
@@ -178,7 +178,7 @@ export function StudentReportPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm" aria-label="Notas por disciplina">
+                  <table className="w-full min-w-[560px] text-sm" aria-label="Notas por disciplina">
                     <thead>
                       <tr>
                         <th className="text-left px-3 py-2 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'hsl(var(--muted-foreground))' }}>

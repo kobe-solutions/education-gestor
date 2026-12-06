@@ -316,7 +316,7 @@ export function ClassStructurePage() {
       </div>
 
       {/* Barra de busca dupla */}
-      <div className="flex gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex-1 max-w-xs">
           <SearchInput
             value={studentSearch}

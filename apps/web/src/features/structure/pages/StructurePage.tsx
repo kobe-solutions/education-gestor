@@ -72,7 +72,7 @@ export function StructurePage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm" style={{ color: 'hsl(var(--primary))' }}>
+                      <span className="min-w-0 truncate font-bold text-sm" style={{ color: 'hsl(var(--primary))' }}>
                         {level.name}
                       </span>
                       <Badge variant="info" className="text-[10px] h-4 px-1.5">
