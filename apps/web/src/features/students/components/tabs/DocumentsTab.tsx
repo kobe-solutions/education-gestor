@@ -57,11 +57,11 @@ export function DocumentsTab({ documents, uploading, onUpload, onDelete }: Docum
           <p className="text-xs text-muted-foreground text-center py-8">Nenhum documento anexado</p>
         )}
         {documents?.map((doc) => (
-          <div key={doc.id} className="flex items-center justify-between border rounded-sm px-3 py-2">
-            <div className="flex items-center gap-3">
+          <div key={doc.id} className="flex items-center justify-between gap-2 border rounded-sm px-3 py-2">
+            <div className="flex min-w-0 items-center gap-3">
               <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-              <div>
-                <p className="text-sm">{doc.name}</p>
+              <div className="min-w-0">
+                <p className="truncate text-sm">{doc.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {DOCUMENT_TYPE_LABELS[doc.type]}
                   {doc.fileSize ? ` · ${(doc.fileSize / 1024).toFixed(0)} KB` : ''}

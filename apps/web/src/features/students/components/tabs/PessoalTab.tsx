@@ -166,7 +166,7 @@ export function PessoalTab({ isEdit, student, uploadingPhoto, saving, onSave, on
                   value={form.watch('sex') ?? ''}
                   onValueChange={(v) => form.setValue('sex', v as 'M' | 'F' | 'outro')}
                 >
-                  <SelectTrigger id="sex"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                  <SelectTrigger id="sex" className="w-full"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="M">Masculino</SelectItem>
                     <SelectItem value="F">Feminino</SelectItem>
@@ -180,7 +180,7 @@ export function PessoalTab({ isEdit, student, uploadingPhoto, saving, onSave, on
                   value={form.watch('bloodType') ?? ''}
                   onValueChange={(v) => form.setValue('bloodType', v as PessoalForm['bloodType'])}
                 >
-                  <SelectTrigger id="bloodType"><SelectValue placeholder="Selecionar" /></SelectTrigger>
+                  <SelectTrigger id="bloodType" className="w-full"><SelectValue placeholder="Selecionar" /></SelectTrigger>
                   <SelectContent>
                     {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((t) => (
                       <SelectItem key={t} value={t}>{t}</SelectItem>

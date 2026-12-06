@@ -78,7 +78,7 @@ export function MatriculaTab({
             onValueChange={(v) => { if (v !== null) onStatusChange(v) }}
             items={Object.entries(ENROLLMENT_STATUS_LABELS).map(([value, label]) => ({ value, label }))}
           >
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-full sm:w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -103,10 +103,10 @@ export function MatriculaTab({
             </p>
           )}
           {studentClasses.map((sc) => (
-            <div key={sc.id} className="flex items-center justify-between border rounded-sm px-3 py-2">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-sm font-medium">{sc.name}</span>
+            <div key={sc.id} className="flex items-center justify-between gap-2 border rounded-sm px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate text-sm font-medium">{sc.name}</span>
               </div>
               <Button variant="ghost" size="icon" onClick={() => onRemoveFromClass(sc.id)}>
                 <X className="h-3.5 w-3.5 text-destructive" />
