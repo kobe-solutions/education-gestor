@@ -29,6 +29,7 @@ import { teacherDashboardRoutes } from "./modules/teacherDashboard/teacherDashbo
 import { demandsRoutes } from "./modules/demands/demands.routes";
 import { markOverdueTuitionsJob } from "./modules/financial/financial.jobs";
 import { lessonRecordsRoutes } from "./modules/lessonRecords/lessonRecords.routes";
+import { studentDisciplineRoutes } from "./modules/studentDiscipline/studentDiscipline.routes";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -68,6 +69,7 @@ export function buildApp() {
   app.register(teacherDashboardRoutes, apiOptions);
   app.register(demandsRoutes, apiOptions);
   app.register(lessonRecordsRoutes, apiOptions);
+  app.register(studentDisciplineRoutes, apiOptions);
 
   // Overdue tuitions job — runs on boot and every 24 hours
   markOverdueTuitionsJob().catch(() => null)

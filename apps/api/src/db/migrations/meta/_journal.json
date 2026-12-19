@@ -239,6 +239,13 @@
       "when": 1796487049372,
       "tag": "0033_wet_robbie_robertson",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797707228017,
+      "tag": "0034_young_hobgoblin",
+      "breakpoints": true
     }
   ]
 }

@@ -6,8 +6,15 @@ export function parseLocalDate(d: string) {
   return new Date(d + 'T12:00:00')
 }
 
-export function formatDateBR(d: string) {
-  return parseLocalDate(d).toLocaleDateString('pt-BR')
+export function formatDateBR(d: string | Date) {
+  const date = d instanceof Date
+    ? d
+    : d.includes('T')
+      ? new Date(d)
+      : parseLocalDate(d)
+
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString('pt-BR')
 }
 
 export function maskDoc(value: string | null | undefined): string {

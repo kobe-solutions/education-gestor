@@ -12,6 +12,9 @@ import {
   HeartPulse,
   BookOpen,
   History,
+  ShieldAlert,
+  ClipboardList,
+  CalendarDays,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -41,6 +44,8 @@ import { Badge } from '../../../components/ui/badge'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { Breadcrumbs } from '../../../components/Breadcrumbs'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useStudentOccurrences, useStudentWarnings } from '../../student-discipline/hooks/useStudentDiscipline'
 
 const guardianSchema = z.object({
   name: z.string().min(2, 'Nome obrigatório'),
@@ -69,6 +74,10 @@ export function StudentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { data: student, isLoading } = useStudent(id!)
+  const { payload } = useAuth()
+  const canViewDiscipline = payload?.role === 'gestor' || payload?.role === 'professor'
+  const { data: warnings = [], isLoading: warningsLoading } = useStudentWarnings(id!, canViewDiscipline)
+  const { data: occurrences = [], isLoading: occurrencesLoading } = useStudentOccurrences(id!, canViewDiscipline)
   const { data: guardians } = useStudentGuardians(id!)
   const { data: tuitions } = useStudentTuitions(id!)
   const { blocked: financialBlocked } = useFinancialBlocked()
@@ -469,6 +478,59 @@ export function StudentDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {canViewDiscipline && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <ShieldAlert className="h-4 w-4 text-primary" />
+                  Advertências e ocorrências
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <section className="space-y-2" aria-label="Advertências do aluno">
+                  <h3 className="text-sm font-semibold">Advertências</h3>
+                  {warningsLoading ? (
+                    <p className="py-2 text-xs text-muted-foreground">Carregando advertências…</p>
+                  ) : warnings.length === 0 ? (
+                    <p className="py-2 text-xs text-muted-foreground">Nenhuma advertência registrada.</p>
+                  ) : warnings.map((warning) => (
+                    <article key={warning.id} className="rounded-md border p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-medium">{warning.title}</p>
+                        <Badge variant="warning" className="shrink-0">
+                          {warning.severity === 'leve' ? 'Grau 1 · Leve' : warning.severity === 'suspensao' ? 'Grau 2 · Suspensão' : 'Grau 3 · Expulsão'}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{warning.description}</p>
+                      <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <CalendarDays className="h-3 w-3" />{formatDateBR(warning.issuedAt)}
+                      </p>
+                    </article>
+                  ))}
+                </section>
+
+                <section className="space-y-2 border-t pt-4" aria-label="Ocorrências do aluno">
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+                    <ClipboardList className="h-3.5 w-3.5 text-primary" />Ocorrências
+                  </h3>
+                  {occurrencesLoading ? (
+                    <p className="py-2 text-xs text-muted-foreground">Carregando ocorrências…</p>
+                  ) : occurrences.length === 0 ? (
+                    <p className="py-2 text-xs text-muted-foreground">Nenhuma ocorrência registrada.</p>
+                  ) : occurrences.map((occurrence) => (
+                    <article key={occurrence.id} className="rounded-md border p-3">
+                      <p className="text-sm font-medium">{occurrence.title}</p>
+                      <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{occurrence.description}</p>
+                      <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <CalendarDays className="h-3 w-3" />{formatDateBR(occurrence.issuedAt)}
+                      </p>
+                    </article>
+                  ))}
+                </section>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Ficha Médica */}
           {medical &&

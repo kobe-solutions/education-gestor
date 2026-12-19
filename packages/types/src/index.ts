@@ -93,6 +93,29 @@ export interface Student {
   updatedAt: string
 }
 
+export type WarningSeverity = 'leve' | 'suspensao' | 'expulsao'
+
+export interface StudentWarning {
+  id: string
+  schoolId: string
+  studentId: string
+  title: string
+  description: string
+  severity: WarningSeverity
+  issuedAt: string
+  createdAt: string
+}
+
+export interface StudentOccurrence {
+  id: string
+  schoolId: string
+  studentId: string
+  title: string
+  description: string
+  issuedAt: string
+  createdAt: string
+}
+
 export interface Guardian {
   id: string
   studentId: string

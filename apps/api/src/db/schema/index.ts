@@ -22,3 +22,5 @@ export * from "./teacherSubjects";
 export * from "./teacherDocuments";
 export * from "./demands";
 export * from "./lessonRecords";
+export * from "./studentWarnings";
+export * from "./studentOccurrences";
