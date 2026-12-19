@@ -3,7 +3,7 @@ import { PageHead } from '../components/PageHead'
 import { TaskSection, type TaskLinkItem } from '../components/TaskNavigation'
 import {
   Network, CalendarRange, UserPlus, BookOpen, CheckSquare, BookMarked, Clock, School,
-  ClipboardCheck, FileText, GraduationCap,
+  ClipboardCheck, FileText, GraduationCap, ShieldAlert,
 } from 'lucide-react'
 
 export function AcademicHubPage() {
@@ -38,6 +38,7 @@ export function AcademicHubPage() {
         { to: '/grades', icon: BookOpen, title: 'Notas e boletins', description: 'Acompanhe os resultados de cada turma.', action: 'Acessar notas' },
         { to: '/attendance', icon: CheckSquare, title: 'Frequência', description: 'Consulte e registre a presença dos alunos.', action: 'Acessar frequência' },
         { to: '/dashboard/registration-status', icon: ClipboardCheck, title: 'Acompanhar registros', description: 'Veja o que já foi lançado e o que está pendente.', action: 'Ver pendências' },
+        ...(isManager ? [{ to: '/student-discipline', icon: ShieldAlert, title: 'Advertências e ocorrências', description: 'Registre e consulte situações relacionadas aos alunos.', action: 'Acompanhar alunos' }] : []),
         ...(isManager ? [{ to: '/lesson-records', icon: FileText, title: 'Registros de aula', description: 'Consulte o conteúdo registrado pelos professores.', action: 'Consultar' }] : []),
       ]
 

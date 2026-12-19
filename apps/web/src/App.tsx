@@ -52,6 +52,7 @@ const ClassPeriodsPage = lazy(() => import('./features/classes/pages/ClassPeriod
 const SchoolEventsPage = lazy(() => import('./features/school-events/pages/SchoolEventsPage').then(m => ({ default: m.SchoolEventsPage })))
 const RegistrationStatusPage = lazy(() => import('./features/dashboard/pages/RegistrationStatusPage').then(m => ({ default: m.RegistrationStatusPage })))
 const LessonRecordsPage = lazy(() => import('./features/lesson-records/pages/LessonRecordsPage').then(m => ({ default: m.LessonRecordsPage })))
+const StudentDisciplinePage = lazy(() => import('./features/student-discipline/pages/StudentDisciplinePage').then(m => ({ default: m.StudentDisciplinePage })))
 
 function PageLoader() {
   return (
@@ -132,6 +133,7 @@ export function App() {
 
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor']} />}>
                   <Route path="/lesson-records" element={<Suspense fallback={<PageLoader />}><LessonRecordsPage /></Suspense>} />
+                  <Route path="/student-discipline" element={<Suspense fallback={<PageLoader />}><StudentDisciplinePage /></Suspense>} />
                 </Route>
 
                 {/* Professor Dashboard */}

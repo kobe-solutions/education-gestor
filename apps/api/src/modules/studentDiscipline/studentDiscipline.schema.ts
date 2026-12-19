@@ -9,6 +9,7 @@ const baseEntrySchema = z.object({
 })
 
 export const studentDisciplineParamsSchema = z.object({ studentId: studentIdSchema })
+export const searchDisciplineStudentsQuerySchema = z.object({ search: z.string().trim().min(1).max(100) })
 export const createWarningSchema = baseEntrySchema.extend({
   severity: z.enum(['leve', 'suspensao', 'expulsao']),
 })
