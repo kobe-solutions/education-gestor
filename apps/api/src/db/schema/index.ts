@@ -5,6 +5,7 @@ export * from "./secretarias";
 export * from "./subjects";
 export * from "./teachers";
 export * from "./students";
+export * from "./guardianAccounts";
 export * from "./schoolClasses";
 export * from "./academicYears";
 export * from "./academicPeriods";
