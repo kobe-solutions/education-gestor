@@ -30,6 +30,7 @@ import { demandsRoutes } from "./modules/demands/demands.routes";
 import { markOverdueTuitionsJob } from "./modules/financial/financial.jobs";
 import { lessonRecordsRoutes } from "./modules/lessonRecords/lessonRecords.routes";
 import { studentDisciplineRoutes } from "./modules/studentDiscipline/studentDiscipline.routes";
+import { guardiansRoutes } from "./modules/guardians/guardians.routes";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -54,6 +55,7 @@ export function buildApp() {
   app.register(subjectsRoutes, apiOptions);
   app.register(teachersRoutes, apiOptions);
   app.register(studentsRoutes, apiOptions);
+  app.register(guardiansRoutes, apiOptions);
   app.register(schoolClassesRoutes, apiOptions);
   app.register(academicYearsRoutes, apiOptions);
   app.register(academicPeriodsRoutes, apiOptions);

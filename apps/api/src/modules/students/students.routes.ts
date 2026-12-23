@@ -8,8 +8,6 @@ import {
   createStudentBodySchema,
   updateStudentBodySchema,
   upsertMedicalBodySchema,
-  createGuardianBodySchema,
-  updateGuardianBodySchema,
 } from './students.schema'
 import {
   listStudentsService,
@@ -19,10 +17,6 @@ import {
   deleteStudentService,
   permanentDeleteStudentService,
   uploadStudentPhotoService,
-  listGuardiansService,
-  addGuardianService,
-  updateGuardianService,
-  deleteGuardianService,
   getMedicalService,
   upsertMedicalService,
   listDocumentsService,
@@ -185,60 +179,6 @@ export async function studentsRoutes(app: FastifyInstance) {
     } catch (error) {
       return handleRouteError(reply, error, 'Não foi possível atualizar a foto do aluno.', [
         { message: 'Student not found', status: 404 },
-      ])
-    }
-  })
-
-  // ── Responsáveis / autorizados ───────────────────────────────────────────────
-
-  app.get('/students/:id/guardians', { preHandler }, async (request, reply) => {
-    try {
-      const { id } = request.params as { id: string }
-      const guardians = await listGuardiansService(getSchoolId(request), id)
-      return successHandler(reply, 'Responsáveis do aluno carregados com sucesso.', 200, guardians)
-    } catch (error) {
-      return handleRouteError(reply, error, 'Não foi possível carregar os responsáveis do aluno.', [
-        { message: 'Student not found', status: 404 },
-      ])
-    }
-  })
-
-  app.post('/students/:id/guardians', { preHandler }, async (request, reply) => {
-    try {
-      const { id } = request.params as { id: string }
-      const body = createGuardianBodySchema.parse(request.body)
-      const guardian = await addGuardianService(getSchoolId(request), id, body)
-      return successHandler(reply, 'Responsável cadastrado com sucesso.', 201, guardian)
-    } catch (error) {
-      return handleRouteError(reply, error, 'Os dados do responsável são inválidos.', [
-        { message: 'Student not found', status: 404 },
-      ])
-    }
-  })
-
-  app.put('/students/:id/guardians/:guardianId', { preHandler }, async (request, reply) => {
-    try {
-      const { id, guardianId } = request.params as { id: string; guardianId: string }
-      const body = updateGuardianBodySchema.parse(request.body)
-      const guardian = await updateGuardianService(getSchoolId(request), id, guardianId, body)
-      return successHandler(reply, 'Responsável atualizado com sucesso.', 200, guardian)
-    } catch (error) {
-      return handleRouteError(reply, error, 'Os dados do responsável são inválidos.', [
-        { message: 'Student not found', status: 404 },
-        { message: 'Guardian not found', status: 404, responseMessage: 'O responsável informado não foi encontrado.' },
-      ])
-    }
-  })
-
-  app.delete('/students/:id/guardians/:guardianId', { preHandler }, async (request, reply) => {
-    try {
-      const { id, guardianId } = request.params as { id: string; guardianId: string }
-      await deleteGuardianService(getSchoolId(request), id, guardianId)
-      return successHandler(reply, 'Responsável removido com sucesso.', 200, null)
-    } catch (error) {
-      return handleRouteError(reply, error, 'Não foi possível remover o responsável.', [
-        { message: 'Student not found', status: 404 },
-        { message: 'Guardian not found', status: 404 },
       ])
     }
   })
