@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'gestor' | 'professor' | 'secretaria'
+export type UserRole = 'admin' | 'gestor' | 'professor' | 'secretaria' | 'guardian'
 
 export type AdminPayload = {
   userId: string
@@ -20,7 +20,13 @@ export type TenantPayload = {
   role: 'gestor' | 'professor'
 }
 
-export type JwtPayload = AdminPayload | SecretariaPayload | TenantPayload
+export type GuardianPayload = {
+  userId: string
+  name: string
+  role: 'guardian'
+}
+
+export type JwtPayload = AdminPayload | SecretariaPayload | TenantPayload | GuardianPayload
 
 export interface School {
   id: string

@@ -15,9 +15,6 @@ import {
   useCreateStudent,
   useUpdateStudent,
   useUploadStudentPhoto,
-  useStudentGuardians,
-  useAddGuardian,
-  useDeleteGuardian,
   useStudentMedical,
   useUpsertMedical,
   useStudentDocuments,
@@ -29,7 +26,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useSecretariaSchools } from '../../secretarias/hooks/useSecretarias'
 import { ENROLLMENT_STATUS_LABELS } from '../../../lib/labels'
 import { PessoalTab, type PessoalForm } from '../components/tabs/PessoalTab'
-import { FamiliaTab, type FamiliaForm, type GuardianForm } from '../components/tabs/FamiliaTab'
+import { FamiliaTab, type FamiliaForm } from '../components/tabs/FamiliaTab'
 import { MedicalTab, type MedicalForm } from '../components/tabs/MedicalTab'
 import { DocumentsTab } from '../components/tabs/DocumentsTab'
 import { MatriculaTab } from '../components/tabs/MatriculaTab'
@@ -40,15 +37,12 @@ export function StudentFormPage() {
   const isEdit = !!id
 
   const { data: student, isLoading } = useStudent(id ?? '')
-  const { data: guardians } = useStudentGuardians(id ?? '')
   const { data: medical, isLoading: medicalLoading } = useStudentMedical(id ?? '')
   const { data: documents } = useStudentDocuments(id ?? '')
 
   const createStudent = useCreateStudent()
   const updateStudent = useUpdateStudent(id ?? '')
   const uploadPhoto = useUploadStudentPhoto(id ?? '')
-  const addGuardian = useAddGuardian(id ?? '')
-  const deleteGuardian = useDeleteGuardian(id ?? '')
   const upsertMedical = useUpsertMedical(id ?? '')
   const uploadDocument = useUploadDocument(id ?? '')
   const deleteDocument = useDeleteDocument(id ?? '')
@@ -124,17 +118,6 @@ export function StudentFormPage() {
   async function onSaveMedical(data: MedicalForm) {
     await upsertMedical.mutateAsync(data)
     toast.success('Ficha médica salva')
-  }
-
-  async function onAddGuardian(data: GuardianForm) {
-    await addGuardian.mutateAsync({
-      ...data,
-      email: data.email || null,
-      phone: data.phone || null,
-      cpf: data.cpf || null,
-      profession: data.profession || null,
-    })
-    toast.success('Responsável adicionado')
   }
 
   function handlePhotoChange(file: File) {
@@ -279,16 +262,12 @@ export function StudentFormPage() {
           />
         </TabsContent>
 
-        {/* ── Aba 2: Família & Responsável ───────────────────────────────── */}
+        {/* ── Aba 2: Dados familiares ────────────────────────────────────── */}
         <TabsContent value="familia" className="space-y-6">
           <FamiliaTab
             student={student}
-            guardians={guardians}
             savingFamily={updateStudent.isPending}
-            addingGuardian={addGuardian.isPending}
             onSaveFamilia={onSaveFamilia}
-            onAddGuardian={onAddGuardian}
-            onDeleteGuardian={(gid) => deleteGuardian.mutate(gid)}
           />
         </TabsContent>
 

@@ -34,7 +34,7 @@ const navItems: NavItem[] = [
   { to: '/', label: 'Início', icon: LayoutDashboard, roles: ['admin', 'gestor', 'secretaria'], matchPaths: ['/'] },
   { to: '/professor', label: 'Meu dia', icon: CalendarClock, roles: ['professor'], matchPaths: ['/professor'] },
   { to: '/student-discipline', label: 'Advertências e ocorrências', icon: ShieldAlert, roles: ['professor'], matchPaths: ['/student-discipline'] },
-  { to: '/people', label: 'Pessoas', icon: Users, roles: ['gestor', 'secretaria'], matchPaths: ['/people', '/students', '/teachers'] },
+  { to: '/people', label: 'Pessoas', icon: Users, roles: ['gestor', 'secretaria'], matchPaths: ['/people', '/students', '/teachers', '/guardians'] },
   { to: '/academic', label: 'Acadêmico', icon: BookOpen, roles: ['gestor', 'secretaria'], matchPaths: ['/academic', '/classes', '/structure', '/education-levels', '/series', '/scheduling', '/academic-years', '/academic-periods', '/class-periods', '/subjects', '/grades', '/attendance', '/lesson-records', '/dashboard/registration-status', '/student-discipline'] },
   { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['gestor'], matchPaths: ['/school-events'] },
   { to: '/professor/classes', label: 'Minhas turmas', icon: GraduationCap, roles: ['professor'], matchPaths: ['/professor/classes', '/classes'] },
@@ -43,6 +43,8 @@ const navItems: NavItem[] = [
   { to: '/professor/performance', label: 'Desempenho', icon: TrendingUp, roles: ['professor'], matchPaths: ['/professor/performance'] },
   { to: '/professor/attendance', label: 'Frequência', icon: CalendarCheck, roles: ['professor'], matchPaths: ['/professor/attendance'] },
   { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['professor'], matchPaths: ['/school-events'] },
+  { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['guardian'], matchPaths: ['/school-events'] },
+  { to: '/my-student', label: 'Meu aluno', icon: GraduationCap, roles: ['guardian'], matchPaths: ['/my-student'] },
   { to: '/professor/profile', label: 'Meu perfil', icon: Users, roles: ['professor'], matchPaths: ['/professor/profile'] },
   { to: '/financial', label: 'Mensalidades', icon: DollarSign, roles: ['gestor', 'secretaria'], matchPaths: ['/financial'] },
   { to: '/profile', label: 'Perfil da escola', icon: School, roles: ['gestor'], matchPaths: ['/profile'] },
@@ -74,6 +76,7 @@ const ROLE_LABELS: Record<string, string> = {
   gestor: 'Gestor escolar',
   secretaria: 'Secretaria de Educação · Gestão da rede',
   professor: 'Professor',
+  guardian: 'Responsável',
 }
 
 function BrandMark() {
@@ -240,7 +243,7 @@ export function AppLayout() {
   const userPhotoUrl = role === 'professor' ? teacherProfile?.photoUrl : undefined
   const { blocked: financialBlocked } = useFinancialBlocked()
   const userName = teacherProfile?.name ?? (role === 'gestor' ? (schoolProfile?.director || schoolProfile?.name) : undefined) ?? payload?.name ?? 'Usuário'
-  const contextSchoolName = role === 'secretaria' ? activeSchoolName : schoolProfile?.name
+  const contextSchoolName = role === 'secretaria' || role === 'guardian' ? activeSchoolName : schoolProfile?.name
   const userEmail = payload && 'email' in payload ? (payload as { email?: string }).email : undefined
 
   const visibleItems = navItems.filter((item) => {
