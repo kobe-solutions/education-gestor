@@ -143,6 +143,7 @@ src/
 | `timetable` | Grade horária por turma |
 | `calendarEvents` | Eventos do calendário escolar |
 | `teacherDashboard` | Painel e dados agregados do professor |
+| `questions` | Banco de questões por assunto (`topics`), com compartilhamento entre professores |
 | `audit` | Logs de auditoria (GET /audit-logs) |
 
 ---

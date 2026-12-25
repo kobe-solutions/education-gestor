@@ -1,0 +1,182 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { Library, Plus } from 'lucide-react'
+import type { Question } from '@education-gestor/types'
+import { ConfirmDialog } from '../../../components/ConfirmDialog'
+import { DataTablePagination } from '../../../components/DataTablePagination'
+import { EmptyState } from '../../../components/EmptyState'
+import { PageHead } from '../../../components/PageHead'
+import { SearchInput } from '../../../components/SearchInput'
+import { Button, buttonVariants } from '../../../components/ui/button'
+import { Skeleton } from '../../../components/ui/skeleton'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useSubjects } from '../../subjects/hooks/useSubjects'
+import { FilterSelect } from '../components/FilterSelect'
+import { QuestionCard } from '../components/QuestionCard'
+import {
+  useDeleteQuestion,
+  useQuestionAuthors,
+  useQuestions,
+  useShareQuestion,
+  useTopics,
+  type QuestionScope,
+} from '../hooks/useQuestions'
+import { topicLabel } from '../labels'
+
+const PAGE_SIZE = 20
+
+const SCOPES: { value: QuestionScope; label: string }[] = [
+  { value: 'mine', label: 'Minhas questões' },
+  { value: 'shared', label: 'De outros professores' },
+]
+
+export function QuestionsPage() {
+  const { payload } = useAuth()
+  const isTeacher = payload?.role === 'professor'
+  const [scope, setScope] = useState<QuestionScope>('mine')
+  const [subjectId, setSubjectId] = useState('')
+  const [topicId, setTopicId] = useState('')
+  const [authorId, setAuthorId] = useState('')
+  const [searchText, setSearchText] = useState('')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [toDelete, setToDelete] = useState<Question | null>(null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchText.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [searchText])
+  useEffect(() => setPage(1), [scope, subjectId, topicId, authorId, search])
+
+  const { data: subjects = [] } = useSubjects()
+  const { data: topics = [] } = useTopics(subjectId)
+  const { data: authors = [] } = useQuestionAuthors()
+  const { data, isLoading, isError, refetch } = useQuestions({
+    scope: isTeacher ? scope : 'all',
+    subjectId: subjectId || undefined,
+    topicId: topicId || undefined,
+    authorId: authorId || undefined,
+    search: search || undefined,
+    page,
+    limit: PAGE_SIZE,
+  })
+  const shareMutation = useShareQuestion()
+  const deleteMutation = useDeleteQuestion()
+  const questions = data?.data ?? []
+  const total = data?.total ?? 0
+
+  // Excluir a última questão de uma página deixaria a lista vazia.
+  useEffect(() => {
+    if (data && page > 1 && data.data.length === 0) setPage(page - 1)
+  }, [data, page])
+
+  const hasFilters = !!(subjectId || topicId || authorId || search)
+  const showAuthorFilter = !isTeacher || scope === 'shared'
+  const newQuestionLink = <Link to="/questions/new" className={buttonVariants()}><Plus />Nova questão</Link>
+
+  function emptyText() {
+    if (hasFilters) return { title: 'Nenhuma questão encontrada', description: 'Mude os filtros ou a busca.' }
+    if (!isTeacher) return { title: 'Nenhuma questão criada ainda', description: 'As questões criadas pelos professores da escola aparecem aqui.' }
+    if (scope === 'shared') return { title: 'Nenhuma questão compartilhada ainda', description: 'As questões que outros professores compartilharem aparecem aqui.' }
+    return { title: 'Você ainda não criou questões', description: 'Crie a primeira e escolha se quer compartilhar com os outros professores.' }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHead
+        title="Banco de questões"
+        subtitle={isTeacher
+          ? 'Crie questões por assunto e compartilhe com os professores da escola. O gestor vê todas as questões.'
+          : 'Consulte todas as questões criadas pelos professores da escola.'}
+        actions={isTeacher ? newQuestionLink : undefined}
+      />
+
+      {isTeacher && (
+        <div className="grid max-w-md grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Origem das questões">
+          {SCOPES.map((item) => (
+            <Button
+              key={item.value}
+              variant={scope === item.value ? 'default' : 'ghost'}
+              aria-pressed={scope === item.value}
+              className="px-2"
+              onClick={() => { setScope(item.value); setAuthorId('') }}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      <section aria-label="Filtros" className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="min-w-0 space-y-1.5">
+          <span className="flex items-center text-sm leading-none font-medium">Busca</span>
+          <SearchInput value={searchText} onChange={setSearchText} placeholder="Enunciado ou assunto" />
+        </div>
+        <FilterSelect
+          id="filter-subject"
+          label="Disciplina"
+          allLabel="Todas as disciplinas"
+          value={subjectId}
+          options={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
+          onChange={(value) => { setSubjectId(value); setTopicId('') }}
+        />
+        <FilterSelect
+          id="filter-topic"
+          label="Assunto"
+          allLabel={subjectId ? 'Todos os assuntos' : 'Escolha a disciplina'}
+          value={topicId}
+          options={topics.map((topic) => ({ value: topic.id, label: topicLabel(topic) }))}
+          onChange={setTopicId}
+          disabled={!subjectId}
+        />
+        {showAuthorFilter && (
+          <FilterSelect
+            id="filter-author"
+            label="Professor"
+            allLabel="Todos os professores"
+            value={authorId}
+            options={authors.filter((author) => !isTeacher || author.id !== payload?.userId).map((author) => ({ value: author.id, label: author.name }))}
+            onChange={setAuthorId}
+          />
+        )}
+      </section>
+
+      {isLoading ? (
+        <div className="space-y-3">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-36 w-full rounded-xl" />)}</div>
+      ) : isError ? (
+        <EmptyState icon={Library} title="Não foi possível carregar as questões" action={<Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button>} />
+      ) : questions.length === 0 ? (
+        <div className="rounded-xl border bg-card">
+          <EmptyState icon={Library} {...emptyText()} action={isTeacher && scope === 'mine' && !hasFilters ? newQuestionLink : undefined} />
+        </div>
+      ) : (
+        <>
+          <div className="space-y-3">
+            {questions.map((question) => (
+              <QuestionCard
+                key={question.id}
+                question={question}
+                isOwner={isTeacher && question.authorId === payload?.userId}
+                isSharing={shareMutation.isPending}
+                onShare={(shared) => shareMutation.mutate({ id: question.id, shared })}
+                onDelete={() => setToDelete(question)}
+              />
+            ))}
+          </div>
+          <DataTablePagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+        </>
+      )}
+
+      <ConfirmDialog
+        open={!!toDelete}
+        title="Excluir questão"
+        description="A questão sai do banco para você, para os outros professores e para o gestor."
+        onCancel={() => setToDelete(null)}
+        onConfirm={() => {
+          if (toDelete) deleteMutation.mutate(toDelete.id)
+          setToDelete(null)
+        }}
+      />
+    </div>
+  )
+}

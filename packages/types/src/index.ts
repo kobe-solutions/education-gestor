@@ -106,6 +106,38 @@ export interface StudentWarning {
   createdAt: string
 }
 
+export interface Topic {
+  id: string
+  schoolId: string
+  subjectId: string
+  subjectName: string
+  serieId: string | null
+  serieName: string | null
+  code: string | null
+  name: string
+}
+
+export interface Question {
+  id: string
+  schoolId: string
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  subjectId: string
+  subjectName: string
+  serieName: string | null
+  authorId: string
+  authorName: string
+  statement: string
+  alternatives: string[]
+  /** Posição da alternativa correta em `alternatives` (0 = A) */
+  correctIndex: number
+  explanation: string | null
+  shared: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export interface StudentOccurrence {
   id: string
   schoolId: string

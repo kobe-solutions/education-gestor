@@ -39,6 +39,8 @@ function resolveFallback(pathname: string, role?: string) {
   if (pathname.startsWith('/scheduling')) return '/scheduling'
   if (pathname === '/grades' || pathname === '/attendance') return '/academic'
   if (pathname === '/lesson-records') return role === 'professor' ? '/professor' : '/academic'
+  if (pathname === '/questions') return role === 'professor' ? '/professor' : '/'
+  if (pathname.startsWith('/questions')) return '/questions'
   if (pathname === '/school-events') return '/'
   if (pathname.startsWith('/dashboard')) return '/'
 

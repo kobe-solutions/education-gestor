@@ -24,6 +24,8 @@ import { schools } from '../db/schema/schools'
 import { admins } from '../db/schema/admins'
 import { demands } from '../db/schema/demands'
 import { lessonRecords } from '../db/schema/lessonRecords'
+import { questions } from '../db/schema/questions'
+import { topics } from '../db/schema/topics'
 import { secretariaSchools, secretarias } from '../db/schema/secretarias'
 
 // Ordem respeitando FKs (filhos antes dos pais)
@@ -32,6 +34,8 @@ const TABELAS = [
   { nome: 'attendances', tabela: attendances },
   { nome: 'grades', tabela: grades },
   { nome: 'lesson_records', tabela: lessonRecords },
+  { nome: 'questions', tabela: questions },
+  { nome: 'topics', tabela: topics },
   { nome: 'assessments', tabela: assessments },
   { nome: 'period_grade_configs', tabela: periodGradeConfigs },
   { nome: 'timetable_slots', tabela: timetableSlots },

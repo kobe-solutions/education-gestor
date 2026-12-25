@@ -38,6 +38,7 @@ export const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/financial': SCHOOL_OPERATORS,
   '/school-events': ['gestor', 'secretaria', 'professor'],
   '/lesson-records': ['gestor', 'professor'],
+  '/questions': ['gestor', 'professor'],
   '/profile': ['gestor'],
   '/settings': ['gestor'],
   '/professor': ['professor'],
@@ -51,6 +52,7 @@ export function getRouteRoles(pathname: string): UserRole[] | undefined {
   if (/^\/teachers\/(?:new|[^/]+\/edit)$/.test(pathname)) return SCHOOL_OPERATORS
   if (/^\/education-levels\/[^/]+\/series$/.test(pathname)) return ['gestor']
   if (/^\/classes\/[^/]+(?:\/timetable)?$/.test(pathname)) return ['gestor', 'secretaria', 'professor']
+  if (/^\/questions\/(?:new|[^/]+\/edit)$/.test(pathname)) return ['professor']
   if (pathname.startsWith('/professor/')) return ['professor']
 
   return undefined

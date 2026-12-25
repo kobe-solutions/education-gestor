@@ -53,6 +53,8 @@ const SchoolEventsPage = lazy(() => import('./features/school-events/pages/Schoo
 const RegistrationStatusPage = lazy(() => import('./features/dashboard/pages/RegistrationStatusPage').then(m => ({ default: m.RegistrationStatusPage })))
 const LessonRecordsPage = lazy(() => import('./features/lesson-records/pages/LessonRecordsPage').then(m => ({ default: m.LessonRecordsPage })))
 const StudentDisciplinePage = lazy(() => import('./features/student-discipline/pages/StudentDisciplinePage').then(m => ({ default: m.StudentDisciplinePage })))
+const QuestionsPage = lazy(() => import('./features/questions/pages/QuestionsPage').then(m => ({ default: m.QuestionsPage })))
+const QuestionFormPage = lazy(() => import('./features/questions/pages/QuestionFormPage').then(m => ({ default: m.QuestionFormPage })))
 
 function PageLoader() {
   return (
@@ -133,11 +135,14 @@ export function App() {
 
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor']} />}>
                   <Route path="/lesson-records" element={<Suspense fallback={<PageLoader />}><LessonRecordsPage /></Suspense>} />
+                  <Route path="/questions" element={<Suspense fallback={<PageLoader />}><QuestionsPage /></Suspense>} />
                   <Route path="/student-discipline" element={<Suspense fallback={<PageLoader />}><StudentDisciplinePage /></Suspense>} />
                 </Route>
 
                 {/* Professor Dashboard */}
                 <Route element={<PrivateRoute allowedRoles={['professor']} />}>
+                  <Route path="/questions/new" element={<Suspense fallback={<PageLoader />}><QuestionFormPage /></Suspense>} />
+                  <Route path="/questions/:id/edit" element={<Suspense fallback={<PageLoader />}><QuestionFormPage /></Suspense>} />
                   <Route path="/professor" element={<Suspense fallback={<PageLoader />}><ProfessorDashboardPage /></Suspense>} />
                   <Route path="/professor/classes" element={<Suspense fallback={<PageLoader />}><MyClassesPage /></Suspense>} />
                   <Route path="/professor/grades" element={<Suspense fallback={<PageLoader />}><ProfessorGradesPage /></Suspense>} />
