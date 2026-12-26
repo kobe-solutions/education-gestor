@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, Library } from 'lucide-react'
+import { ChartNoAxesColumn, ClipboardCheck, Library } from 'lucide-react'
 import { PageHead } from '../components/PageHead'
 import { TaskSection, type TaskLinkItem } from '../components/TaskNavigation'
 import { useAuth } from '../contexts/AuthContext'
@@ -18,10 +18,17 @@ export function PedagogicalHubPage() {
       action: 'Acessar questões',
     },
     {
+      to: '/activities',
+      icon: ClipboardCheck,
+      title: 'Simulados e Atividades',
+      description: 'Monte com questões do banco ou avulsas e registre os resultados dos alunos.',
+      action: 'Abrir simulados e atividades',
+    },
+    {
       to: '/exams',
       icon: ChartNoAxesColumn,
       title: 'Análise de dados',
-      description: 'Acompanhe os resultados das provas por turma, aluno e assunto.',
+      description: 'Acompanhe os resultados dos simulados e atividades por turma, aluno e assunto.',
       action: 'Ver análise',
     },
   ]

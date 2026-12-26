@@ -35,7 +35,7 @@ interface QuestionRow {
 export function ExamFormPage() {
   return (
     <div className="mx-auto max-w-[1180px] space-y-5">
-      <PageHead title="Nova prova" subtitle="Informe os dados da prova, as turmas e o gabarito com o assunto de cada questão." />
+      <PageHead title="Nova avaliação" subtitle="Informe os dados, as turmas e o gabarito com o assunto de cada questão." />
       <ExamForm />
     </div>
   )
@@ -66,7 +66,7 @@ export function ExamForm({ exam }: { exam?: Exam }) {
   const { subjects, getClasses } = useExamOptions()
   const { data: series = [] } = useTopicSeries()
   const { data: topics = [] } = useTopics(subjectId)
-  const saveMutation = useSaveExam(exam?.id, (saved) => navigate(exam ? `/exams/${saved.id}/results${search}` : `/exams/${saved.id}/answers`, { replace: true }))
+  const saveMutation = useSaveExam(exam?.id, (saved) => navigate(exam ? `/exams/${saved.id}/results${search}` : `/activities/${saved.id}/answers`, { replace: true }))
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
   // Turmas já incluídas continuam na lista mesmo que a pessoa não lecione nelas.
@@ -322,7 +322,7 @@ export function ExamForm({ exam }: { exam?: Exam }) {
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {pending.length > 0 && <p className="text-sm text-muted-foreground">Falta preencher: {pending.join(', ')}.</p>}
-          <Button type="button" variant="outline" data-leaves-page onClick={() => navigate('/exams')}>Cancelar</Button>
+          <Button type="button" variant="outline" data-leaves-page onClick={() => navigate('/activities')}>Cancelar</Button>
           <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>{saveMutation.isPending ? 'Salvando…' : 'Salvar prova'}</Button>
         </div>
       </form>

@@ -16,6 +16,8 @@ import { useSubjects } from '../../subjects/hooks/useSubjects'
 import { useTeacherDashboard } from '../../teacher-dashboard/hooks/useTeacherDashboard'
 
 export interface ExamFilters {
+  kind?: ExamKind
+  hasResults?: true
   subjectId?: string
   serieId?: string
   classId?: string

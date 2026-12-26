@@ -1,5 +1,25 @@
-import type { ExamAnswer, ExamLevel, ExamScore, ExamStudentResult, TopicProgressGroup } from '@education-gestor/types'
+import type { ExamAnswer, ExamKind, ExamLevel, ExamScore, ExamStudentResult, TopicProgressGroup } from '@education-gestor/types'
 import { alternativeLetter } from '../questions/labels'
+
+/** Textos de cada tipo, com a concordância certa. Onde os dois aparecem juntos, use "avaliação". */
+const KINDS = {
+  mock_exam: {
+    label: 'Simulado', plural: 'Simulados', create: 'Novo simulado', name: 'simulado',
+    the: 'o simulado', of: 'do simulado', to: 'a este simulado', this: 'este simulado', one: 'um simulado', its: 'dele',
+    inAll: 'nos simulados', inPrevious: 'No simulado anterior', each: 'simulado a simulado',
+  },
+  activity: {
+    label: 'Atividade', plural: 'Atividades', create: 'Nova atividade', name: 'atividade',
+    the: 'a atividade', of: 'da atividade', to: 'a esta atividade', this: 'esta atividade', one: 'uma atividade', its: 'dela',
+    inAll: 'nas atividades', inPrevious: 'Na atividade anterior', each: 'atividade a atividade',
+  },
+} satisfies Record<ExamKind, Record<string, string>>
+
+export const KIND_OPTIONS = (['mock_exam', 'activity'] as const).map((value) => ({ value, ...KINDS[value] }))
+
+export function getKind(kind: ExamKind) {
+  return KINDS[kind]
+}
 
 const SOFT = {
   danger: 'bg-[var(--level-very-critical-bg)] text-[var(--level-very-critical-fg)]',

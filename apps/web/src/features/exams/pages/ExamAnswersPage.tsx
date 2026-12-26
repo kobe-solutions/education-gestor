@@ -12,10 +12,10 @@ export function ExamAnswersPage() {
 
   if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
   if (isError || !answers) {
-    return <EmptyState icon={Users} title="Não foi possível carregar as respostas" action={<Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button>} />
+    return <EmptyState icon={Users} title="Não foi possível carregar os resultados" action={<Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button>} />
   }
   if (answers.students.length === 0) {
-    return <div className="rounded-xl border bg-card"><EmptyState icon={Users} title="Nenhum aluno nesta turma" description="Matricule os alunos na turma para lançar as respostas." /></div>
+    return <div className="rounded-xl border bg-card"><EmptyState icon={Users} title="Nenhum aluno nesta turma" description="Matricule os alunos na turma para registrar os resultados." /></div>
   }
   return <AnswerGrid key={classId} examId={exam.id} classId={classId} questions={exam.questions} students={answers.students} />
 }

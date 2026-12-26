@@ -21,7 +21,7 @@ export function ExamLayout() {
   useScrollToTop(pathname)
 
   if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
-  if (!exam) return <EmptyState icon={ChartNoAxesColumn} title="Prova não encontrada" action={<Link to="/exams" className={buttonVariants({ variant: 'outline' })}>Ver provas</Link>} />
+  if (!exam) return <EmptyState icon={ChartNoAxesColumn} title="Avaliação não encontrada" action={<Link to="/activities" className={buttonVariants({ variant: 'outline' })}>Ver simulados e atividades</Link>} />
 
   const classes = exam.classes.filter((item) => item.canAccess)
   const classId = (classes.find((item) => item.id === searchParams.get('classId')) ?? classes[0]).id
@@ -52,8 +52,8 @@ export function useClassResults() {
         <div className="rounded-xl border bg-card">
           <EmptyState
             icon={ChartNoAxesColumn}
-            title="Ainda não há respostas nesta turma"
-            action={<Link to={`/exams/${exam.id}/answers?classId=${classId}`} replace className={buttonVariants()}>Lançar respostas</Link>}
+            title="Ainda não há resultados nesta turma"
+            action={<Link to={`/activities/${exam.id}/answers?classId=${classId}`} className={buttonVariants()}>Registrar resultados</Link>}
           />
         </div>
       ),
