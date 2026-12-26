@@ -5,7 +5,21 @@ import { authorizeRoles, type TenantPayload } from '../../middlewares/authorize'
 import { getSchoolId } from '../../lib/routeHelpers'
 import { handleRouteError, successHandler, type RouteErrorMapping } from '../../lib/responseHandlers'
 import { logAudit } from '../../lib/audit'
-import { examParamsSchema, listExamsQuerySchema, saveExamSchema } from './exams.schema'
+import {
+  examClassParamsSchema,
+  examParamsSchema,
+  examResultsQuerySchema,
+  examStudentParamsSchema,
+  listExamsQuerySchema,
+  saveExamAnswersSchema,
+  saveExamSchema,
+} from './exams.schema'
+import {
+  getClassAnswersService,
+  getExamResultsService,
+  getStudentExamsService,
+  saveClassAnswersService,
+} from './examResults.service'
 import {
   createExamService,
   deleteExamService,
@@ -23,6 +37,8 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Class not found', status: 404, responseMessage: 'Turma não encontrada nesta prova ou escola.' },
   { message: 'Topic not found', status: 404, responseMessage: 'Um dos assuntos não foi encontrado nesta disciplina.' },
   { message: 'Question not found', status: 404, responseMessage: 'Uma das questões não foi encontrada ou não está disponível para você.' },
+  { message: 'Student not found', status: 404, responseMessage: 'Aluno não encontrado.' },
+  { message: 'Invalid answer', status: 400, responseMessage: 'Uma das respostas não corresponde às questões desta prova.' },
   { message: 'Invalid alternative count', status: 400, responseMessage: 'O número de alternativas não confere com a questão do banco.' },
   { message: 'Class not taught by teacher', status: 403, responseMessage: 'Você só pode incluir turmas em que leciona esta disciplina.' },
   { message: 'Exam belongs to another author', status: 403, responseMessage: 'Só quem criou a prova ou o gestor pode alterá-la.' },
@@ -93,6 +109,50 @@ export async function examsRoutes(app: FastifyInstance) {
       return successHandler(reply, 'Prova excluída com sucesso.', 200, null)
     } catch (error) {
       return handleRouteError(reply, error, 'Prova inválida.', EXAM_ERRORS)
+    }
+  })
+
+  app.get('/exams/:id/classes/:classId/answers', { preHandler }, async (request, reply) => {
+    try {
+      const { id, classId } = examClassParamsSchema.parse(request.params)
+      const answers = await getClassAnswersService(getSchoolId(request), id, classId, getViewerTeacherId(request))
+      return successHandler(reply, 'Respostas carregadas com sucesso.', 200, answers)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Prova ou turma inválida.', EXAM_ERRORS)
+    }
+  })
+
+  app.put('/exams/:id/classes/:classId/answers', { preHandler }, async (request, reply) => {
+    try {
+      const context = getAuditContext(request)
+      const { id, classId } = examClassParamsSchema.parse(request.params)
+      const input = saveExamAnswersSchema.parse(request.body)
+      const answers = await saveClassAnswersService(context.schoolId, id, classId, input, getViewerTeacherId(request))
+      await logAudit(context, 'UPDATE', 'exam_answers', id, { classId, students: input.students.length })
+      return successHandler(reply, 'Respostas salvas com sucesso.', 200, answers)
+    } catch (error) {
+      return handleRouteError(reply, error, 'As respostas são inválidas.', EXAM_ERRORS)
+    }
+  })
+
+  app.get('/exams/:id/results', { preHandler }, async (request, reply) => {
+    try {
+      const { id } = examParamsSchema.parse(request.params)
+      const { classId } = examResultsQuerySchema.parse(request.query)
+      const results = await getExamResultsService(getSchoolId(request), id, classId, getViewerTeacherId(request))
+      return successHandler(reply, 'Resultados carregados com sucesso.', 200, results)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Prova ou turma inválida.', EXAM_ERRORS)
+    }
+  })
+
+  app.get('/exams/students/:studentId', { preHandler }, async (request, reply) => {
+    try {
+      const { studentId } = examStudentParamsSchema.parse(request.params)
+      const history = await getStudentExamsService(getSchoolId(request), studentId, getViewerTeacherId(request))
+      return successHandler(reply, 'Provas do aluno carregadas com sucesso.', 200, history)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Aluno inválido.', EXAM_ERRORS)
     }
   })
 }

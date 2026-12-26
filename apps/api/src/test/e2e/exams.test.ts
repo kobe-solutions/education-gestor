@@ -3,8 +3,10 @@ import type { FastifyInstance } from 'fastify'
 import { buildTestApp, makeAdminToken, makeGestorToken, makeProfessorToken, makeSecretariaToken } from '../helpers'
 
 vi.mock('../../modules/exams/exams.service')
+vi.mock('../../modules/exams/examResults.service')
 
 import * as service from '../../modules/exams/exams.service'
+import * as resultsService from '../../modules/exams/examResults.service'
 
 const ID = 'c22120e8-c336-4f7d-8d8c-09c24947f001'
 const question = { topicId: ID, alternativeCount: 4, correctIndex: 1, questionId: null }
@@ -73,5 +75,42 @@ describe('provas', () => {
   ])('traduz "%s" para %i', async (message, status) => {
     vi.mocked(service.updateExamService).mockRejectedValue(new Error(message))
     expect((await send('professor', 'PUT', `/exams/${ID}`, body)).statusCode).toBe(status)
+  })
+})
+
+describe('respostas e resultados', () => {
+  const answersUrl = `/exams/${ID}/classes/${ID}/answers`
+  const answered = { examQuestionId: ID, status: 'answered', selectedIndex: 2 }
+  const makeStudents = (answers: object[]) => ({ students: [{ studentId: ID, status: 'present', answers }] })
+
+  it('grava as respostas em nome do professor do token', async () => {
+    vi.mocked(resultsService.saveClassAnswersService).mockResolvedValue({ students: [] })
+    expect((await send('professor', 'PUT', answersUrl, makeStudents([answered]))).statusCode).toBe(200)
+    expect(resultsService.saveClassAnswersService).toHaveBeenCalledWith('school-id', ID, ID, makeStudents([answered]), 'professor-id')
+  })
+
+  it.each([
+    ['marcada sem letra', [{ ...answered, selectedIndex: null }]],
+    ['em branco com letra', [{ ...answered, status: 'blank' }]],
+    ['repetida', [answered, answered]],
+  ])('rejeita resposta %s', async (_case, answers) => {
+    expect((await send('professor', 'PUT', answersUrl, makeStudents(answers))).statusCode).toBe(400)
+  })
+
+  it('separa a ficha do aluno das rotas da prova', async () => {
+    vi.mocked(resultsService.getStudentExamsService).mockResolvedValue({ student: { id: ID, name: 'Ana' }, exams: [], topics: [] })
+    expect((await send('gestor', 'GET', `/exams/students/${ID}`)).statusCode).toBe(200)
+    expect(resultsService.getStudentExamsService).toHaveBeenCalledWith('school-id', ID, undefined)
+  })
+
+  it('responde 404 para turma que o professor não acompanha', async () => {
+    vi.mocked(resultsService.getExamResultsService).mockRejectedValue(new Error('Class not found'))
+    expect((await send('professor', 'GET', `/exams/${ID}/results?classId=${ID}`)).statusCode).toBe(404)
+  })
+
+  it.each(['admin', 'secretaria'] as const)('nega acesso para %s', async (role) => {
+    for (const url of [answersUrl, `/exams/${ID}/results`, `/exams/students/${ID}`]) {
+      expect((await send(role, 'GET', url)).statusCode).toBe(403)
+    }
   })
 })
