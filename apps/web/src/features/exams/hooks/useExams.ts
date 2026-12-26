@@ -116,7 +116,7 @@ export function useSaveExam(id: string | undefined, onSuccess: (exam: Exam) => v
       queryClient.setQueryData(['exam', schoolKey, exam.id], exam)
       onSuccess(exam)
     },
-    errorMessage: 'Não foi possível salvar a prova.',
+    errorMessage: 'Não foi possível salvar a avaliação.',
   })
 }
 
@@ -139,7 +139,7 @@ export function useDeleteExam() {
   return useApiMutation({
     mutationFn: async (id: string) => (await api.delete<ApiSuccessResponse<null>>(`/exams/${id}`, skipErrorToast)).data,
     invalidate: EXAM_KEYS,
-    errorMessage: 'Não foi possível excluir a prova.',
+    errorMessage: 'Não foi possível excluir a avaliação.',
   })
 }
 

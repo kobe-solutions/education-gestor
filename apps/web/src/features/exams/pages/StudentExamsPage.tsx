@@ -15,7 +15,7 @@ import { PercentBar } from '../components/PercentBar'
 import { Section } from '../components/Section'
 import { useStudentExams } from '../hooks/useExams'
 import { useScrollToTop } from '../hooks/useScrollToTop'
-import { describeAnswer, formatGrade, formatPercent, getLevel, shortTopic, TOPIC_GROUPS } from '../labels'
+import { describeAnswer, formatGrade, formatPercent, getKind, getLevel, shortTopic, TOPIC_GROUPS } from '../labels'
 
 type StudentExam = StudentExamHistory['exams'][number]
 
@@ -26,14 +26,14 @@ export function StudentExamsPage() {
   useScrollToTop(studentId)
 
   if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
-  if (!data) return <EmptyState icon={ChartNoAxesColumn} title="Aluno não encontrado" action={<Link to="/exams" className={buttonVariants({ variant: 'outline' })}>Ver provas</Link>} />
+  if (!data) return <EmptyState icon={ChartNoAxesColumn} title="Aluno não encontrado" action={<Link to="/exams" className={buttonVariants({ variant: 'outline' })}>Ver análise</Link>} />
 
   const { context } = data
   const neighbors = [['Aluno anterior', data.previousStudentId], ['Próximo aluno', data.nextStudentId]] as const
   return (
     <div className="mx-auto max-w-[1180px] space-y-5">
       <Link to={context ? `/exams/${context.examId}/results${context.classId ? `?classId=${context.classId}` : ''}` : '/exams'} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />{context ? 'Resultado da turma' : 'Todas as provas'}
+        <ArrowLeft aria-hidden className="size-4" />{context ? 'Resultado da turma' : 'Análise de dados'}
       </Link>
       <PageHead
         title={data.student.name}
@@ -58,8 +58,23 @@ export function StudentExamsPage() {
           ))}
         </nav>
       )}
+      {data.kinds.length > 1 && context && (
+        <nav aria-label="Tipo" className="flex flex-wrap gap-1.5">
+          {data.kinds.map((item) => (
+            <Link
+              key={item.kind}
+              to={`/exams/students/${data.student.id}?examId=${item.examId}`}
+              replace
+              aria-current={item.kind === context.kind ? 'true' : undefined}
+              className={buttonVariants({ variant: item.kind === context.kind ? 'default' : 'outline' })}
+            >
+              {getKind(item.kind).plural}
+            </Link>
+          ))}
+        </nav>
+      )}
       {data.exams.length === 0 ? (
-        <div className="rounded-xl border bg-card"><EmptyState icon={ChartNoAxesColumn} title="Nenhuma prova lançada para este aluno" /></div>
+        <div className="rounded-xl border bg-card"><EmptyState icon={ChartNoAxesColumn} title="Nenhum resultado registrado para este aluno" /></div>
       ) : (
         <StudentProgress key={`${data.student.id}-${context?.examId}`} data={data} />
       )}
@@ -70,9 +85,10 @@ export function StudentExamsPage() {
 function StudentProgress({ data: { exams, comparison, context } }: { data: StudentExamHistory }) {
   const [examId, setExamId] = useState(context?.examId)
   const selected = exams.find((exam) => exam.id === examId) ?? exams[exams.length - 1]
+  const words = getKind(context?.kind ?? selected.kind)
   return (
     <>
-      <Section title="Evolução nas provas" description="Clique em uma prova para ver as respostas dela.">
+      <Section title={`Evolução ${words.inAll}`} description={`Clique em ${words.one} para ver as respostas ${words.its}.`}>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {exams.map((exam) => <ExamCard key={exam.id} exam={exam} selected={exam.id === selected.id} onSelect={() => setExamId(exam.id)} />)}
         </ul>
@@ -123,8 +139,8 @@ function TopicGroups({ comparison, exams }: { comparison: StudentExamHistory['co
     <Section
       title="Conteúdos: o que absorveu e o que falta"
       description={[
-        isCompared ? `Compara as duas últimas provas feitas: ${first} e ${last}.` : 'Ainda não há duas provas feitas para comparar.',
-        comparison.singleQuestionPerTopic && (isCompared ? 'Cada prova tem uma questão por assunto.' : 'A prova tem uma questão por assunto.'),
+        isCompared ? `Compara os dois últimos simulados feitos: ${first} e ${last}.` : 'Ainda não há dois simulados feitos para comparar.',
+        comparison.singleQuestionPerTopic && (isCompared ? 'Cada simulado tem uma questão por assunto.' : 'O simulado tem uma questão por assunto.'),
       ].filter(Boolean).join(' ')}
     >
       <div className={cn('grid gap-3 sm:grid-cols-2', isCompared && 'lg:grid-cols-4')}>
@@ -155,7 +171,7 @@ function Answers({ exam }: { exam: StudentExam }) {
   return (
     <Section title={`Respostas em ${exam.title}`}>
       {!exam.score ? (
-        <p className="text-sm text-muted-foreground">O aluno faltou a esta prova.</p>
+        <p className="text-sm text-muted-foreground">O aluno faltou {getKind(exam.kind).to}.</p>
       ) : (
         <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-6 gap-y-3">
           {exam.questions.map((question) => {

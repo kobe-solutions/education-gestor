@@ -127,11 +127,11 @@ export function describeAnswer(answer: ExamAnswer | undefined, correctIndex: num
 }
 
 export const TOPIC_GROUPS: Record<TopicProgressGroup, { label: string; hint: string; soft: string }> = {
-  relearn: { label: 'Precisa retomar', hint: 'Errou nas duas provas', soft: SOFT.danger },
+  relearn: { label: 'Precisa retomar', hint: 'Errou nos dois simulados', soft: SOFT.danger },
   regressed: { label: 'Regrediu', hint: 'Acertou e depois errou', soft: SOFT.warning },
   recovered: { label: 'Recuperou', hint: 'Errou e depois acertou', soft: SOFT.success },
-  mastered: { label: 'Absorvido', hint: 'Acertou nas duas provas', soft: SOFT.info },
-  not_compared: { label: 'Sem comparação', hint: 'Assunto em só uma das duas provas', soft: 'bg-muted text-muted-foreground' },
-  wrong: { label: 'Errou', hint: 'Na única prova feita', soft: SOFT.danger },
-  correct: { label: 'Acertou', hint: 'Na única prova feita', soft: SOFT.info },
+  mastered: { label: 'Absorvido', hint: 'Acertou nos dois simulados', soft: SOFT.info },
+  not_compared: { label: 'Sem comparação', hint: 'Assunto em só um dos dois simulados', soft: 'bg-muted text-muted-foreground' },
+  wrong: { label: 'Errou', hint: 'No único simulado feito', soft: SOFT.danger },
+  correct: { label: 'Acertou', hint: 'No único simulado feito', soft: SOFT.info },
 }

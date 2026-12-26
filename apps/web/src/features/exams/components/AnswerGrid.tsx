@@ -157,7 +157,7 @@ export function AnswerGrid({ examId, classId, questions, students }: AnswerGridP
         </table>
       </div>
       <p className="text-sm text-muted-foreground">
-        {launched} com respostas · {countOf(absent, 'ausente', 'ausentes')} · {rows.length - launched - absent} sem respostas lançadas
+        {launched} com resultados · {countOf(absent, 'ausente', 'ausentes')} · {rows.length - launched - absent} sem resultados registrados
       </p>
     </Section>
   )
