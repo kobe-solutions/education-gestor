@@ -14,7 +14,7 @@ describe('canAccessRoute', () => {
     expect(canAccessRoute('professor', '/classes/class-id')).toBe(true)
   })
 
-  it.each(['/pedagogical', '/questions', '/exams', '/exams/new', '/exams/exam-id/results', '/exams/students/student-id'])('libera %s só para gestor e professor', (path) => {
+  it.each(['/pedagogical', '/questions', '/exams', '/exams/new', '/exams/exam-id/results', '/exams/exam-id/map', '/exams/students/student-id'])('libera %s só para gestor e professor', (path) => {
     expect(canAccessRoute('gestor', path)).toBe(true)
     expect(canAccessRoute('professor', path)).toBe(true)
     expect(canAccessRoute('secretaria', path)).toBe(false)

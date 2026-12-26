@@ -23,7 +23,7 @@ beforeEach(() => {
   put.mockReset()
   put.mockResolvedValue({ data: { data: { students } } })
   renderWithProviders(
-    <AnswerGrid examId="e1" classId="c1" questions={questions} students={students} onDirtyChange={() => {}} />,
+    <AnswerGrid examId="e1" classId="c1" questions={questions} students={students} />,
     { mockApi: { put } },
   )
 })
@@ -37,7 +37,7 @@ describe('AnswerGrid', () => {
     fireEvent.change(cell('Aluno Um', 1), { target: { value: 'b' } })
     expect(cell('Aluno Um', 1)).toHaveValue('B')
     expect(cell('Aluno Um', 2)).toHaveFocus()
-    expect(screen.getByLabelText('Situação de Aluno Um')).toHaveValue('present')
+    expect(screen.getByRole('row', { name: /Aluno Um/ })).toHaveTextContent('0,0')
 
     fireEvent.change(cell('Aluno Um', 2), { target: { value: 'x' } })
     expect(cell('Aluno Um', 2)).toHaveValue('X')
@@ -50,6 +50,27 @@ describe('AnswerGrid', () => {
     expect(cell('Aluno Três', 1)).toHaveFocus()
     fireEvent.keyDown(cell('Aluno Três', 1), { key: 'ArrowUp' })
     expect(cell('Aluno Um', 1)).toHaveFocus()
+  })
+
+  it('avisa que marcar ausente descarta as letras e tira a nota', async () => {
+    fireEvent.change(cell('Aluno Um', 1), { target: { value: 'a' } })
+    expect(screen.getByRole('row', { name: /Aluno Um/ })).toHaveTextContent('5,0')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Aluno Um, ausente' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Aluno Um')
+    expect(cell('Aluno Um', 1)).toBeDisabled()
+    expect(screen.getByRole('row', { name: /Aluno Um/ })).toHaveTextContent('–')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar respostas' }))
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toEqual({ students: [{ studentId: 's1', status: 'absent', answers: [] }] })
+  })
+
+  it('apagar todas as letras volta o aluno para sem respostas lançadas', async () => {
+    fireEvent.change(cell('Aluno Um', 1), { target: { value: 'a' } })
+    fireEvent.change(cell('Aluno Um', 1), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar respostas' }))
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toEqual({ students: [{ studentId: 's1', status: 'pending', answers: [] }] })
   })
 
   it('salva só os alunos alterados, com branco e anulada separados', async () => {

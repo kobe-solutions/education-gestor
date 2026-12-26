@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { ChartNoAxesColumn, Library, Plus, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router'
+import { Library, Plus, X } from 'lucide-react'
 import type { Exam } from '@education-gestor/types'
-import { EmptyState } from '../../../components/EmptyState'
 import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
@@ -11,7 +10,6 @@ import { DateInput } from '../../../components/ui/date-input'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
-import { Skeleton } from '../../../components/ui/skeleton'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
 import { FilterSelect } from '../../questions/components/FilterSelect'
@@ -19,7 +17,7 @@ import { NewTopicDialog } from '../../questions/components/NewTopicDialog'
 import { useTopics, useTopicSeries } from '../../questions/hooks/useQuestions'
 import { alternativeLetter, topicLabel } from '../../questions/labels'
 import { BankQuestionsDialog } from '../components/BankQuestionsDialog'
-import { useExam, useExamOptions, useSaveExam } from '../hooks/useExams'
+import { useExamOptions, useSaveExam } from '../hooks/useExams'
 
 const MAX_QUESTIONS = 100
 const ALTERNATIVE_COUNTS = [2, 3, 4, 5]
@@ -35,23 +33,18 @@ interface QuestionRow {
 }
 
 export function ExamFormPage() {
-  const { id } = useParams()
-  const { data: exam, isLoading } = useExam(id)
-
-  if (id && isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
-  if (id && !exam?.canEdit) {
-    return (
-      <div className="space-y-4">
-        <PageHead title="Editar prova" backTo="/exams" />
-        <EmptyState icon={ChartNoAxesColumn} title="Prova não disponível para edição" description="Só quem criou a prova ou o gestor pode editá-la." />
-      </div>
-    )
-  }
-  return <ExamForm key={id ?? 'new'} exam={exam} />
+  return (
+    <div className="mx-auto max-w-[1180px] space-y-5">
+      <PageHead title="Nova prova" subtitle="Informe os dados da prova, as turmas e o gabarito com o assunto de cada questão." />
+      <ExamForm />
+    </div>
+  )
 }
 
-function ExamForm({ exam }: { exam?: Exam }) {
+/** Usado na prova nova e na aba Gabarito. */
+export function ExamForm({ exam }: { exam?: Exam }) {
   const navigate = useNavigate()
+  const { search } = useLocation()
   const locked = exam?.hasAnswers ?? false
   const [title, setTitle] = useState(exam?.title ?? '')
   const [subjectId, setSubjectId] = useState(exam?.subjectId ?? '')
@@ -73,7 +66,7 @@ function ExamForm({ exam }: { exam?: Exam }) {
   const { subjects, getClasses } = useExamOptions()
   const { data: series = [] } = useTopicSeries()
   const { data: topics = [] } = useTopics(subjectId)
-  const saveMutation = useSaveExam(exam?.id, () => navigate('/exams'))
+  const saveMutation = useSaveExam(exam?.id, (saved) => navigate(exam ? `/exams/${saved.id}/results${search}` : `/exams/${saved.id}/answers`, { replace: true }))
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
   // Turmas já incluídas continuam na lista mesmo que a pessoa não lecione nelas.
@@ -148,16 +141,14 @@ function ExamForm({ exam }: { exam?: Exam }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <PageHead title={exam ? 'Editar prova' : 'Nova prova'} subtitle="Informe os dados da prova, as turmas e o gabarito com o assunto de cada questão." />
-
+    <>
       {locked && (
         <p className="rounded-xl border bg-accent p-4 text-sm">
-          Esta prova já tem respostas lançadas. Você pode corrigir título, data, série, níveis, gabarito e assunto das questões, e os resultados são recalculados na hora.
+          Esta prova já tem respostas. Corrigir uma letra aqui refaz notas, níveis e percentuais sem relançar respostas. Também dá para corrigir título, data, série, níveis e assuntos.
         </p>
       )}
 
-      <form onSubmit={handleSubmit} onChange={() => setDirty(true)} className="space-y-4">
+      <form onSubmit={handleSubmit} onChange={() => setDirty(true)} className="space-y-5">
         <Card className="overflow-visible">
           <CardHeader><CardTitle>Dados da prova</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -256,10 +247,10 @@ function ExamForm({ exam }: { exam?: Exam }) {
                 )}
                 <Button type="button" variant="ghost" size="sm" onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
 
-                <ol className="divide-y rounded-lg border">
+                <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
                   {rows.map((row, index) => (
-                    <li key={row.key} className="relative flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-                      <span className="w-8 shrink-0 text-sm font-semibold">{index + 1}.</span>
+                    <li key={row.key} className="relative flex flex-wrap content-start items-center gap-x-2 gap-y-2.5 rounded-lg border p-3">
+                      <span className="w-7 shrink-0 text-sm font-semibold">{index + 1}.</span>
                       <fieldset className="flex shrink-0 gap-1">
                         <legend className="sr-only">Gabarito da questão {index + 1}</legend>
                         {Array.from({ length: row.alternativeCount }, (_, option) => (
@@ -276,7 +267,7 @@ function ExamForm({ exam }: { exam?: Exam }) {
                           </Button>
                         ))}
                       </fieldset>
-                      <div className="min-w-48 flex-1">
+                      <div className="order-last w-full">
                         <Select
                           value={row.topicId || null}
                           onValueChange={(value) => updateRow(row.key, { topicId: value ?? '' })}
@@ -296,16 +287,17 @@ function ExamForm({ exam }: { exam?: Exam }) {
                           type="button"
                           variant="ghost"
                           size="icon-sm"
+                          className="ml-auto"
                           aria-label={`Remover questão ${index + 1}`}
                           onClick={() => { setRows(rows.filter((item) => item.key !== row.key)); setDirty(true) }}
                         >
                           <X />
                         </Button>
                       )}
-                      {row.statement && <p className="line-clamp-2 w-full break-words pl-12 text-xs text-muted-foreground">{row.statement}</p>}
+                      {row.statement && <p className="order-last line-clamp-2 w-full break-words text-[13px] text-muted-foreground">{row.statement}</p>}
                     </li>
                   ))}
-                  {rows.length === 0 && <li className="p-4 text-sm text-muted-foreground">Nenhuma questão incluída.</li>}
+                  {rows.length === 0 && <li className="text-sm text-muted-foreground">Nenhuma questão incluída.</li>}
                 </ol>
               </>
             )}
@@ -329,7 +321,7 @@ function ExamForm({ exam }: { exam?: Exam }) {
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {pending.length > 0 && <p className="text-sm text-muted-foreground">Falta preencher: {pending.join(', ')}.</p>}
-          <Button type="button" variant="outline" onClick={() => navigate('/exams')}>Cancelar</Button>
+          <Button type="button" variant="outline" data-leaves-page onClick={() => navigate('/exams')}>Cancelar</Button>
           <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>{saveMutation.isPending ? 'Salvando…' : 'Salvar prova'}</Button>
         </div>
       </form>
@@ -359,7 +351,7 @@ function ExamForm({ exam }: { exam?: Exam }) {
           }}
         />
       )}
-    </div>
+    </>
   )
 }
 

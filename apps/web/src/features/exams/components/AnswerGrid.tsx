@@ -1,11 +1,12 @@
 import { memo, useCallback, useRef, useState } from 'react'
-import type { ExamAnswer, ExamQuestion, ExamStudentAnswers, ExamStudentStatus } from '@education-gestor/types'
+import type { ExamAnswer, ExamQuestion, ExamStudentAnswers } from '@education-gestor/types'
 import { Button } from '../../../components/ui/button'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
 import { alternativeLetter } from '../../questions/labels'
 import { useSaveAnswers } from '../hooks/useExams'
-import { markedLetter } from '../labels'
+import { calculateGrade, countOf, formatGrade, markedLetter, OUTCOME_STYLES } from '../labels'
+import { Section } from './Section'
 
 const INVALID = 'X'
 
@@ -13,7 +14,7 @@ const INVALID = 'X'
 interface GridRow {
   studentId: string
   studentName: string
-  status: ExamStudentStatus
+  absent: boolean
   cells: string[]
   dirty: boolean
 }
@@ -24,7 +25,7 @@ function toRows(students: ExamStudentAnswers[], questions: ExamQuestion[]): Grid
     return {
       studentId: student.studentId,
       studentName: student.studentName,
-      status: student.status,
+      absent: student.status === 'absent',
       dirty: false,
       cells: questions.map((question) => {
         const answer = answers.get(question.id)
@@ -40,29 +41,39 @@ function toAnswer(cell: string, examQuestionId: string): ExamAnswer {
   return { examQuestionId, status: 'answered', selectedIndex: cell.charCodeAt(0) - 65 }
 }
 
+const hasAnswers = (row: GridRow) => row.cells.some(Boolean)
+
+/** Todas as questões em branco é o mesmo que não ter lançado nada. */
+function getStatus(row: GridRow) {
+  if (row.absent) return 'absent'
+  return hasAnswers(row) ? 'present' : 'pending'
+}
+
 interface AnswerGridProps {
   examId: string
   classId: string
   questions: ExamQuestion[]
   students: ExamStudentAnswers[]
-  onDirtyChange: (dirty: boolean) => void
 }
 
-export function AnswerGrid({ examId, classId, questions, students, onDirtyChange }: AnswerGridProps) {
+export function AnswerGrid({ examId, classId, questions, students }: AnswerGridProps) {
   const [rows, setRows] = useState(() => toRows(students, questions))
   const tableRef = useRef<HTMLTableElement>(null)
+  const sentRows = useRef<GridRow[]>([])
   const dirtyRows = rows.filter((row) => row.dirty)
   useUnsavedChanges(dirtyRows.length > 0)
 
   const saveMutation = useSaveAnswers(examId, classId, (saved) => {
-    setRows(toRows(saved, questions))
-    onDirtyChange(false)
+    // Mantém o que foi digitado enquanto a gravação estava em andamento.
+    setRows((current) => toRows(saved, questions).map((fresh) => {
+      const row = current.find((item) => item.studentId === fresh.studentId)
+      return row?.dirty && !sentRows.current.includes(row) ? row : fresh
+    }))
   })
 
   const updateRow = useCallback((rowIndex: number, change: (row: GridRow) => Partial<GridRow>) => {
     setRows((current) => current.map((row, index) => (index === rowIndex ? { ...row, ...change(row), dirty: true } : row)))
-    onDirtyChange(true)
-  }, [onDirtyChange])
+  }, [])
 
   /** Vai para a célula vizinha e pula as linhas de alunos ausentes. */
   const moveFocus = useCallback((row: number, column: number, rowStep: number, columnStep: number) => {
@@ -84,30 +95,53 @@ export function AnswerGrid({ examId, classId, questions, students, onDirtyChange
   }, [questions.length])
 
   function handleSave() {
+    sentRows.current = dirtyRows
     saveMutation.mutate(dirtyRows.map((row) => ({
       studentId: row.studentId,
-      status: row.status,
-      answers: row.status === 'present' ? row.cells.map((cell, index) => toAnswer(cell, questions[index].id)) : [],
+      status: getStatus(row),
+      answers: getStatus(row) === 'present' ? row.cells.map((cell, index) => toAnswer(cell, questions[index].id)) : [],
     })))
   }
 
-  const launched = rows.filter((row) => row.status === 'present').length
-  const absent = rows.filter((row) => row.status === 'absent').length
+  const launched = rows.filter((row) => getStatus(row) === 'present').length
+  const absent = rows.filter((row) => row.absent).length
+  const discarded = rows.filter((row) => row.absent && hasAnswers(row)).map((row) => row.studentName)
+  const state = saveMutation.isPending ? 'Salvando…'
+    : saveMutation.isError ? 'Não foi possível salvar. Tente de novo.'
+      : dirtyRows.length > 0 ? 'Alterações não salvas'
+        : saveMutation.isSuccess ? 'Respostas salvas' : ''
 
   return (
-    <div className="space-y-3">
+    <Section
+      title="Lançar respostas"
+      actions={(
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="status" className={cn('text-sm font-medium', saveMutation.isError ? 'text-[var(--level-very-critical-fg)]' : 'text-muted-foreground')}>{state}</p>
+          <Button disabled={dirtyRows.length === 0 || saveMutation.isPending} onClick={handleSave}>Salvar respostas</Button>
+        </div>
+      )}
+    >
       <p id="answer-help" className="text-sm text-muted-foreground">
-        Digite a letra marcada pelo aluno. Deixe vazio para em branco e use X quando houver mais de uma letra marcada. Enter e setas mudam de célula.
+        Digite a letra marcada pelo aluno. Deixe vazio para em branco e use X para anulada. Setas mudam de célula e Enter desce.
       </p>
-      <div className="overflow-auto rounded-xl border bg-card" style={{ maxHeight: '65vh' }}>
+      {discarded.length > 0 && (
+        <p role="alert" className={cn('rounded-lg p-3 text-sm', OUTCOME_STYLES.invalid)}>
+          {discarded.join(', ')}: ao salvar como ausente, as letras já digitadas serão descartadas.
+        </p>
+      )}
+      <div className="relative overflow-auto rounded-lg border bg-card" style={{ maxHeight: '65vh' }}>
         <table ref={tableRef} className="border-separate border-spacing-0 text-sm" aria-describedby="answer-help">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 top-0 z-20 min-w-40 border-b border-r bg-card px-3 py-2 text-left font-medium sm:min-w-56">Aluno</th>
-              <th scope="col" className="sticky top-0 z-10 border-b bg-card px-2 py-2 text-left font-medium">Situação</th>
+              <th scope="col" className="sticky left-0 top-0 z-20 min-w-36 border-b border-r bg-card px-3 py-2 text-left font-semibold sm:min-w-56">Aluno</th>
+              <th scope="col" className="sticky top-0 z-10 border-b bg-card px-3 py-2 text-center font-semibold">Ausente</th>
               {questions.map((question) => (
-                <th key={question.id} scope="col" className="sticky top-0 z-10 border-b bg-card px-1 py-2 text-center font-medium">{question.number}</th>
+                <th key={question.id} scope="col" className="sticky top-0 z-10 border-b bg-card px-1 py-2 text-center font-semibold">
+                  {question.number}
+                  <span className="block font-normal text-muted-foreground" aria-label={`correta ${alternativeLetter(question.correctIndex)}`}>{alternativeLetter(question.correctIndex)}</span>
+                </th>
               ))}
+              <th scope="col" className="sticky top-0 z-10 border-b bg-card px-3 py-2 text-right font-semibold">Nota</th>
             </tr>
           </thead>
           <tbody>
@@ -117,14 +151,10 @@ export function AnswerGrid({ examId, classId, questions, students, onDirtyChange
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {launched} {launched === 1 ? 'presente' : 'presentes'} · {absent} {absent === 1 ? 'ausente' : 'ausentes'} · {rows.length - launched - absent} sem lançamento
-          {dirtyRows.length > 0 && <span className="font-medium text-foreground"> · Há alterações não salvas</span>}
-        </p>
-        <Button disabled={dirtyRows.length === 0 || saveMutation.isPending} onClick={handleSave}>{saveMutation.isPending ? 'Salvando…' : 'Salvar respostas'}</Button>
-      </div>
-    </div>
+      <p className="text-sm text-muted-foreground">
+        {launched} com respostas · {countOf(absent, 'ausente', 'ausentes')} · {rows.length - launched - absent} sem respostas lançadas
+      </p>
+    </Section>
   )
 }
 
@@ -146,11 +176,10 @@ const MOVES: Record<string, [number, number]> = {
 
 const AnswerRow = memo(function AnswerRow({ row, rowIndex, questions, onUpdate, onMove }: AnswerRowProps) {
   function setCell(column: number, value: string) {
-    onUpdate(rowIndex, (current) => ({
-      status: 'present',
-      cells: current.cells.map((cell, index) => (index === column ? value : cell)),
-    }))
+    onUpdate(rowIndex, (current) => ({ cells: current.cells.map((cell, index) => (index === column ? value : cell)) }))
   }
+
+  const correct = row.cells.filter((cell, index) => cell === alternativeLetter(questions[index].correctIndex)).length
 
   function handleChange(column: number, text: string) {
     const letter = text.trim().slice(-1).toUpperCase()
@@ -163,21 +192,17 @@ const AnswerRow = memo(function AnswerRow({ row, rowIndex, questions, onUpdate, 
 
   return (
     <tr>
-      <th scope="row" className="sticky left-0 z-10 max-w-40 truncate border-b border-r bg-card px-3 py-1 text-left font-normal sm:max-w-56" title={row.studentName}>{row.studentName}</th>
-      <td className="border-b px-2 py-1">
-        <select
-          aria-label={`Situação de ${row.studentName}`}
-          value={row.status}
-          onChange={(event) => {
-            const status = event.target.value as ExamStudentStatus
-            onUpdate(rowIndex, (current) => ({ status, cells: status === 'present' ? current.cells : current.cells.map(() => '') }))
-          }}
-          className="h-9 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-        >
-          <option value="pending">Sem lançamento</option>
-          <option value="present">Presente</option>
-          <option value="absent">Ausente</option>
-        </select>
+      <th scope="row" className="sticky left-0 z-10 max-w-36 truncate border-b border-r bg-card px-3 py-1 text-left font-normal sm:max-w-56" title={row.studentName}>{row.studentName}</th>
+      <td className="border-b p-0 text-center">
+        <label className="inline-flex size-11 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            aria-label={`${row.studentName}, ausente`}
+            checked={row.absent}
+            onChange={(event) => { const absent = event.target.checked; onUpdate(rowIndex, () => ({ absent })) }}
+            className="size-4.5 cursor-pointer accent-[hsl(var(--primary))]"
+          />
+        </label>
       </td>
       {row.cells.map((cell, column) => (
         <td key={questions[column].id} className="border-b p-0.5">
@@ -185,7 +210,7 @@ const AnswerRow = memo(function AnswerRow({ row, rowIndex, questions, onUpdate, 
             data-cell={`${rowIndex}-${column}`}
             aria-label={`${row.studentName}, questão ${questions[column].number}, de A a ${alternativeLetter(questions[column].alternativeCount - 1)}`}
             value={cell}
-            disabled={row.status === 'absent'}
+            disabled={row.absent}
             autoComplete="off"
             autoCapitalize="characters"
             onFocus={(event) => event.target.select()}
@@ -198,12 +223,13 @@ const AnswerRow = memo(function AnswerRow({ row, rowIndex, questions, onUpdate, 
             }}
             className={cn(
               // A margem evita que a célula em foco fique atrás da coluna e do cabeçalho fixos.
-              'size-9 scroll-ml-44 scroll-mt-12 rounded-md sm:scroll-ml-60 border bg-background text-center font-medium uppercase outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:bg-muted',
-              cell === INVALID && 'bg-[var(--badge-warning-bg)] text-[var(--badge-warning-fg)]',
+              'size-8 scroll-ml-40 scroll-mt-16 rounded-md border bg-background text-center font-medium uppercase outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-40 sm:scroll-ml-60',
+              cell === INVALID ? OUTCOME_STYLES.invalid : cell && cell !== alternativeLetter(questions[column].correctIndex) && OUTCOME_STYLES.wrong,
             )}
           />
         </td>
       ))}
+      <td className="border-b px-3 py-1 text-right font-semibold tabular-nums">{formatGrade(row.absent || !hasAnswers(row) ? null : calculateGrade(correct, questions.length))}</td>
     </tr>
   )
 })

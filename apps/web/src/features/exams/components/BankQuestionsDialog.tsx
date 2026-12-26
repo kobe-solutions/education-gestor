@@ -59,7 +59,7 @@ export function BankQuestionsDialog({ subjectId, usedIds, onClose, onAdd }: Bank
               const used = usedIds.includes(question.id)
               return (
                 <li key={question.id}>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:border-primary has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:ring-2 has-data-checked:ring-inset has-data-checked:ring-primary has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60">
                     <Checkbox
                       className="mt-0.5"
                       checked={used || selected.some((item) => item.id === question.id)}

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Exam,
   ExamResults,
@@ -83,27 +83,31 @@ export function useExamResults(examId: string | undefined, classId: string) {
   return useQuery({
     queryKey: ['exam-results', schoolKey, examId, classId],
     queryFn: async () => (await api.get<ApiSuccessResponse<ExamResults>>(`/exams/${examId}/results`, { params: { classId: classId || undefined } })).data.data,
-    placeholderData: keepPreviousData,
     enabled: enabled && !!examId,
   })
 }
 
-export function useStudentExams(studentId?: string) {
+export function useStudentExams(studentId: string | undefined, examId: string | undefined) {
   const { schoolKey, enabled } = useSchoolKey()
   return useQuery({
-    queryKey: ['student-exams', schoolKey, studentId],
-    queryFn: async () => (await api.get<ApiSuccessResponse<StudentExamHistory>>(`/exams/students/${studentId}`)).data.data,
+    queryKey: ['student-exams', schoolKey, studentId, examId],
+    queryFn: async () => (await api.get<ApiSuccessResponse<StudentExamHistory>>(`/exams/students/${studentId}`, { params: { examId } })).data.data,
     enabled: enabled && !!studentId,
   })
 }
 
-export function useSaveExam(id: string | undefined, onSuccess: () => void) {
+export function useSaveExam(id: string | undefined, onSuccess: (exam: Exam) => void) {
+  const queryClient = useQueryClient()
+  const { schoolKey } = useSchoolKey()
   return useApiMutation({
     mutationFn: async (input: ExamInput) => (id
       ? await api.put<ApiSuccessResponse<Exam>>(`/exams/${id}`, input, skipErrorToast)
       : await api.post<ApiSuccessResponse<Exam>>('/exams', input, skipErrorToast)).data,
     invalidate: EXAM_KEYS,
-    onSuccess,
+    onSuccess: ({ data: exam }) => {
+      queryClient.setQueryData(['exam', schoolKey, exam.id], exam)
+      onSuccess(exam)
+    },
     errorMessage: 'Não foi possível salvar a prova.',
   })
 }
