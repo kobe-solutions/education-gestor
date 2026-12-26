@@ -161,8 +161,11 @@ export async function findQuestionRepository(schoolId: string, id: string, viewe
   return question
 }
 
-export async function createQuestionRepository(data: typeof questions.$inferInsert) {
-  const [question] = await db.insert(questions).values(data).returning({ id: questions.id })
+export async function createQuestionRepository(
+  data: typeof questions.$inferInsert,
+  executor: Pick<typeof db, 'insert'> = db,
+) {
+  const [question] = await executor.insert(questions).values(data).returning({ id: questions.id })
   return question
 }
 

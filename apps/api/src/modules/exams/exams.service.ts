@@ -1,5 +1,5 @@
 import type { Exam, ExamQuestion, ExamSummary } from '@education-gestor/types'
-import { serieExistsRepository, subjectExistsRepository } from '../questions/questions.repository'
+import { createQuestionRepository, serieExistsRepository, subjectExistsRepository } from '../questions/questions.repository'
 import {
   correctExamQuestionRepository,
   countExamQuestionsRepository,
@@ -9,6 +9,7 @@ import {
   findExamRepository,
   findSchoolClassIdsRepository,
   findSubjectTopicIdsRepository,
+  linkExamQuestionRepository,
   listEnrolledStudentsRepository,
   listExamClassesRepository,
   listExamQuestionsRepository,
@@ -22,7 +23,7 @@ import {
   type ExamQuestionData,
 } from './exams.repository'
 import { summarizeLevels } from './exams.calculations'
-import type { ListExamsQuery, SaveExamInput, SaveExamQuestionInput } from './exams.schema'
+import type { AddToBankInput, ListExamsQuery, SaveExamInput, SaveExamQuestionInput } from './exams.schema'
 
 type CanTeach = (classId: string, subjectId: string) => boolean
 
@@ -219,6 +220,37 @@ export async function updateExamService(schoolId: string, id: string, input: Sav
     await replaceExamQuestionsRepository(tx, schoolId, id, questions)
   })
   return getExamService(schoolId, id, viewerTeacherId)
+}
+
+/** Cria no banco as questões avulsas já salvas. Só o professor autor pode, porque o banco exige um professor. */
+export async function addExamQuestionsToBankService(
+  schoolId: string,
+  id: string,
+  input: AddToBankInput,
+  viewerTeacherId?: string,
+) {
+  const visible = await getExamService(schoolId, id, viewerTeacherId)
+  if (!viewerTeacherId || visible.authorId !== viewerTeacherId) throw new Error('Only the author can add to bank')
+
+  const questionIds = await withLockedExamRepository(schoolId, id, async (tx) => {
+    const existing = new Map((await listExamQuestionsRepository(schoolId, [id], tx)).map((question) => [question.id, question]))
+    const created: string[] = []
+    for (const examQuestionId of input.examQuestionIds) {
+      const question = existing.get(examQuestionId)
+      if (!question) throw new Error('Question not found')
+      if (question.questionId) throw new Error('Question already in bank')
+      if (!question.statement || !question.alternatives) throw new Error('Question has no text')
+      const { topicId, statement, alternatives, correctIndex, explanation } = question
+      const bankQuestion = await createQuestionRepository(
+        { schoolId, authorId: viewerTeacherId, topicId, statement, alternatives, correctIndex, explanation, shared: input.shared },
+        tx,
+      )
+      await linkExamQuestionRepository(tx, schoolId, examQuestionId, bankQuestion.id)
+      created.push(bankQuestion.id)
+    }
+    return created
+  })
+  return { exam: await getExamService(schoolId, id, viewerTeacherId), questionIds }
 }
 
 export async function deleteExamService(schoolId: string, id: string, viewerTeacherId?: string) {

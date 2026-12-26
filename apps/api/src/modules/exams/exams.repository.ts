@@ -251,6 +251,12 @@ export async function correctExamQuestionRepository(
     .where(and(eq(examQuestions.schoolId, schoolId), eq(examQuestions.id, id)))
 }
 
+/** Liga a questão avulsa à que acabou de ser criada no banco, sem mudar o texto dela na avaliação. */
+export async function linkExamQuestionRepository(tx: Executor, schoolId: string, id: string, questionId: string) {
+  await tx.update(examQuestions).set({ questionId })
+    .where(and(eq(examQuestions.schoolId, schoolId), eq(examQuestions.id, id)))
+}
+
 export async function listEnrolledStudentsRepository(schoolId: string, classIds: string[], executor: Executor = db) {
   if (classIds.length === 0) return []
   return executor.select({ studentId: students.id, studentName: students.name, classId: classStudents.classId })

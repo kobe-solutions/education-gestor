@@ -6,6 +6,7 @@ import { getSchoolId } from '../../lib/routeHelpers'
 import { handleRouteError, successHandler, type RouteErrorMapping } from '../../lib/responseHandlers'
 import { logAudit } from '../../lib/audit'
 import {
+  addToBankSchema,
   examClassParamsSchema,
   examParamsSchema,
   examResultsQuerySchema,
@@ -22,6 +23,7 @@ import {
   saveClassAnswersService,
 } from './examResults.service'
 import {
+  addExamQuestionsToBankService,
   createExamService,
   deleteExamService,
   getExamService,
@@ -43,6 +45,9 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Invalid alternative count', status: 400, responseMessage: 'O número de alternativas não confere com a questão do banco.' },
   { message: 'Class not taught by teacher', status: 403, responseMessage: 'Você só pode incluir turmas em que leciona esta disciplina.' },
   { message: 'Exam belongs to another author', status: 403, responseMessage: 'Só quem criou a prova ou o gestor pode alterá-la.' },
+  { message: 'Only the author can add to bank', status: 403, responseMessage: 'Só o professor que criou a avaliação pode adicionar as questões ao banco.' },
+  { message: 'Question already in bank', status: 409, responseMessage: 'Esta questão já está no banco.' },
+  { message: 'Question has no text', status: 400, responseMessage: 'Escreva o enunciado e as alternativas antes de adicionar ao banco.' },
   { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
   { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, série, níveis, gabarito e assunto das questões.' },
 ]
@@ -98,6 +103,19 @@ export async function examsRoutes(app: FastifyInstance) {
       return successHandler(reply, 'Prova atualizada com sucesso.', 200, exam)
     } catch (error) {
       return handleRouteError(reply, error, 'Os dados da prova são inválidos.', EXAM_ERRORS)
+    }
+  })
+
+  app.post('/exams/:id/questions/bank', { preHandler }, async (request, reply) => {
+    try {
+      const context = getAuditContext(request)
+      const { id } = examParamsSchema.parse(request.params)
+      const input = addToBankSchema.parse(request.body)
+      const { exam, questionIds } = await addExamQuestionsToBankService(context.schoolId, id, input, getViewerTeacherId(request))
+      await Promise.all(questionIds.map((questionId) => logAudit(context, 'CREATE', 'question', questionId, { examId: id })))
+      return successHandler(reply, 'Questões adicionadas ao banco com sucesso.', 201, exam)
+    } catch (error) {
+      return handleRouteError(reply, error, 'As questões escolhidas são inválidas.', EXAM_ERRORS)
     }
   })
 

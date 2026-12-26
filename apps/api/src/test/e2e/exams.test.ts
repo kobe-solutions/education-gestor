@@ -94,6 +94,34 @@ describe('provas', () => {
   })
 })
 
+describe('levar questões ao banco', () => {
+  const url = `/exams/${ID}/questions/bank`
+
+  it('usa o professor do token e não compartilha por padrão', async () => {
+    vi.mocked(service.addExamQuestionsToBankService).mockResolvedValue({ exam: { id: ID } as never, questionIds: [] })
+    const response = await send('professor', 'POST', url, { examQuestionIds: [ID] })
+    expect(response.statusCode).toBe(201)
+    expect(response.json().data).toEqual({ id: ID })
+    expect(service.addExamQuestionsToBankService).toHaveBeenCalledWith('school-id', ID, { examQuestionIds: [ID], shared: false }, 'professor-id')
+  })
+
+  it.each([
+    ['Only the author can add to bank', 403],
+    ['Question already in bank', 409],
+    ['Question has no text', 400],
+    ['Question not found', 404],
+  ])('traduz "%s" para %i', async (message, status) => {
+    vi.mocked(service.addExamQuestionsToBankService).mockRejectedValue(new Error(message))
+    expect((await send('professor', 'POST', url, { examQuestionIds: [ID] })).statusCode).toBe(status)
+  })
+
+  it('recusa lista vazia ou repetida e nega a secretaria', async () => {
+    expect((await send('professor', 'POST', url, { examQuestionIds: [] })).statusCode).toBe(400)
+    expect((await send('professor', 'POST', url, { examQuestionIds: [ID, ID] })).statusCode).toBe(400)
+    expect((await send('secretaria', 'POST', url, { examQuestionIds: [ID] })).statusCode).toBe(403)
+  })
+})
+
 describe('respostas e resultados', () => {
   const answersUrl = `/exams/${ID}/classes/${ID}/answers`
   const answered = { examQuestionId: ID, status: 'answered', selectedIndex: 2 }

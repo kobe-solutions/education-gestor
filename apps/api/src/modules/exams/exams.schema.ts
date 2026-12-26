@@ -88,6 +88,12 @@ export const saveExamAnswersSchema = z.object({
     .refine((students) => isUnique(students.map((student) => student.studentId)), { message: 'Aluno repetido' }),
 })
 
+export const addToBankSchema = z.object({
+  examQuestionIds: z.array(z.string().uuid()).min(1, 'Escolha ao menos uma questão').max(100)
+    .refine(isUnique, { message: 'Questão repetida' }),
+  shared: z.boolean().default(false),
+})
+
 export const examParamsSchema = z.object({ id: z.string().uuid('Prova inválida') })
 export const examClassParamsSchema = examParamsSchema.extend({ classId: z.string().uuid('Turma inválida') })
 export const examStudentParamsSchema = z.object({ studentId: z.string().uuid('Aluno inválido') })
@@ -108,5 +114,6 @@ export const listExamsQuerySchema = z.object({
 
 export type SaveExamInput = z.infer<typeof saveExamSchema>
 export type SaveExamQuestionInput = SaveExamInput['questions'][number]
+export type AddToBankInput = z.infer<typeof addToBankSchema>
 export type SaveExamAnswersInput = z.infer<typeof saveExamAnswersSchema>
 export type ListExamsQuery = z.infer<typeof listExamsQuerySchema>

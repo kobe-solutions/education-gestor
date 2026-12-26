@@ -6,6 +6,7 @@ vi.mock('../../modules/questions/questions.repository')
 import * as repository from '../../modules/exams/exams.repository'
 import * as questionsRepository from '../../modules/questions/questions.repository'
 import {
+  addExamQuestionsToBankService,
   createExamService,
   deleteExamService,
   getExamService,
@@ -161,6 +162,47 @@ describe('questões avulsas', () => {
     await updateExamService(schoolId, 'exam-id', { ...change({}, { topicId: 'topic-2' }), kind: 'activity' }, teacherId)
     expect(vi.mocked(repository.updateExamRepository).mock.calls[0][3]).toMatchObject({ kind: 'activity' })
     expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-2', correctIndex: 1 })
+  })
+})
+
+describe('levar questões avulsas para o banco', () => {
+  const written = { ...question, questionId: null, ...ownText }
+  const add = (ids: string[], viewer: string | undefined = teacherId) =>
+    addExamQuestionsToBankService(schoolId, 'exam-id', { examQuestionIds: ids, shared: false }, viewer)
+
+  beforeEach(() => {
+    vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue([
+      written,
+      { ...written, id: 'eq-2', number: 2 },
+      { ...question, id: 'eq-bank', number: 3 },
+      { ...written, id: 'eq-key', number: 4, ...noText },
+    ])
+    vi.mocked(questionsRepository.createQuestionRepository).mockResolvedValueOnce({ id: 'new-1' }).mockResolvedValueOnce({ id: 'new-2' })
+  })
+
+  it('cria as questões do autor, não compartilhadas, e liga cada uma à avaliação', async () => {
+    const { questionIds } = await add(['eq-1', 'eq-2'])
+    expect(questionIds).toEqual(['new-1', 'new-2'])
+    expect(questionsRepository.createQuestionRepository).toHaveBeenCalledWith(
+      { schoolId, authorId: teacherId, topicId: 'topic-1', correctIndex: 0, shared: false, ...ownText },
+      {},
+    )
+    expect(vi.mocked(repository.linkExamQuestionRepository).mock.calls.map((call) => call.slice(2))).toEqual([['eq-1', 'new-1'], ['eq-2', 'new-2']])
+  })
+
+  it.each([
+    ['questão de outra avaliação', ['other'], 'Question not found'],
+    ['questão que já está no banco', ['eq-bank'], 'Question already in bank'],
+    ['questão só com gabarito', ['eq-key'], 'Question has no text'],
+  ])('recusa %s', async (_case, ids, message) => {
+    await expect(add(ids)).rejects.toThrow(message)
+    expect(questionsRepository.createQuestionRepository).not.toHaveBeenCalled()
+  })
+
+  it('recusa outro professor e o gestor', async () => {
+    await expect(addExamQuestionsToBankService(schoolId, 'exam-id', { examQuestionIds: ['eq-1'], shared: false })).rejects.toThrow('Only the author')
+    vi.mocked(repository.findExamRepository).mockResolvedValue({ ...exam, authorId: 'other' })
+    await expect(add(['eq-1'])).rejects.toThrow('Only the author')
   })
 })
 
