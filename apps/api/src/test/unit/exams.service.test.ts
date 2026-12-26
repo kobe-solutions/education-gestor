@@ -17,7 +17,7 @@ const schoolId = 'school-id'
 const teacherId = 'teacher-id'
 
 const exam = {
-  id: 'exam-id', title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
+  id: 'exam-id', kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
   date: '2026-12-01', authorId: teacherId, authorName: 'Ana', criticalMin: 25, intermediateMin: 50, adequateMin: 75,
 }
 const question = {
@@ -25,7 +25,7 @@ const question = {
   correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null,
 }
 const input = {
-  title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
+  kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
   criticalMin: 25, intermediateMin: 50, adequateMin: 75, classIds: ['class-a'],
   questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1' }],
 }

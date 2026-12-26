@@ -27,6 +27,7 @@ export type ExamQuestionData = Omit<typeof examQuestions.$inferInsert, 'schoolId
 
 export const examFields = {
   id: exams.id,
+  kind: exams.kind,
   title: exams.title,
   subjectId: exams.subjectId,
   subjectName: subjects.name,
@@ -65,12 +66,33 @@ function hasMatchingClass(classId?: string, viewerTeacherId?: string) {
   )
 }
 
+/** Lançamento em turma que a pessoa pode ver, com as mesmas regras de `hasMatchingClass`. */
+export function hasMatchingResult(classId?: string, viewerTeacherId?: string) {
+  return exists(
+    db.select({ one: sql`1` }).from(examParticipations)
+      .innerJoin(students, eq(examParticipations.studentId, students.id))
+      .leftJoin(timetableSlots, and(
+        eq(timetableSlots.classId, examParticipations.classId),
+        eq(timetableSlots.schoolId, examParticipations.schoolId),
+        eq(timetableSlots.subjectId, exams.subjectId),
+      ))
+      .where(and(
+        eq(examParticipations.examId, exams.id),
+        isNull(students.deletedAt),
+        classId ? eq(examParticipations.classId, classId) : undefined,
+        viewerTeacherId ? eq(timetableSlots.teacherId, viewerTeacherId) : undefined,
+      )),
+  )
+}
+
 export async function listExamsRepository(schoolId: string, query: ListExamsQuery, viewerTeacherId?: string) {
   const where = and(
     eq(exams.schoolId, schoolId),
     query.subjectId ? eq(exams.subjectId, query.subjectId) : undefined,
     query.serieId ? eq(exams.serieId, query.serieId) : undefined,
+    query.kind ? eq(exams.kind, query.kind) : undefined,
     hasMatchingClass(query.classId, viewerTeacherId),
+    query.hasResults ? hasMatchingResult(query.classId, viewerTeacherId) : undefined,
   )
   const [data, [{ total }]] = await Promise.all([
     db.select(examFields).from(exams)

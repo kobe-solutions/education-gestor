@@ -274,6 +274,13 @@
       "when": 1798310997585,
       "tag": "0038_pedagogical_monitoring",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798311889595,
+      "tag": "0039_exam_kind",
+      "breakpoints": true
     }
   ]
 }

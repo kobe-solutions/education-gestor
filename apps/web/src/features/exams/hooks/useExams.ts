@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Exam,
+  ExamKind,
   ExamResults,
   ExamStudentAnswers,
   ExamSummary,
@@ -23,6 +24,7 @@ export interface ExamFilters {
 }
 
 export interface ExamInput {
+  kind: ExamKind
   title: string
   subjectId: string
   serieId: string | null

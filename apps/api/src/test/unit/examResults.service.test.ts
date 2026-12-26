@@ -16,7 +16,7 @@ const schoolId = 'school-id'
 const teacherId = 'teacher-id'
 
 const base = {
-  id: 'exam-id', title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
+  id: 'exam-id', kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
   date: '2026-12-01', authorId: teacherId, authorName: 'Ana', criticalMin: 25, intermediateMin: 50, adequateMin: 75,
 }
 const questions = [1, 2].map((number) => ({

@@ -10,7 +10,7 @@ import * as resultsService from '../../modules/exams/examResults.service'
 
 const ID = 'c22120e8-c336-4f7d-8d8c-09c24947f001'
 const question = { topicId: ID, alternativeCount: 4, correctIndex: 1, questionId: null }
-const body = { title: 'Diagnóstica', subjectId: ID, date: '2026-12-01', classIds: [ID], questions: [question] }
+const body = { kind: 'mock_exam', title: 'Diagnóstica', subjectId: ID, date: '2026-12-01', classIds: [ID], questions: [question] }
 
 let app: FastifyInstance
 let tokens: Record<'gestor' | 'professor' | 'admin' | 'secretaria', string>
@@ -39,6 +39,14 @@ describe('provas', () => {
     expect(vi.mocked(service.listExamsService).mock.calls.map((call) => call[2])).toEqual(['professor-id', undefined])
   })
 
+  it('filtra por tipo e por resultados, sem aceitar outro valor em hasResults', async () => {
+    vi.mocked(service.listExamsService).mockResolvedValue({ data: [], total: 0 })
+    expect((await send('professor', 'GET', '/exams?kind=activity&hasResults=true')).statusCode).toBe(200)
+    expect(vi.mocked(service.listExamsService).mock.calls[0][1]).toMatchObject({ kind: 'activity', hasResults: 'true' })
+    expect((await send('professor', 'GET', '/exams?hasResults=false')).statusCode).toBe(400)
+    expect((await send('professor', 'GET', '/exams?kind=outro')).statusCode).toBe(400)
+  })
+
   it('cria a prova com as faixas padrão', async () => {
     vi.mocked(service.createExamService).mockResolvedValue({ id: ID } as never)
     expect((await send('professor', 'POST', '/exams', body)).statusCode).toBe(201)
@@ -57,6 +65,7 @@ describe('provas', () => {
   })
 
   it.each([
+    ['sem tipo', { kind: undefined }],
     ['sem turmas', { classIds: [] }],
     ['turma repetida', { classIds: [ID, ID] }],
     ['sem questões', { questions: [] }],

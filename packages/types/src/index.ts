@@ -153,6 +153,8 @@ export interface Question {
 }
 
 export type ExamLevel = 'very_critical' | 'critical' | 'intermediate' | 'adequate'
+/** `mock_exam`: simulado; `activity`: atividade */
+export type ExamKind = 'mock_exam' | 'activity'
 export type ExamAnswerStatus = 'answered' | 'blank' | 'invalid'
 /** `pending`: aluno da turma ainda sem lançamento */
 export type ExamStudentStatus = 'present' | 'absent' | 'pending'
@@ -182,6 +184,7 @@ export interface ExamQuestion {
 
 export interface ExamBase {
   id: string
+  kind: ExamKind
   title: string
   subjectId: string
   subjectName: string

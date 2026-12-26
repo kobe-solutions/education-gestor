@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+const examKind = z.enum(['mock_exam', 'activity'])
 const percentage = z.number().int().min(1).max(100)
 
 const examQuestionSchema = z
@@ -23,6 +24,7 @@ function isUnique(values: (string | null | undefined)[]) {
 
 export const saveExamSchema = z
   .object({
+    kind: examKind,
     title: z.string().trim().min(2, 'Informe o título').max(160),
     subjectId: z.string().uuid('Disciplina inválida'),
     serieId: z.string().uuid('Série inválida').nullable().default(null),
@@ -78,6 +80,9 @@ export const examResultsQuerySchema = z.object({ classId: z.string().uuid().opti
 export const studentExamsQuerySchema = z.object({ examId: z.string().uuid().optional() })
 
 export const listExamsQuerySchema = z.object({
+  kind: examKind.optional(),
+  /** Só avaliações com lançamento em turma que a pessoa pode ver */
+  hasResults: z.literal('true').optional(),
   subjectId: z.string().uuid().optional(),
   serieId: z.string().uuid().optional(),
   classId: z.string().uuid().optional(),

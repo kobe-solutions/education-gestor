@@ -126,6 +126,7 @@ export function ExamForm({ exam }: { exam?: Exam }) {
     event.preventDefault()
     if (pending.length > 0) return
     saveMutation.mutate({
+      kind: exam?.kind ?? 'mock_exam',
       title: title.trim(),
       subjectId,
       serieId: serieId || null,
