@@ -12,15 +12,17 @@ import { DateInput } from '../../../components/ui/date-input'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
+import { useAuth } from '../../../contexts/AuthContext'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
 import { FilterSelect } from '../../questions/components/FilterSelect'
 import { NewTopicDialog } from '../../questions/components/NewTopicDialog'
 import { useTopics, useTopicSeries } from '../../questions/hooks/useQuestions'
 import { alternativeLetter, topicLabel } from '../../questions/labels'
+import { AddToBankDialog } from '../components/AddToBankDialog'
 import { BankQuestionsDialog } from '../components/BankQuestionsDialog'
 import { StandaloneQuestionDialog, type StandaloneQuestion } from '../components/StandaloneQuestionDialog'
-import { useExamOptions, useSaveExam } from '../hooks/useExams'
+import { useAddExamQuestionsToBank, useExamOptions, useSaveExam } from '../hooks/useExams'
 import { getKind, KIND_OPTIONS } from '../labels'
 
 const MAX_QUESTIONS = 100
@@ -88,8 +90,13 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   const [pickingQuestions, setPickingQuestions] = useState(false)
   const [editing, setEditing] = useState<QuestionRow | 'new' | null>(null)
   const [pendingSubject, setPendingSubject] = useState<string | null>(null)
+  const [banking, setBanking] = useState<QuestionRow[] | null>(null)
   const [dirty, setDirty] = useState(false)
   const words = getKind(kind)
+  const { payload } = useAuth()
+  const canBank = !!exam && payload?.role === 'professor' && exam.authorId === payload.userId
+  const bankable = rows.filter((row) => row.id && !row.questionId && row.statement && row.alternatives)
+  const bankMutation = useAddExamQuestionsToBank(exam?.id ?? '', (saved) => { setBanking(null); onSaved?.(saved) })
 
   const { subjects, getClasses } = useExamOptions()
   const { data: series = [] } = useTopicSeries()
@@ -321,7 +328,15 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                     <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={addBlankRows}><Plus />Adicionar só gabarito</Button>
                   </div>
                 )}
-                <Button type="button" variant="ghost" size="sm" onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
+                  {canBank && bankable.length >= 2 && (
+                    <Button type="button" variant="outline" size="sm" disabled={dirty || bankMutation.isPending} onClick={() => setBanking(bankable)}>
+                      Adicionar avulsas ao banco ({bankable.length})
+                    </Button>
+                  )}
+                  {canBank && bankable.length > 0 && dirty && <p className="text-sm text-muted-foreground">Salve as alterações antes</p>}
+                </div>
 
                 <ol className="space-y-3">
                   {rows.map((row, index) => (
@@ -372,10 +387,13 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                           {topics.map((topic) => <SelectItem key={topic.id} value={topic.id}>{topicLabel(topic)}</SelectItem>)}
                         </SelectContent>
                       </Select>
-                      {!row.questionId && row.statement && !locked && (
+                      {!row.questionId && row.statement && (
                         <div className="flex flex-wrap items-center gap-2">
-                          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(row)}>Editar</Button>
-                          {!row.id && <p className="text-sm text-muted-foreground">Salve para poder adicionar ao banco.</p>}
+                          {!locked && <Button type="button" variant="outline" size="sm" onClick={() => setEditing(row)}>Editar</Button>}
+                          {canBank && row.id && (
+                            <Button type="button" variant="outline" size="sm" disabled={dirty || bankMutation.isPending} onClick={() => setBanking([row])}>Adicionar ao banco</Button>
+                          )}
+                          {canBank && !row.id && <p className="text-sm text-muted-foreground">Salve para poder adicionar ao banco.</p>}
                         </div>
                       )}
                     </li>
@@ -446,6 +464,17 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
             })))
             setPickingQuestions(false)
           }}
+        />
+      )}
+      {banking && exam && (
+        <AddToBankDialog
+          questions={banking.flatMap((row) => {
+            const question = exam.questions.find((item) => item.id === row.id)
+            return question ? [question] : []
+          })}
+          pending={bankMutation.isPending}
+          onClose={() => setBanking(null)}
+          onConfirm={(examQuestionIds, shared) => bankMutation.mutate({ examQuestionIds, shared })}
         />
       )}
       {editing && (

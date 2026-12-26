@@ -52,6 +52,7 @@ type ClassAnswers = { students: ExamStudentAnswers[] }
 // O interceptor do axios já mostra o erro da API; sem isto a mensagem apareceria duas vezes.
 const skipErrorToast = { headers: { 'X-Skip-Error-Toast': 'true' } }
 const EXAM_KEYS = [['exams'], ['exam'], ['exam-results'], ['student-exams']]
+const BANK_KEYS = [...EXAM_KEYS, ['questions']]
 
 export function useExams(filters: ExamFilters) {
   const { schoolKey, enabled } = useSchoolKey()
@@ -116,6 +117,21 @@ export function useSaveExam(id: string | undefined, onSuccess: (exam: Exam) => v
       onSuccess(exam)
     },
     errorMessage: 'Não foi possível salvar a prova.',
+  })
+}
+
+export function useAddExamQuestionsToBank(examId: string, onSuccess: (exam: Exam) => void) {
+  const queryClient = useQueryClient()
+  const { schoolKey } = useSchoolKey()
+  return useApiMutation({
+    mutationFn: async (input: { examQuestionIds: string[]; shared: boolean }) =>
+      (await api.post<ApiSuccessResponse<Exam>>(`/exams/${examId}/questions/bank`, input, skipErrorToast)).data,
+    invalidate: BANK_KEYS,
+    onSuccess: ({ data: exam }) => {
+      queryClient.setQueryData(['exam', schoolKey, exam.id], exam)
+      onSuccess(exam)
+    },
+    errorMessage: 'Não foi possível adicionar as questões ao banco.',
   })
 }
 

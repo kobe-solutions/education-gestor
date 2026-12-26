@@ -113,7 +113,8 @@ export async function examsRoutes(app: FastifyInstance) {
       const input = addToBankSchema.parse(request.body)
       const { exam, questionIds } = await addExamQuestionsToBankService(context.schoolId, id, input, getViewerTeacherId(request))
       await Promise.all(questionIds.map((questionId) => logAudit(context, 'CREATE', 'question', questionId, { examId: id })))
-      return successHandler(reply, 'Questões adicionadas ao banco com sucesso.', 201, exam)
+      const message = questionIds.length === 1 ? 'Questão adicionada ao banco' : 'Questões adicionadas ao banco'
+      return successHandler(reply, message, 201, exam)
     } catch (error) {
       return handleRouteError(reply, error, 'As questões escolhidas são inválidas.', EXAM_ERRORS)
     }
