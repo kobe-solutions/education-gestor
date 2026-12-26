@@ -58,6 +58,7 @@ const GuardianStudentProfilePage = lazy(() => import('./features/guardians/pages
 const GuardianAccountsPage = lazy(() => import('./features/guardians/pages/GuardianAccountsPage').then(m => ({ default: m.GuardianAccountsPage })))
 const FacialSettingsPage = lazy(() => import('./features/facial/pages/FacialSettingsPage').then(m => ({ default: m.FacialSettingsPage })))
 const FacialKioskPage = lazy(() => import('./features/facial/pages/FacialKioskPage').then(m => ({ default: m.FacialKioskPage })))
+const OmrCameraPage = lazy(() => import('./features/omr/pages/OmrCameraPage').then(m => ({ default: m.OmrCameraPage })))
 
 function PageLoader() {
   return (
@@ -141,6 +142,7 @@ export function App() {
                   <Route path="/academic" element={<Suspense fallback={<PageLoader />}><AcademicHubPage /></Suspense>} />
                   <Route path="/classes/:id" element={<Suspense fallback={<PageLoader />}><ClassDetailPage /></Suspense>} />
                   <Route path="/classes/:id/timetable" element={<Suspense fallback={<PageLoader />}><TimetablePage /></Suspense>} />
+                  <Route path="/omr" element={<Suspense fallback={<PageLoader />}><OmrCameraPage /></Suspense>} />
                 </Route>
 
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor', 'secretaria', 'guardian']} />}>
