@@ -258,7 +258,7 @@ function ExamForm({ exam }: { exam?: Exam }) {
 
                 <ol className="divide-y rounded-lg border">
                   {rows.map((row, index) => (
-                    <li key={row.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+                    <li key={row.key} className="relative flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
                       <span className="w-8 shrink-0 text-sm font-semibold">{index + 1}.</span>
                       <fieldset className="flex shrink-0 gap-1">
                         <legend className="sr-only">Gabarito da questão {index + 1}</legend>

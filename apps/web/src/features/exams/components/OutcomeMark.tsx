@@ -21,7 +21,7 @@ export function OutcomeMark({ answer, correctIndex }: { answer: ExamAnswer | und
   const letter = markedLetter(answer)
   const label = outcome === 'wrong' ? `Erro, marcou ${letter}` : OUTCOME_LABELS[outcome]
   return (
-    <span title={label} className={cn('inline-flex size-7 items-center justify-center rounded-md text-xs font-semibold', STYLES[outcome])}>
+    <span title={label} className={cn('relative inline-flex size-7 items-center justify-center rounded-md text-xs font-semibold', STYLES[outcome])}>
       <OutcomeSymbol outcome={outcome} letter={letter} />
       <span className="sr-only">{label}</span>
     </span>

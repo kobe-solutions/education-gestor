@@ -132,7 +132,8 @@ function AnswerMap({ results, showClass }: { results: ExamResults; showClass: bo
     <section aria-labelledby="map-title" className="space-y-3 rounded-xl border bg-card p-4">
       <h2 id="map-title" className="text-base font-semibold">Mapa de acertos</h2>
       <OutcomeLegend />
-      <div className="overflow-x-auto">
+      {/* `relative` prende os textos `sr-only` na área rolável; sem ele a página toda rola na horizontal. */}
+      <div className="relative overflow-x-auto">
         <table className="border-separate border-spacing-0 text-sm">
           <thead>
             <tr>

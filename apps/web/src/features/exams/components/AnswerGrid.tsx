@@ -197,7 +197,8 @@ const AnswerRow = memo(function AnswerRow({ row, rowIndex, questions, onUpdate, 
               onMove(rowIndex, column, ...move)
             }}
             className={cn(
-              'size-9 rounded-md border bg-background text-center font-medium uppercase outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:bg-muted',
+              // A margem evita que a célula em foco fique atrás da coluna e do cabeçalho fixos.
+              'size-9 scroll-ml-44 scroll-mt-12 rounded-md sm:scroll-ml-60 border bg-background text-center font-medium uppercase outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:bg-muted',
               cell === INVALID && 'bg-[var(--badge-warning-bg)] text-[var(--badge-warning-fg)]',
             )}
           />
