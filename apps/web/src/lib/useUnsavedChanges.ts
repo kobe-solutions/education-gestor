@@ -14,11 +14,12 @@ export function useUnsavedChanges(isDirty: boolean) {
     function handleLinkClick(e: MouseEvent) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       const target = e.target as Element | null
-      const anchor = target?.closest('a')
+      // Botões que saem da página, como o "Voltar" do cabeçalho, usam `data-leaves-page`.
+      const anchor = target?.closest('a, [data-leaves-page]')
       if (!anchor) return
       if (anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('download')) return
       const href = anchor.getAttribute('href')
-      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return
+      if (!anchor.hasAttribute('data-leaves-page') && (!href || href.startsWith('#') || href.startsWith('javascript:'))) return
       if (!window.confirm(MESSAGE)) {
         e.preventDefault()
         e.stopPropagation()

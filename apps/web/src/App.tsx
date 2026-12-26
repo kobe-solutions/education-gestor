@@ -55,6 +55,7 @@ const LessonRecordsPage = lazy(() => import('./features/lesson-records/pages/Les
 const StudentDisciplinePage = lazy(() => import('./features/student-discipline/pages/StudentDisciplinePage').then(m => ({ default: m.StudentDisciplinePage })))
 const PedagogicalHubPage = lazy(() => import('./pages/PedagogicalHubPage').then(m => ({ default: m.PedagogicalHubPage })))
 const ExamsPage = lazy(() => import('./features/exams/pages/ExamsPage').then(m => ({ default: m.ExamsPage })))
+const ExamFormPage = lazy(() => import('./features/exams/pages/ExamFormPage').then(m => ({ default: m.ExamFormPage })))
 const QuestionsPage = lazy(() => import('./features/questions/pages/QuestionsPage').then(m => ({ default: m.QuestionsPage })))
 const QuestionFormPage = lazy(() => import('./features/questions/pages/QuestionFormPage').then(m => ({ default: m.QuestionFormPage })))
 const GuardianStudentsPage = lazy(() => import('./features/guardians/pages/GuardianStudentsPage').then(m => ({ default: m.GuardianStudentsPage })))
@@ -151,6 +152,8 @@ export function App() {
                   <Route path="/lesson-records" element={<Suspense fallback={<PageLoader />}><LessonRecordsPage /></Suspense>} />
                   <Route path="/pedagogical" element={<Suspense fallback={<PageLoader />}><PedagogicalHubPage /></Suspense>} />
                   <Route path="/exams" element={<Suspense fallback={<PageLoader />}><ExamsPage /></Suspense>} />
+                  <Route path="/exams/new" element={<Suspense fallback={<PageLoader />}><ExamFormPage /></Suspense>} />
+                  <Route path="/exams/:id/edit" element={<Suspense fallback={<PageLoader />}><ExamFormPage /></Suspense>} />
                   <Route path="/questions" element={<Suspense fallback={<PageLoader />}><QuestionsPage /></Suspense>} />
                   <Route path="/student-discipline" element={<Suspense fallback={<PageLoader />}><StudentDisciplinePage /></Suspense>} />
                 </Route>
