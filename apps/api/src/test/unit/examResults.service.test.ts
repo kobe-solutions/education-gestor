@@ -50,6 +50,9 @@ beforeEach(() => {
     { participationId: 'p-ana', examQuestionId: 'q1', status: 'answered', selectedIndex: 0 },
     { participationId: 'p-ana', examQuestionId: 'q2', status: 'blank', selectedIndex: null },
   ])
+  vi.mocked(repository.listClassExamsRepository).mockResolvedValue([base])
+  vi.mocked(repository.listExamScoresRepository).mockResolvedValue([])
+  vi.mocked(repository.countExamQuestionsRepository).mockResolvedValue([])
 })
 
 describe('respostas da turma', () => {
@@ -79,6 +82,13 @@ describe('respostas da turma', () => {
     }])
   })
 
+  it('trata presente com tudo em branco como sem respostas lançadas', async () => {
+    await saveClassAnswersService(schoolId, 'exam-id', 'class-a', {
+      students: [{ studentId: 'new', status: 'present', answers: [{ examQuestionId: 'q1', status: 'blank', selectedIndex: null }] }],
+    })
+    expect(vi.mocked(repository.replaceParticipationsRepository).mock.calls[0][4][0].status).toBe('pending')
+  })
+
   it.each([
     ['aluno de fora da turma', { studentId: 'moved-in', status: 'present' as const, answers: [] }, 'Student not found'],
     ['questão de outra prova', { studentId: 'ana', status: 'present' as const, answers: [{ examQuestionId: 'other', status: 'blank' as const, selectedIndex: null }] }, 'Invalid answer'],
@@ -90,10 +100,29 @@ describe('respostas da turma', () => {
 })
 
 describe('resultados', () => {
-  it('reúne só as turmas com acesso e separa ausentes e pendentes', async () => {
-    const { summary } = await getExamResultsService(schoolId, 'exam-id', undefined, teacherId)
+  it('usa a primeira turma com acesso e separa ausentes e pendentes', async () => {
+    const { classId, summary } = await getExamResultsService(schoolId, 'exam-id', undefined, teacherId)
+    expect(classId).toBe('class-a')
     expect(vi.mocked(repository.listEnrolledStudentsRepository).mock.calls[0][1]).toEqual(['class-a'])
     expect(summary).toMatchObject({ present: 1, absent: 1, pending: 1, averageGrade: 5, blankAnswers: 1 })
+  })
+
+  it('compara com a prova anterior da turma e ignora as posteriores', async () => {
+    const makePast = (id: string, date: string) => ({ ...base, id, date })
+    vi.mocked(repository.listClassExamsRepository).mockResolvedValue([
+      makePast('first', '2026-03-01'), makePast('not-launched', '2026-06-01'), base, makePast('same-day-later', base.date),
+    ])
+    vi.mocked(repository.countExamQuestionsRepository).mockResolvedValue([{ examId: 'first', total: 4 }, { examId: 'exam-id', total: 2 }])
+    vi.mocked(repository.listExamScoresRepository).mockResolvedValue([
+      { examId: 'first', classId: 'class-a', studentId: 'ana', status: 'present', correct: 1 },
+      { examId: 'first', classId: 'class-b', studentId: 'moved-out', status: 'present', correct: 4 },
+      { examId: 'exam-id', classId: 'class-a', studentId: 'ana', status: 'present', correct: 1 },
+    ])
+    const { history, students } = await getExamResultsService(schoolId, 'exam-id', 'class-a', teacherId)
+    expect(history.map(({ id, percent }) => [id, percent])).toEqual([['first', 25], ['exam-id', 50]])
+    expect(students.map(({ studentId, previous }) => [studentId, previous])).toEqual([
+      ['ana', { correct: 1, total: 4 }], ['new', null], ['moved-out', null],
+    ])
   })
 
   it('mostra ao professor só as provas das turmas e disciplinas dele', async () => {
@@ -104,9 +133,11 @@ describe('resultados', () => {
     ])
     vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-a', subjectId: 'math' }])
 
-    const history = await getStudentExamsService(schoolId, 'ana', teacherId)
+    const history = await getStudentExamsService(schoolId, 'ana', undefined, teacherId)
     expect(history.exams.map((item) => [item.id, item.score?.grade])).toEqual([['exam-id', 5]])
-    expect(history.topics).toMatchObject([{ topicId: 't1', points: [{ correct: 1, total: 2, percent: 50 }] }])
+    expect(history.context).toMatchObject({ examId: 'exam-id', classId: 'class-a', subjectId: 'math' })
+    expect([history.previousStudentId, history.nextStudentId]).toEqual([null, 'new'])
+    expect(history.comparison.topics).toMatchObject([{ topicId: 't1', group: 'wrong' }])
   })
 
   it('responde como inexistente para aluno que o professor não acompanha', async () => {
@@ -114,6 +145,6 @@ describe('resultados', () => {
     vi.mocked(repository.listStudentExamsRepository).mockResolvedValue([])
     vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-z', subjectId: 'math' }])
     vi.mocked(repository.listStudentClassIdsRepository).mockResolvedValue(['class-a'])
-    await expect(getStudentExamsService(schoolId, 'ana', teacherId)).rejects.toThrow('Student not found')
+    await expect(getStudentExamsService(schoolId, 'ana', undefined, teacherId)).rejects.toThrow('Student not found')
   })
 })

@@ -9,8 +9,10 @@ import {
   findExamRepository,
   findSchoolClassIdsRepository,
   findSubjectTopicIdsRepository,
+  listEnrolledStudentsRepository,
   listExamClassesRepository,
   listExamQuestionsRepository,
+  listExamScoresRepository,
   listExamsRepository,
   listTeacherAssignmentsRepository,
   replaceExamQuestionsRepository,
@@ -19,6 +21,7 @@ import {
   type ExamData,
   type ExamQuestionData,
 } from './exams.repository'
+import { summarizeLevels } from './exams.calculations'
 import type { ListExamsQuery, SaveExamInput, SaveExamQuestionInput } from './exams.schema'
 
 type CanTeach = (classId: string, subjectId: string) => boolean
@@ -42,18 +45,33 @@ function toExamQuestion({ examId: _examId, ...question }: ExamQuestion & { examI
 export async function listExamsService(schoolId: string, query: ListExamsQuery, viewerTeacherId?: string) {
   const { data, total } = await listExamsRepository(schoolId, query, viewerTeacherId)
   const ids = data.map((exam) => exam.id)
-  const [canTeach, classes, questionCounts] = await Promise.all([
+  const [canTeach, classes, questionCounts, scores] = await Promise.all([
     getClassAccess(schoolId, viewerTeacherId),
     listExamClassesRepository(schoolId, ids),
     countExamQuestionsRepository(schoolId, ids),
+    listExamScoresRepository(schoolId, ids),
   ])
+  const enrolled = await listEnrolledStudentsRepository(schoolId, [...new Set(classes.map((item) => item.id))])
   const summaries: ExamSummary[] = data.map((exam) => {
     const visible = classes.filter((item) => item.examId === exam.id && canTeach(item.id, exam.subjectId))
+    const questionCount = questionCounts.find((item) => item.examId === exam.id)?.total ?? 0
+    const examScores = scores.filter((item) => item.examId === exam.id)
+    const launchedIds = new Set(examScores.map((item) => item.studentId))
     return {
       ...exam,
-      classes: visible.map(({ id, name }) => ({ id, name })),
-      questionCount: questionCounts.find((item) => item.examId === exam.id)?.total ?? 0,
-      answeredCount: visible.reduce((sum, item) => sum + item.presentCount, 0),
+      questionCount,
+      classes: visible.map(({ id, name }) => {
+        const classScores = examScores.filter((item) => item.classId === id)
+        const present = classScores.filter((item) => item.status === 'present')
+        const pending = enrolled.filter((item) => item.classId === id && !launchedIds.has(item.studentId)).length
+        return {
+          id,
+          name,
+          total: classScores.length + pending,
+          absent: classScores.length - present.length,
+          ...summarizeLevels(present.map((item) => item.correct), questionCount, exam),
+        }
+      }),
       canEdit: canEdit(exam, viewerTeacherId),
     }
   })

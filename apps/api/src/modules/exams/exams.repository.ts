@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, exists, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 import type { ExamAnswer } from '@education-gestor/types'
 import { db } from '../../db'
 import {
@@ -96,14 +96,13 @@ export async function findExamRepository(schoolId: string, id: string, executor:
   return exam
 }
 
-/** Turmas das provas, com a quantidade de alunos presentes e de lançamentos (presentes e ausentes). */
+/** Turmas das provas, com a quantidade de lançamentos (presentes e ausentes). */
 export async function listExamClassesRepository(schoolId: string, examIds: string[], executor: Executor = db) {
   if (examIds.length === 0) return []
   return executor.select({
     examId: examClasses.examId,
     id: schoolClasses.id,
     name: schoolClasses.name,
-    presentCount: sql<number>`(count(${examParticipations.id}) filter (where ${examParticipations.status} = 'present'))::int`,
     participationCount: sql<number>`count(${examParticipations.id})::int`,
   }).from(examClasses)
     .innerJoin(schoolClasses, eq(examClasses.classId, schoolClasses.id))
@@ -258,6 +257,52 @@ export async function listExamParticipationsRepository(schoolId: string, examId:
       eq(examParticipations.examId, examId),
       isNull(students.deletedAt),
     ))
+}
+
+/** Lançamentos de várias provas com o total de acertos, somado no banco para não trazer cada resposta. */
+export async function listExamScoresRepository(schoolId: string, examIds: string[]) {
+  if (examIds.length === 0) return []
+  return db.select({
+    examId: examParticipations.examId,
+    classId: examParticipations.classId,
+    studentId: examParticipations.studentId,
+    status: examParticipations.status,
+    correct: sql<number>`(count(*) filter (where ${examAnswers.status} = 'answered' and ${examAnswers.selectedIndex} = ${examQuestions.correctIndex}))::int`,
+  }).from(examParticipations)
+    .innerJoin(students, eq(examParticipations.studentId, students.id))
+    .leftJoin(examAnswers, eq(examAnswers.participationId, examParticipations.id))
+    .leftJoin(examQuestions, eq(examAnswers.examQuestionId, examQuestions.id))
+    .where(and(
+      eq(examParticipations.schoolId, schoolId),
+      inArray(examParticipations.examId, examIds),
+      isNull(students.deletedAt),
+    ))
+    .groupBy(examParticipations.id)
+}
+
+/** Provas da turma na mesma disciplina e série, da mais antiga até a data da prova informada. */
+export async function listClassExamsRepository(
+  schoolId: string,
+  exam: { subjectId: string; serieId: string | null; date: string },
+  classId: string,
+) {
+  return db.select({
+    id: exams.id,
+    title: exams.title,
+    date: exams.date,
+    criticalMin: exams.criticalMin,
+    intermediateMin: exams.intermediateMin,
+    adequateMin: exams.adequateMin,
+  }).from(exams)
+    .innerJoin(examClasses, eq(examClasses.examId, exams.id))
+    .where(and(
+      eq(exams.schoolId, schoolId),
+      eq(examClasses.classId, classId),
+      eq(exams.subjectId, exam.subjectId),
+      exam.serieId ? eq(exams.serieId, exam.serieId) : isNull(exams.serieId),
+      lte(exams.date, exam.date),
+    ))
+    .orderBy(asc(exams.date), asc(exams.createdAt), asc(exams.id))
 }
 
 export async function listAnswersRepository(schoolId: string, participationIds: string[], executor: Executor = db) {

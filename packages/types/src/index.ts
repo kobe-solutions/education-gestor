@@ -196,11 +196,24 @@ export interface ExamBase {
   adequateMin: number
 }
 
+export interface ExamLevelSummary {
+  present: number
+  levels: Record<ExamLevel, number>
+  /** Média do percentual de acertos dos presentes; nulo sem respostas */
+  percent: number | null
+}
+
+export interface ExamClassSummary extends ExamLevelSummary {
+  id: string
+  name: string
+  /** Alunos da turma, com ou sem lançamento */
+  total: number
+  absent: number
+}
+
 export interface ExamSummary extends ExamBase {
-  classes: { id: string; name: string }[]
+  classes: ExamClassSummary[]
   questionCount: number
-  /** Alunos presentes com respostas lançadas */
-  answeredCount: number
   canEdit: boolean
 }
 
@@ -250,25 +263,64 @@ export interface ExamStudentResult extends ExamStudentAnswers {
   className: string
   /** Nulo para ausentes e alunos sem lançamento */
   score: ExamScore | null
+  /** Resultado na prova anterior da turma; nulo se o aluno não a fez */
+  previous: { correct: number; total: number } | null
+}
+
+export interface ExamQuestionResult extends ExamQuestion {
+  correct: number
+  percent: number | null
+  /** Quantos alunos marcaram cada alternativa, na ordem das letras */
+  optionCounts: number[]
+  blank: number
+  invalid: number
+}
+
+export interface ExamHistoryItem extends ExamLevelSummary {
+  id: string
+  title: string
+  date: string
 }
 
 export interface ExamResults {
+  classId: string
   summary: {
     present: number
     absent: number
     pending: number
+    /** Alunos com menos de 50% de acertos, sejam quais forem as faixas da prova */
+    belowHalf: number
     blankAnswers: number
     averageGrade: number | null
     averagePercent: number | null
     levels: Record<ExamLevel, number>
   }
-  questions: (ExamQuestion & { correct: number; percent: number | null })[]
+  /** Provas da mesma turma, disciplina e série, da mais antiga até esta */
+  history: ExamHistoryItem[]
+  questions: ExamQuestionResult[]
   topics: ExamTopicResult[]
   students: ExamStudentResult[]
 }
 
+/** `wrong` e `correct` só aparecem quando o aluno fez uma única prova */
+export type TopicProgressGroup = 'relearn' | 'regressed' | 'recovered' | 'mastered' | 'not_compared' | 'wrong' | 'correct'
+
+export interface StudentTopicComparison {
+  /** As duas últimas provas feitas, da mais antiga para a mais recente */
+  examIds: string[]
+  singleQuestionPerTopic: boolean
+  topics: { topicId: string; topicCode: string | null; topicName: string; group: TopicProgressGroup }[]
+}
+
 export interface StudentExamHistory {
   student: { id: string; name: string }
+  /** Prova e turma de onde vêm a disciplina e a ordem dos alunos; nulo sem nenhuma prova */
+  context: { examId: string; subjectId: string; subjectName: string; classId: string | null; className: string | null } | null
+  previousStudentId: string | null
+  nextStudentId: string | null
+  /** Disciplinas em que o aluno tem provas, com a prova mais recente de cada uma */
+  subjects: { id: string; name: string; examId: string }[]
+  /** Provas da disciplina, da mais antiga para a mais recente */
   exams: (ExamBase & {
     className: string
     status: 'present' | 'absent'
@@ -276,13 +328,7 @@ export interface StudentExamHistory {
     questions: ExamQuestion[]
     answers: ExamAnswer[]
   })[]
-  topics: {
-    topicId: string
-    topicCode: string | null
-    topicName: string
-    subjectName: string
-    points: { examId: string; title: string; date: string; correct: number; total: number; percent: number }[]
-  }[]
+  comparison: StudentTopicComparison
 }
 
 export interface StudentOccurrence {

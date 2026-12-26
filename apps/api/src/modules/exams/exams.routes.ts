@@ -13,6 +13,7 @@ import {
   listExamsQuerySchema,
   saveExamAnswersSchema,
   saveExamSchema,
+  studentExamsQuerySchema,
 } from './exams.schema'
 import {
   getClassAnswersService,
@@ -149,7 +150,8 @@ export async function examsRoutes(app: FastifyInstance) {
   app.get('/exams/students/:studentId', { preHandler }, async (request, reply) => {
     try {
       const { studentId } = examStudentParamsSchema.parse(request.params)
-      const history = await getStudentExamsService(getSchoolId(request), studentId, getViewerTeacherId(request))
+      const { examId } = studentExamsQuerySchema.parse(request.query)
+      const history = await getStudentExamsService(getSchoolId(request), studentId, examId, getViewerTeacherId(request))
       return successHandler(reply, 'Provas do aluno carregadas com sucesso.', 200, history)
     } catch (error) {
       return handleRouteError(reply, error, 'Aluno inválido.', EXAM_ERRORS)

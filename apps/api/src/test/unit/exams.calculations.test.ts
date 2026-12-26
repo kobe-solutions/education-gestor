@@ -6,6 +6,7 @@ import {
   calculateResults,
   calculateScore,
   calculateTopics,
+  compareTopics,
 } from '../../modules/exams/exams.calculations'
 
 const thresholds = { criticalMin: 25, intermediateMin: 50, adequateMin: 75 }
@@ -25,7 +26,7 @@ const blank = (number: number): ExamAnswer => ({ examQuestionId: `q${number}`, s
 const invalid = (number: number): ExamAnswer => ({ examQuestionId: `q${number}`, status: 'invalid', selectedIndex: null })
 
 function makeStudent(id: string, status: 'present' | 'absent' | 'pending', answers: ExamAnswer[] = []) {
-  return { studentId: id, studentName: id, classId: 'c1', className: '5º A', status, answers }
+  return { studentId: id, studentName: id, classId: 'c1', className: '5º A', status, answers, previous: null }
 }
 
 describe('nota e nível em 26 questões', () => {
@@ -82,7 +83,7 @@ describe('calculateResults', () => {
   it('deixa ausentes e alunos sem lançamento fora das médias', () => {
     const { summary, students: results } = calculateResults(questions, students, thresholds)
     expect(summary).toEqual({
-      present: 2, absent: 1, pending: 1, blankAnswers: 1, averageGrade: 5, averagePercent: 50,
+      present: 2, absent: 1, pending: 1, belowHalf: 1, blankAnswers: 1, averageGrade: 5, averagePercent: 50,
       levels: { very_critical: 1, critical: 0, intermediate: 0, adequate: 1 },
     })
     expect(results.map((student) => student.score?.correct ?? null)).toEqual([2, 0, null, null])
@@ -95,9 +96,59 @@ describe('calculateResults', () => {
     expect(byQuestion.map((question) => question.percent)).toEqual([50, 50])
   })
 
+  it('conta quantos marcaram cada alternativa, em branco e anulada', () => {
+    const { questions: byQuestion } = calculateResults([makeQuestion(1)], [
+      makeStudent('a', 'present', [answer(1, 0)]),
+      makeStudent('b', 'present', [answer(1, 2)]),
+      makeStudent('c', 'present', [answer(1, 2)]),
+      makeStudent('d', 'present', [invalid(1)]),
+      makeStudent('e', 'present'),
+      makeStudent('f', 'absent'),
+    ], thresholds)
+    expect(byQuestion[0]).toMatchObject({ optionCounts: [1, 0, 2, 0], invalid: 1, blank: 1, correct: 1, percent: 20 })
+  })
+
   it('não inventa médias sem alunos presentes', () => {
     const { summary, topics } = calculateResults(questions, [makeStudent('c', 'absent')], thresholds)
     expect(summary).toMatchObject({ averageGrade: null, averagePercent: null })
     expect(topics[0].percent).toBeNull()
+  })
+})
+
+describe('compareTopics', () => {
+  /** Uma questão por assunto; `hits` diz se o aluno acertou cada uma. */
+  function makeExam(id: string, hits: Record<string, boolean>) {
+    const topics = Object.entries(hits)
+    return {
+      id,
+      questions: topics.map(([topic], index) => makeQuestion(index + 1, { topicId: topic, topicCode: topic, topicName: topic })),
+      answers: topics.map(([, hit], index) => answer(index + 1, hit ? 0 : 1)),
+    }
+  }
+  const groupsOf = (exams: ReturnType<typeof makeExam>[]) =>
+    Object.fromEntries(compareTopics(exams).topics.map(({ topicId, group }) => [topicId, group]))
+
+  it('separa os quatro grupos pelas duas últimas provas feitas', () => {
+    const exams = [
+      makeExam('old', { A: true, B: false, C: true, D: false }),
+      makeExam('e1', { A: false, B: true, C: false, D: true, E: true }),
+      makeExam('e2', { A: false, B: false, C: true, D: true, F: false }),
+    ]
+    expect(groupsOf(exams)).toEqual({
+      A: 'relearn', B: 'regressed', C: 'recovered', D: 'mastered', E: 'not_compared', F: 'not_compared',
+    })
+    expect(compareTopics(exams)).toMatchObject({ examIds: ['e1', 'e2'], singleQuestionPerTopic: true })
+  })
+
+  it('com uma só prova, separa apenas acertos e erros', () => {
+    expect(groupsOf([makeExam('e1', { A: false, B: true })])).toEqual({ A: 'wrong', B: 'correct' })
+    expect(compareTopics([])).toEqual({ examIds: [], singleQuestionPerTopic: true, topics: [] })
+  })
+
+  it('exige mais da metade quando o assunto tem várias questões', () => {
+    const questions = [makeQuestion(1), makeQuestion(2)]
+    const half = { id: 'half', questions, answers: [answer(1, 0), answer(2, 1)] }
+    const full = { id: 'full', questions, answers: [answer(1, 0), answer(2, 0)] }
+    expect(compareTopics([half, full])).toMatchObject({ singleQuestionPerTopic: false, topics: [{ group: 'recovered' }] })
   })
 })

@@ -75,6 +75,8 @@ export const examClassParamsSchema = examParamsSchema.extend({ classId: z.string
 export const examStudentParamsSchema = z.object({ studentId: z.string().uuid('Aluno inválido') })
 export const examResultsQuerySchema = z.object({ classId: z.string().uuid().optional() })
 
+export const studentExamsQuerySchema = z.object({ examId: z.string().uuid().optional() })
+
 export const listExamsQuerySchema = z.object({
   subjectId: z.string().uuid().optional(),
   serieId: z.string().uuid().optional(),

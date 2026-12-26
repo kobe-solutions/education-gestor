@@ -1,11 +1,14 @@
 import type {
   ExamAnswer,
   ExamLevel,
+  ExamLevelSummary,
   ExamQuestion,
   ExamResults,
   ExamScore,
   ExamStudentResult,
   ExamTopicResult,
+  StudentTopicComparison,
+  TopicProgressGroup,
 } from '@education-gestor/types'
 
 export type LevelThresholds = { criticalMin: number; intermediateMin: number; adequateMin: number }
@@ -56,6 +59,17 @@ export function calculateScore(questions: Key[], answers: ExamAnswer[], threshol
   }
 }
 
+/** Alunos por nível e percentual médio; cada aluno presente tem o mesmo peso. */
+export function summarizeLevels(correctCounts: number[], total: number, thresholds: LevelThresholds): ExamLevelSummary {
+  const levels: Record<ExamLevel, number> = { very_critical: 0, critical: 0, intermediate: 0, adequate: 0 }
+  for (const correct of correctCounts) levels[calculateLevel(correct, total, thresholds)] += 1
+  return {
+    present: correctCounts.length,
+    levels,
+    percent: average(correctCounts.map((correct) => (total === 0 ? 0 : (correct / total) * 100))),
+  }
+}
+
 /** Domínio de cada assunto, do mais fraco para o mais forte. Recebe só as respostas dos alunos presentes. */
 export function calculateTopics(
   questions: Pick<ExamQuestion, 'id' | 'correctIndex' | 'topicId' | 'topicCode' | 'topicName'>[],
@@ -85,34 +99,83 @@ export function calculateTopics(
     .sort((a, b) => a.correct * b.total - b.correct * a.total || a.topicName.localeCompare(b.topicName, 'pt-BR'))
 }
 
+/** Quantos alunos marcaram cada alternativa. Questão sem registro conta como em branco. */
+export function countAnswers(question: Pick<ExamQuestion, 'id' | 'alternativeCount'>, presentAnswers: ExamAnswer[][]) {
+  const optionCounts = Array.from({ length: question.alternativeCount }, () => 0)
+  let blank = 0
+  let invalid = 0
+  for (const answers of presentAnswers) {
+    const answer = answers.find((item) => item.examQuestionId === question.id)
+    if (answer?.status === 'answered' && answer.selectedIndex !== null) optionCounts[answer.selectedIndex] += 1
+    else if (answer?.status === 'invalid') invalid += 1
+    else blank += 1
+  }
+  return { optionCounts, blank, invalid }
+}
+
+type TakenExam = {
+  id: string
+  questions: Pick<ExamQuestion, 'id' | 'correctIndex' | 'topicId' | 'topicCode' | 'topicName'>[]
+  answers: ExamAnswer[]
+}
+
+/**
+ * Compara os assuntos das duas últimas provas que o aluno fez (`exams` vem da mais antiga para a mais recente).
+ * Com mais de uma questão do assunto, vale como acerto quando ele acerta mais da metade.
+ */
+export function compareTopics(exams: TakenExam[]): StudentTopicComparison {
+  const compared = exams.slice(-2)
+  const results = compared.map((exam) => new Map(calculateTopics(exam.questions, [exam.answers]).map((topic) => [topic.topicId, topic])))
+  const topics = new Map(results.flatMap((result) => [...result]))
+
+  function getGroup(topicId: string): TopicProgressGroup {
+    const [first, last] = results.map((result) => {
+      const topic = result.get(topicId)
+      return topic && topic.correct * 2 > topic.total
+    })
+    if (results.length === 1) return first ? 'correct' : 'wrong'
+    if (first === undefined || last === undefined) return 'not_compared'
+    if (last) return first ? 'mastered' : 'recovered'
+    return first ? 'regressed' : 'relearn'
+  }
+
+  return {
+    examIds: compared.map((exam) => exam.id),
+    singleQuestionPerTopic: results.every((result) => [...result.values()].every((topic) => topic.questionCount === 1)),
+    topics: [...topics.values()]
+      .map(({ topicId, topicCode, topicName }) => ({ topicId, topicCode, topicName, group: getGroup(topicId) }))
+      .sort((a, b) => `${a.topicCode ?? ''} ${a.topicName}`.localeCompare(`${b.topicCode ?? ''} ${b.topicName}`, 'pt-BR', { numeric: true })),
+  }
+}
+
 export function calculateResults(
   questions: ExamQuestion[],
   students: Omit<ExamStudentResult, 'score'>[],
   thresholds: LevelThresholds,
-): ExamResults {
+): Omit<ExamResults, 'classId' | 'history'> {
   const results = students.map((student) => ({
     ...student,
     score: student.status === 'present' ? calculateScore(questions, student.answers, thresholds) : null,
   }))
   const scores = results.flatMap((student) => (student.score ? [student.score] : []))
   const presentAnswers = results.filter((student) => student.score).map((student) => student.answers)
-  const levels: Record<ExamLevel, number> = { very_critical: 0, critical: 0, intermediate: 0, adequate: 0 }
-  for (const score of scores) levels[score.level] += 1
+  const { present, levels, percent } = summarizeLevels(scores.map((score) => score.correct), questions.length, thresholds)
 
   return {
     summary: {
-      present: scores.length,
+      present,
       absent: results.filter((student) => student.status === 'absent').length,
       pending: results.filter((student) => student.status === 'pending').length,
+      belowHalf: scores.filter((score) => score.correct * 2 < score.total).length,
       blankAnswers: scores.reduce((sum, score) => sum + score.blank, 0),
       averageGrade: average(scores.map((score) => score.grade)),
-      averagePercent: average(scores.map((score) => (score.total === 0 ? 0 : (score.correct / score.total) * 100))),
+      averagePercent: percent,
       levels,
     },
     questions: questions.map((question) => {
-      const correct = presentAnswers.filter((answers) =>
-        isCorrect(answers.find((answer) => answer.examQuestionId === question.id), question.correctIndex)).length
-      return { ...question, correct, percent: toPercent(correct, presentAnswers.length) }
+      const counts = countAnswers(question, presentAnswers)
+      const correct = counts.optionCounts[question.correctIndex]
+      return { ...question, ...counts, correct, percent: toPercent(correct, presentAnswers.length) }
     }),
     topics: calculateTopics(questions, presentAnswers),
     students: results,

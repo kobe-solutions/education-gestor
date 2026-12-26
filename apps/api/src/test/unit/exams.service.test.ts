@@ -31,7 +31,7 @@ const input = {
 }
 
 function makeClass(id: string, participationCount = 0) {
-  return { examId: 'exam-id', id, name: id, presentCount: participationCount, participationCount }
+  return { examId: 'exam-id', id, name: id, participationCount }
 }
 
 beforeEach(() => {
@@ -56,15 +56,31 @@ describe('acesso às provas', () => {
     await expect(getExamService(schoolId, 'exam-id')).resolves.toMatchObject({ id: 'exam-id', canEdit: true })
   })
 
-  it('mostra na lista só as turmas e respostas que o professor acompanha', async () => {
+  it('mostra na lista só as turmas que o professor acompanha, com os totais de cada uma', async () => {
     vi.mocked(repository.listExamsRepository).mockResolvedValue({ data: [exam], total: 1 })
-    vi.mocked(repository.countExamQuestionsRepository).mockResolvedValue([{ examId: 'exam-id', total: 1 }])
-    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 3), makeClass('class-b', 5)])
+    vi.mocked(repository.countExamQuestionsRepository).mockResolvedValue([{ examId: 'exam-id', total: 4 }])
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 3), makeClass('class-b')])
+    vi.mocked(repository.listExamScoresRepository).mockResolvedValue([
+      { examId: 'exam-id', classId: 'class-a', studentId: 's1', status: 'present', correct: 4 },
+      { examId: 'exam-id', classId: 'class-a', studentId: 's2', status: 'present', correct: 1 },
+      { examId: 'exam-id', classId: 'class-a', studentId: 'moved', status: 'absent', correct: 0 },
+    ])
+    // 'moved' fez a prova na turma A e hoje está na B: só conta na A.
+    vi.mocked(repository.listEnrolledStudentsRepository).mockResolvedValue([
+      { studentId: 's1', studentName: 'Um', classId: 'class-a' },
+      { studentId: 's2', studentName: 'Dois', classId: 'class-a' },
+      { studentId: 's3', studentName: 'Três', classId: 'class-a' },
+      { studentId: 'moved', studentName: 'Quatro', classId: 'class-b' },
+    ])
 
     const asTeacher = await listExamsService(schoolId, { page: 1, limit: 20 }, teacherId)
     const asManager = await listExamsService(schoolId, { page: 1, limit: 20 })
-    expect(asTeacher.data[0]).toMatchObject({ classes: [{ id: 'class-a', name: 'class-a' }], answeredCount: 3 })
-    expect(asManager.data[0]).toMatchObject({ answeredCount: 8 })
+    const classA = {
+      id: 'class-a', name: 'class-a', total: 4, present: 2, absent: 1, percent: 62.5,
+      levels: { very_critical: 0, critical: 1, intermediate: 0, adequate: 1 },
+    }
+    expect(asTeacher.data[0].classes).toEqual([classA])
+    expect(asManager.data[0].classes).toMatchObject([classA, { id: 'class-b', total: 0, present: 0, percent: null }])
   })
 
   it('impede o professor de alterar ou excluir prova de outro autor', async () => {

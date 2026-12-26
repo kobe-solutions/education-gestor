@@ -98,9 +98,9 @@ describe('respostas e resultados', () => {
   })
 
   it('separa a ficha do aluno das rotas da prova', async () => {
-    vi.mocked(resultsService.getStudentExamsService).mockResolvedValue({ student: { id: ID, name: 'Ana' }, exams: [], topics: [] })
-    expect((await send('gestor', 'GET', `/exams/students/${ID}`)).statusCode).toBe(200)
-    expect(resultsService.getStudentExamsService).toHaveBeenCalledWith('school-id', ID, undefined)
+    vi.mocked(resultsService.getStudentExamsService).mockResolvedValue({} as never)
+    expect((await send('gestor', 'GET', `/exams/students/${ID}?examId=${ID}`)).statusCode).toBe(200)
+    expect(resultsService.getStudentExamsService).toHaveBeenCalledWith('school-id', ID, ID, undefined)
   })
 
   it('responde 404 para turma que o professor não acompanha', async () => {
