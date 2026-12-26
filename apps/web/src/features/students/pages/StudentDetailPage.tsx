@@ -28,6 +28,7 @@ import { Breadcrumbs } from '../../../components/Breadcrumbs'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useStudentOccurrences, useStudentWarnings } from '../../student-discipline/hooks/useStudentDiscipline'
+import { FacialStudentCard } from '../../facial/components/FacialStudentCard'
 
 function getInitials(name: string) {
   return name
@@ -293,6 +294,12 @@ export function StudentDetailPage() {
             </Card>
           )}
 
+          {payload?.role === 'gestor' && (
+            <FacialStudentCard
+              studentId={student.id}
+              studentName={student.name}
+            />
+          )}
         </div>
 
         {/* Coluna Lateral (1 terço no desktop) */}

@@ -15,6 +15,7 @@ import {
   Info,
   RotateCcw,
   AlertCircle,
+  ScanFace,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { useTeacherDashboard, useTeacherDisplayName, type TeacherClass, type AttendanceSummaryEntry } from '../hooks/useTeacherDashboard'
@@ -39,6 +40,7 @@ import {
 import { parseLocalDate, formatDateBR } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
 import { useDraftState } from '../../../lib/useDraftForm'
+import { useClassFacialCheckins } from '../../facial/hooks/useFacial'
 
 const EMPTY_ATTENDANCE: Record<string, boolean> = {}
 
@@ -70,6 +72,12 @@ function getAvatarColor(name: string) {
 function formatWeekday(dateStr: string) {
   const date = parseLocalDate(dateStr)
   return date.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+}
+
+function formatCheckinTime(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
 
 // ── Section Header ─────────────────────────────────────────────────────────
@@ -226,6 +234,18 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
 
   const { data: schoolClass, isLoading: isClassLoading } = useClass(selectedClassId)
   const { data: existingAttendance } = useClassAttendance(selectedClassId, selectedDate)
+  const { data: facialCheckins = [] } = useClassFacialCheckins(
+    selectedClassId,
+    selectedDate,
+    !!selectedClassId && !!selectedDate,
+  )
+  const facialCheckinsByStudent = useMemo(() => {
+    const map = new Map<string, (typeof facialCheckins)[number]>()
+    for (const checkin of facialCheckins) {
+      if (!map.has(checkin.studentId)) map.set(checkin.studentId, checkin)
+    }
+    return map
+  }, [facialCheckins])
   const registerBulk = useRegisterBulkAttendance()
   const shouldSaveAttendanceDraft = useCallback((draft: Record<string, boolean>) => (
     schoolClass?.students.some((student) => {
@@ -428,6 +448,21 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
         </div>
       )}
 
+      {facialCheckins.length > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-800 dark:text-sky-200"
+        >
+          <ScanFace className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {facialCheckins.length} check-in(s) facial(is) registrado(s) para esta turma em{' '}
+            <strong>{formatDateBR(selectedDate)}</strong>. Cada aluno reconhecido teve a presença
+            marcada automaticamente e a chamada anterior substituída; você ainda pode ajustar e salvar
+            manualmente se precisar.
+          </span>
+        </div>
+      )}
+
       {/* Class & Date Selection */}
       <Card>
         <CardHeader className="pb-3">
@@ -622,6 +657,7 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
                     {filteredStudents.map((student, index) => {
                       const isPresent = attendanceMap[student.id] ?? true
                       const isFocused = focusedIndex === index
+                      const facialCheckin = facialCheckinsByStudent.get(student.id)
 
                       return (
                         <TableRow
@@ -645,11 +681,17 @@ function AttendanceForm({ classes }: AttendanceFormProps) {
                             </div>
                           </TableCell>
                           <TableCell className="font-medium" style={{ color: 'hsl(var(--foreground))' }}>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span>{student.name}</span>
                               {isFocused && (
                                 <Badge variant="outline" className="text-[10px] py-0 px-1 font-mono">
                                   Foco
+                                </Badge>
+                              )}
+                              {facialCheckin && (
+                                <Badge variant="info" className="gap-1 text-[10px]">
+                                  <ScanFace className="size-3" aria-hidden="true" />
+                                  Check-in facial {formatCheckinTime(facialCheckin.occurredAt)}
                                 </Badge>
                               )}
                             </div>
