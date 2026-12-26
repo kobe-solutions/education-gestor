@@ -25,3 +25,4 @@ export * from "./demands";
 export * from "./lessonRecords";
 export * from "./studentWarnings";
 export * from "./studentOccurrences";
+export * from "./facial";

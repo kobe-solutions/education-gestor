@@ -34,6 +34,9 @@ const envSchema = z.object({
   RATE_LIMIT_GLOBAL_MAX: z.coerce.number().default(100),
   RATE_LIMIT_LOGIN_MAX: z.coerce.number().default(10),
   RATE_LIMIT_TIME_WINDOW: z.coerce.number().default(60000),
+  FACIAL_ENGINE_URL: z.string().url().optional(),
+  FACIAL_ENGINE_API_KEY: z.string().optional(),
+  FACIAL_ENGINE_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 })
 
 const parsedEnv = envSchema.parse(process.env)
