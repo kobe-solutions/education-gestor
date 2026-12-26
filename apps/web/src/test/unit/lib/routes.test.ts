@@ -8,6 +8,13 @@ describe('canAccessRoute', () => {
     expect(canAccessRoute('professor', '/financial')).toBe(false)
   })
 
+  it('libera a leitura de gabarito para gestor, secretaria e professor', () => {
+    expect(canAccessRoute('gestor', '/omr')).toBe(true)
+    expect(canAccessRoute('secretaria', '/omr')).toBe(true)
+    expect(canAccessRoute('professor', '/omr')).toBe(true)
+    expect(canAccessRoute('admin', '/omr')).toBe(false)
+  })
+
   it('distingue a gestão de turmas da consulta a uma turma', () => {
     expect(canAccessRoute('gestor', '/classes')).toBe(true)
     expect(canAccessRoute('professor', '/classes')).toBe(false)

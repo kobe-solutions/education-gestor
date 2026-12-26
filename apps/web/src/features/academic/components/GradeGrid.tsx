@@ -54,7 +54,7 @@ interface GradeGridProps {
   classId: string
   subjectId: string
   teacherId: string
-  students: { id: string; name: string }[]
+  students: { id: string; name: string; studentNumber?: number }[]
   periods: AcademicPeriod[]
   grades: Grade[]
   className?: string
@@ -564,6 +564,11 @@ export function GradeGrid({
                         return (
                           <TableRow key={student.id}>
                             <TableCell className="sticky left-0 z-10 min-w-52 bg-card font-medium">
+                              {student.studentNumber !== undefined && (
+                                <span className="mr-2 font-mono text-xs font-semibold text-muted-foreground">
+                                  {String(student.studentNumber).padStart(2, '0')}
+                                </span>
+                              )}
                               {student.name}
                             </TableCell>
                             {periodAssessments.length > 0 ? (

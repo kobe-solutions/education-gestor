@@ -508,10 +508,12 @@ export function MyClassesPage() {
             </p>
           ) : (
             <div className="max-h-80 overflow-y-auto divide-y rounded-md border">
-              {selectedClassDetail.students.map((student, idx) => (
+              {selectedClassDetail.students.map((student) => (
                 <div key={student.id} className="flex items-center justify-between px-3 py-2 text-sm">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-xs font-mono text-muted-foreground w-5">{idx + 1}.</span>
+                    <span className="text-xs font-mono text-muted-foreground w-5">
+                      {String(student.studentNumber).padStart(2, '0')}.
+                    </span>
                     <span className="font-medium truncate">{student.name}</span>
                   </div>
                   {student.enrollmentCode && (

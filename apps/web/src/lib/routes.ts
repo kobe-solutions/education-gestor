@@ -39,6 +39,7 @@ export const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/financial': SCHOOL_OPERATORS,
   '/school-events': ['gestor', 'secretaria', 'professor', 'guardian'],
   '/my-student': ['guardian'],
+  '/omr': ['gestor', 'secretaria', 'professor'],
   '/lesson-records': ['gestor', 'professor'],
   '/profile': ['gestor'],
   '/facial': ['gestor'],

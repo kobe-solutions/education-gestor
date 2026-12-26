@@ -17,6 +17,7 @@ import {
 } from './schoolClasses.repository'
 import { findDistinctTeachersByClassRepository } from '../timetable/timetable.repository'
 import { findStudentByIdRepository } from '../students/students.repository'
+import { assignStudentNumbers } from './studentNumbers'
 import { db } from '../../db'
 
 type CreateSchoolClassServiceInput = {
@@ -51,7 +52,7 @@ export async function listSchoolClassesService(schoolId: string) {
   return classes.map((c: any) => ({
     ...c,
     studentCount: counts[c.id] ?? 0,
-    students: studentsByClass.get(c.id) ?? [],
+    students: assignStudentNumbers(studentsByClass.get(c.id) ?? []),
   }))
 }
 
@@ -64,7 +65,7 @@ export async function getSchoolClassService(schoolId: string, id: string) {
     findStudentsByClassRepository(id),
   ])
 
-  return { ...schoolClass, teachers, students }
+  return { ...schoolClass, teachers, students: assignStudentNumbers(students) }
 }
 
 export async function createSchoolClassService(input: CreateSchoolClassServiceInput) {
