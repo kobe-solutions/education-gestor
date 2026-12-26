@@ -298,7 +298,7 @@ export interface ExamResults {
     averagePercent: number | null
     levels: Record<ExamLevel, number>
   }
-  /** Provas da mesma turma, disciplina e série, da mais antiga até esta */
+  /** Avaliações do mesmo tipo, turma, disciplina e série, da mais antiga até esta */
   history: ExamHistoryItem[]
   questions: ExamQuestionResult[]
   topics: ExamTopicResult[]
@@ -309,7 +309,7 @@ export interface ExamResults {
 export type TopicProgressGroup = 'relearn' | 'regressed' | 'recovered' | 'mastered' | 'not_compared' | 'wrong' | 'correct'
 
 export interface StudentTopicComparison {
-  /** As duas últimas provas feitas, da mais antiga para a mais recente */
+  /** Os dois últimos simulados feitos, do mais antigo para o mais recente; vazio em atividades */
   examIds: string[]
   singleQuestionPerTopic: boolean
   topics: { topicId: string; topicCode: string | null; topicName: string; group: TopicProgressGroup }[]
@@ -318,12 +318,14 @@ export interface StudentTopicComparison {
 export interface StudentExamHistory {
   student: { id: string; name: string }
   /** Prova e turma de onde vêm a disciplina e a ordem dos alunos; nulo sem nenhuma prova */
-  context: { examId: string; subjectId: string; subjectName: string; classId: string | null; className: string | null } | null
+  context: { examId: string; kind: ExamKind; subjectId: string; subjectName: string; classId: string | null; className: string | null } | null
   previousStudentId: string | null
   nextStudentId: string | null
   /** Disciplinas em que o aluno tem provas, com a prova mais recente de cada uma */
   subjects: { id: string; name: string; examId: string }[]
-  /** Provas da disciplina, da mais antiga para a mais recente */
+  /** Tipos que o aluno tem na disciplina, com a avaliação mais recente de cada um */
+  kinds: { kind: ExamKind; examId: string }[]
+  /** Avaliações da disciplina e do tipo do contexto, da mais antiga para a mais recente */
   exams: (ExamBase & {
     className: string
     status: 'present' | 'absent'

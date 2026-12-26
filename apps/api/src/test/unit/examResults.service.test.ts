@@ -140,6 +140,29 @@ describe('resultados', () => {
     expect(history.comparison.topics).toMatchObject([{ topicId: 't1', group: 'wrong' }])
   })
 
+  it('separa a ficha por tipo e não compara assuntos em atividades', async () => {
+    const participation = { participationId: 'p-ana', classId: 'class-a', className: '5º A', status: 'present' as const }
+    vi.mocked(repository.findStudentRepository).mockResolvedValue({ id: 'ana', name: 'Ana' })
+    vi.mocked(repository.listStudentExamsRepository).mockResolvedValue([
+      { ...base, id: 'old-activity', kind: 'activity', ...participation },
+      { ...base, ...participation },
+      { ...base, id: 'activity', kind: 'activity', ...participation },
+    ])
+    const kinds = [{ kind: 'activity', examId: 'activity' }, { kind: 'mock_exam', examId: 'exam-id' }]
+
+    const mockExams = await getStudentExamsService(schoolId, 'ana', 'exam-id')
+    expect(mockExams.exams.map((item) => item.id)).toEqual(['exam-id'])
+    expect(mockExams.kinds).toEqual(kinds)
+    expect(mockExams.comparison.topics).toHaveLength(1)
+
+    vi.mocked(getExamService).mockResolvedValue({ ...exam, id: 'activity', kind: 'activity' })
+    const activities = await getStudentExamsService(schoolId, 'ana')
+    expect(activities.context).toMatchObject({ examId: 'activity', kind: 'activity' })
+    expect(activities.exams.map((item) => item.id)).toEqual(['old-activity', 'activity'])
+    expect(activities.kinds).toEqual(kinds)
+    expect(activities.comparison).toEqual({ examIds: [], singleQuestionPerTopic: false, topics: [] })
+  })
+
   it('responde como inexistente para aluno que o professor não acompanha', async () => {
     vi.mocked(repository.findStudentRepository).mockResolvedValue({ id: 'ana', name: 'Ana' })
     vi.mocked(repository.listStudentExamsRepository).mockResolvedValue([])

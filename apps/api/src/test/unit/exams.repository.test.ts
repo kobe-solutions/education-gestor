@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { db } from '../../db'
 import { exams } from '../../db/schema'
-import { hasMatchingResult } from '../../modules/exams/exams.repository'
+import { hasMatchingResult, listClassExamsQuery } from '../../modules/exams/exams.repository'
 
 function render(classId?: string, viewerTeacherId?: string) {
   return db.select({ id: exams.id }).from(exams).where(hasMatchingResult(classId, viewerTeacherId)).toSQL()
 }
+
+describe('histórico da turma', () => {
+  it('traz só avaliações do mesmo tipo', () => {
+    const exam = { kind: 'mock_exam' as const, subjectId: 'math', serieId: null, date: '2026-12-01' }
+    const { sql, params } = listClassExamsQuery('school-id', exam, 'class-a').toSQL()
+    expect(sql).toContain('"exams"."kind" = $3')
+    expect(params).toEqual(['school-id', 'class-a', 'mock_exam', 'math', '2026-12-01'])
+  })
+})
 
 describe('filtro de avaliações com resultados', () => {
   it('exige do professor um lançamento em turma e disciplina em que ele leciona', () => {

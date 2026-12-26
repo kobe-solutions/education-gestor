@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, exists, inArray, isNull, lte, or, sql } from 'drizzle-orm'
-import type { ExamAnswer } from '@education-gestor/types'
+import type { ExamAnswer, ExamBase } from '@education-gestor/types'
 import { db } from '../../db'
 import {
   classStudents,
@@ -302,10 +302,10 @@ export async function listExamScoresRepository(schoolId: string, examIds: string
     .groupBy(examParticipations.id)
 }
 
-/** Provas da turma na mesma disciplina e série, da mais antiga até a data da prova informada. */
-export async function listClassExamsRepository(
+/** Avaliações da turma do mesmo tipo, disciplina e série, da mais antiga até a data da informada. */
+export function listClassExamsQuery(
   schoolId: string,
-  exam: { subjectId: string; serieId: string | null; date: string },
+  exam: Pick<ExamBase, 'kind' | 'subjectId' | 'serieId' | 'date'>,
   classId: string,
 ) {
   return db.select({
@@ -320,11 +320,16 @@ export async function listClassExamsRepository(
     .where(and(
       eq(exams.schoolId, schoolId),
       eq(examClasses.classId, classId),
+      eq(exams.kind, exam.kind),
       eq(exams.subjectId, exam.subjectId),
       exam.serieId ? eq(exams.serieId, exam.serieId) : isNull(exams.serieId),
       lte(exams.date, exam.date),
     ))
     .orderBy(asc(exams.date), asc(exams.createdAt), asc(exams.id))
+}
+
+export async function listClassExamsRepository(...args: Parameters<typeof listClassExamsQuery>) {
+  return listClassExamsQuery(...args)
 }
 
 export async function listAnswersRepository(schoolId: string, participationIds: string[], executor: Executor = db) {
