@@ -53,6 +53,8 @@ const SchoolEventsPage = lazy(() => import('./features/school-events/pages/Schoo
 const RegistrationStatusPage = lazy(() => import('./features/dashboard/pages/RegistrationStatusPage').then(m => ({ default: m.RegistrationStatusPage })))
 const LessonRecordsPage = lazy(() => import('./features/lesson-records/pages/LessonRecordsPage').then(m => ({ default: m.LessonRecordsPage })))
 const StudentDisciplinePage = lazy(() => import('./features/student-discipline/pages/StudentDisciplinePage').then(m => ({ default: m.StudentDisciplinePage })))
+const PedagogicalHubPage = lazy(() => import('./pages/PedagogicalHubPage').then(m => ({ default: m.PedagogicalHubPage })))
+const ExamsPage = lazy(() => import('./features/exams/pages/ExamsPage').then(m => ({ default: m.ExamsPage })))
 const QuestionsPage = lazy(() => import('./features/questions/pages/QuestionsPage').then(m => ({ default: m.QuestionsPage })))
 const QuestionFormPage = lazy(() => import('./features/questions/pages/QuestionFormPage').then(m => ({ default: m.QuestionFormPage })))
 
@@ -135,6 +137,8 @@ export function App() {
 
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor']} />}>
                   <Route path="/lesson-records" element={<Suspense fallback={<PageLoader />}><LessonRecordsPage /></Suspense>} />
+                  <Route path="/pedagogical" element={<Suspense fallback={<PageLoader />}><PedagogicalHubPage /></Suspense>} />
+                  <Route path="/exams" element={<Suspense fallback={<PageLoader />}><ExamsPage /></Suspense>} />
                   <Route path="/questions" element={<Suspense fallback={<PageLoader />}><QuestionsPage /></Suspense>} />
                   <Route path="/student-discipline" element={<Suspense fallback={<PageLoader />}><StudentDisciplinePage /></Suspense>} />
                 </Route>
