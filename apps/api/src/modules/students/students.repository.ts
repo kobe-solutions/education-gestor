@@ -314,11 +314,10 @@ export async function deleteDocumentRepository(id: string) {
 }
 
 export async function findStudentProfileRepository(schoolId: string, studentId: string) {
-  const [student, guardiansList, medical] = await Promise.all([
+  const [student, medical] = await Promise.all([
     findStudentByIdRepository(schoolId, studentId),
-    findGuardiansByStudentIdRepository(studentId),
     findMedicalByStudentRepository(schoolId, studentId),
   ])
   if (!student) return null
-  return { ...student, guardians: guardiansList, medical: medical ?? null }
+  return { ...student, medical: medical ?? null }
 }

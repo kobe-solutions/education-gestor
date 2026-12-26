@@ -3,6 +3,7 @@ import { findAdminByEmailRepository } from '../admins/admins.repository'
 import { findSecretariaByEmailRepository } from '../secretarias/secretarias.repository'
 import { findSchoolByEmailRepository } from '../schools/schools.repository'
 import { findTeachersByEmailRepository } from '../teachers/teachers.repository'
+import { findGuardianAccountByEmailWithPasswordRepository } from '../guardians/guardians.repository'
 
 type AuthenticateServiceInput = {
   email: string
@@ -50,6 +51,15 @@ export async function authenticateService(input: AuthenticateServiceInput) {
         name: teacher.name,
         role: 'professor' as const,
       }
+    }
+  }
+
+  const guardian = await findGuardianAccountByEmailWithPasswordRepository(normalizedEmail)
+  if (guardian && verifyPassword(input.password, guardian.passwordHash)) {
+    return {
+      userId: guardian.id,
+      name: guardian.name,
+      role: 'guardian' as const,
     }
   }
 

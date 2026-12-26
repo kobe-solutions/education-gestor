@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -31,6 +31,8 @@ import {
 } from "../../../components/ui/select";
 import { cn } from "../../../lib/utils";
 import { useSchoolKey } from "../../../lib/useSchoolKey";
+import { useSchoolContext } from "../../../contexts/SchoolContext";
+import { useGuardianStudents } from "../../guardians/hooks/useGuardianStudents";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { toast } from "sonner";
 import {
@@ -178,6 +180,9 @@ function categoryStyle(category: string) {
 
 export function SchoolEventsPage() {
   const { payload } = useAuth();
+  const { activeSchoolId, setActiveSchool } = useSchoolContext();
+  const role = payload?.role;
+  const { data: guardianStudents = [], isLoading: guardianStudentsLoading } = useGuardianStudents(role === "guardian");
   const { schoolKey, enabled } = useSchoolKey();
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [swappedAxes, setSwappedAxes] = useState(false);
@@ -193,8 +198,13 @@ export function SchoolEventsPage() {
     description: "",
     allDay: false,
   });
-  const role = payload?.role;
   const canManage = role === "gestor" || role === "secretaria";
+  const guardianSchools = [...new Map(guardianStudents.map((student) => [student.schoolId, { id: student.schoolId, name: student.schoolName }])).values()];
+  useEffect(() => {
+    if (role !== "guardian" || guardianSchools.length === 0) return;
+    if (activeSchoolId && guardianSchools.some((school) => school.id === activeSchoolId)) return;
+    setActiveSchool(guardianSchools[0].id, guardianSchools[0].name);
+  }, [activeSchoolId, guardianSchools, role, setActiveSchool]);
   const weekStart = startOfWeek(currentDate);
   const weekEnd = addDays(weekStart, 6);
   const { data: eventRecords = [], isLoading } = useSchoolEvents(
@@ -362,6 +372,15 @@ export function SchoolEventsPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {role === "guardian" && guardianSchools.length > 1 && (
+            <Select value={activeSchoolId ?? ""} onValueChange={(schoolId) => {
+              const selectedSchool = guardianSchools.find((school) => school.id === schoolId);
+              if (selectedSchool) setActiveSchool(selectedSchool.id, selectedSchool.name);
+            }} items={guardianSchools.map((school) => ({ value: school.id, label: school.name }))}>
+              <SelectTrigger className="w-52" aria-label="Selecionar escola do calendário"><SelectValue placeholder="Selecione a escola" /></SelectTrigger>
+              <SelectContent>{guardianSchools.map((school) => <SelectItem key={school.id} value={school.id}>{school.name}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -507,9 +526,9 @@ export function SchoolEventsPage() {
             <div className="flex h-full min-h-80 flex-col items-center justify-center gap-3 p-6 text-center">
               <CalendarDays className="size-10 text-muted-foreground" />
               <div>
-                <h2 className="font-medium">Selecione uma escola</h2>
+                <h2 className="font-medium">{role === "guardian" && !guardianStudentsLoading && guardianSchools.length === 0 ? "Nenhum estudante vinculado" : "Selecione uma escola"}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Escolha uma escola da rede no topo da página para ver e cadastrar os eventos dela.
+                  {role === "guardian" ? "O calendário fica disponível para as escolas dos estudantes vinculados à sua conta." : "Escolha uma escola da rede no topo da página para ver e cadastrar os eventos dela."}
                 </p>
               </div>
             </div>
@@ -570,12 +589,12 @@ export function SchoolEventsPage() {
                             key={hour}
                             className="relative border-r p-1 last:border-r-0"
                           >
-                            <button
+                            {canManage && <button
                               type="button"
                               aria-label={`Novo evento em ${String(day.getDate()).padStart(2, "0")}/${String(day.getMonth() + 1).padStart(2, "0")} às ${String(hour).padStart(2, "0")}:00`}
                               onClick={() => openCreateAt(day, hour)}
                               className="absolute inset-0 hover:bg-primary/5 transition-colors cursor-pointer"
-                            />
+                            />}
                             <div className="relative z-10 space-y-1">
                               {cellEvents.map((event) => (
                                 <button
@@ -678,7 +697,7 @@ export function SchoolEventsPage() {
                           ))}
                         </div>
                       )}
-                      {hours.map((hour) => (
+                      {canManage && hours.map((hour) => (
                         <button
                           key={hour}
                           type="button"

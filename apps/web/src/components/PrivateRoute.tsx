@@ -22,7 +22,7 @@ export function PrivateRoute({ allowedRoles, requireSchool }: PrivateRouteProps)
   const allowedByRoute = canAccessRoute(role, location.pathname)
 
   if (!allowedByRoute || (allowedRoles && !allowedRoles.includes(role))) {
-    const destination = payload.role === 'professor' ? '/professor' : payload.role === 'admin' ? '/admin' : '/'
+    const destination = payload.role === 'professor' ? '/professor' : payload.role === 'admin' ? '/admin' : payload.role === 'guardian' ? '/my-student' : '/'
     return <Navigate to={destination} replace state={{ accessDenied: true }} />
   }
 

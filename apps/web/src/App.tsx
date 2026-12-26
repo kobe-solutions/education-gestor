@@ -57,6 +57,9 @@ const PedagogicalHubPage = lazy(() => import('./pages/PedagogicalHubPage').then(
 const ExamsPage = lazy(() => import('./features/exams/pages/ExamsPage').then(m => ({ default: m.ExamsPage })))
 const QuestionsPage = lazy(() => import('./features/questions/pages/QuestionsPage').then(m => ({ default: m.QuestionsPage })))
 const QuestionFormPage = lazy(() => import('./features/questions/pages/QuestionFormPage').then(m => ({ default: m.QuestionFormPage })))
+const GuardianStudentsPage = lazy(() => import('./features/guardians/pages/GuardianStudentsPage').then(m => ({ default: m.GuardianStudentsPage })))
+const GuardianStudentProfilePage = lazy(() => import('./features/guardians/pages/GuardianStudentProfilePage').then(m => ({ default: m.GuardianStudentProfilePage })))
+const GuardianAccountsPage = lazy(() => import('./features/guardians/pages/GuardianAccountsPage').then(m => ({ default: m.GuardianAccountsPage })))
 
 function PageLoader() {
   return (
@@ -111,6 +114,7 @@ export function App() {
                   <Route path="/academic-years" element={<Suspense fallback={<PageLoader />}><AcademicYearsPage /></Suspense>} />
                   <Route path="/people" element={<Suspense fallback={<PageLoader />}><HubPeoplePage /></Suspense>} />
                   <Route path="/students" element={<Suspense fallback={<PageLoader />}><StudentsPage /></Suspense>} />
+                  <Route path="/guardians" element={<Suspense fallback={<PageLoader />}><GuardianAccountsPage /></Suspense>} />
                   <Route path="/students/new" element={<Suspense fallback={<PageLoader />}><StudentFormPage /></Suspense>} />
                   <Route path="/students/import" element={<Suspense fallback={<PageLoader />}><ImportStudentsPage /></Suspense>} />
                   <Route path="/students/:id" element={<Suspense fallback={<PageLoader />}><StudentDetailPage /></Suspense>} />
@@ -130,9 +134,17 @@ export function App() {
                 {/* Hubs de navegação — gestor, professor e secretaria */}
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor', 'secretaria']} />}>
                   <Route path="/academic" element={<Suspense fallback={<PageLoader />}><AcademicHubPage /></Suspense>} />
-                  <Route path="/school-events" element={<Suspense fallback={<PageLoader />}><SchoolEventsPage /></Suspense>} />
                   <Route path="/classes/:id" element={<Suspense fallback={<PageLoader />}><ClassDetailPage /></Suspense>} />
                   <Route path="/classes/:id/timetable" element={<Suspense fallback={<PageLoader />}><TimetablePage /></Suspense>} />
+                </Route>
+
+                <Route element={<PrivateRoute allowedRoles={['gestor', 'professor', 'secretaria', 'guardian']} />}>
+                  <Route path="/school-events" element={<Suspense fallback={<PageLoader />}><SchoolEventsPage /></Suspense>} />
+                </Route>
+
+                <Route element={<PrivateRoute allowedRoles={['guardian']} />}>
+                  <Route path="/my-student" element={<Suspense fallback={<PageLoader />}><GuardianStudentsPage /></Suspense>} />
+                  <Route path="/my-student/:id" element={<Suspense fallback={<PageLoader />}><GuardianStudentProfilePage /></Suspense>} />
                 </Route>
 
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor']} />}>

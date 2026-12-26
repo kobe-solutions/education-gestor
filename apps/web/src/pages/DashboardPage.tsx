@@ -781,6 +781,7 @@ export function DashboardPage() {
   const { activeSchoolId } = useSchoolContext()
 
   if (payload?.role === 'professor') return <Navigate to="/professor" replace />
+  if (payload?.role === 'guardian') return <Navigate to="/my-student" replace />
 
   const { data, isLoading } = useDashboard()
 

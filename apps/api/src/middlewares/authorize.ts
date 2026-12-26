@@ -14,10 +14,16 @@ export type SecretariaPayload = {
 export type TenantPayload = {
   userId: string
   schoolId: string
-  role: 'gestor' | 'professor'
+  role: 'gestor' | 'professor' | 'guardian'
 }
 
-export type JwtPayload = AdminPayload | SecretariaPayload | TenantPayload
+export type GuardianPayload = {
+  userId: string
+  role: 'guardian'
+  schoolId?: string
+}
+
+export type JwtPayload = AdminPayload | SecretariaPayload | TenantPayload | GuardianPayload
 
 export function authorizeRoles(allowedRoles: JwtPayload['role'][]): preHandlerHookHandler {
   return async function authorize(request: FastifyRequest, reply: FastifyReply) {

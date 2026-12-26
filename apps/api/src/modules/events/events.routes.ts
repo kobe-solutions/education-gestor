@@ -5,6 +5,7 @@ import { authorizeRoles, type TenantPayload } from '../../middlewares/authorize'
 import { getSchoolId } from '../../lib/routeHelpers'
 import { handleRouteError, successHandler } from '../../lib/responseHandlers'
 import { logAudit } from '../../lib/audit'
+import { isGuardianLinkedToSchoolRepository } from '../guardians/guardians.repository'
 import { createEventBodySchema, updateEventBodySchema, listEventsQuerySchema } from './events.schema'
 import {
   listEventsService,
@@ -14,7 +15,14 @@ import {
   deleteEventService,
 } from './events.service'
 
-const readHandler = [authenticate, injectTenant]
+const guardianCalendarAccess = async (request: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => {
+  const user = request.user as TenantPayload
+  if (user.role !== 'guardian') return
+  const canRead = await isGuardianLinkedToSchoolRepository(user.userId, getSchoolId(request))
+  if (!canRead) return reply.status(403).send({ message: 'Forbidden' })
+}
+
+const readHandler = [authenticate, injectTenant, guardianCalendarAccess]
 const writeHandler = [authenticate, injectTenant, authorizeRoles(['admin', 'secretaria', 'gestor'])]
 
 export async function eventsRoutes(app: FastifyInstance) {

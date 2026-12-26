@@ -15,9 +15,6 @@ import {
   useCreateStudent,
   useUpdateStudent,
   useUploadStudentPhoto,
-  useStudentGuardians,
-  useAddGuardian,
-  useDeleteGuardian,
   useStudentMedical,
   useUpsertMedical,
   useStudentDocuments,
@@ -29,10 +26,12 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useSecretariaSchools } from '../../secretarias/hooks/useSecretarias'
 import { ENROLLMENT_STATUS_LABELS } from '../../../lib/labels'
 import { PessoalTab, type PessoalForm } from '../components/tabs/PessoalTab'
-import { FamiliaTab, type FamiliaForm, type GuardianForm } from '../components/tabs/FamiliaTab'
+import { EnderecoTab, type EnderecoForm } from '../components/tabs/EnderecoTab'
 import { MedicalTab, type MedicalForm } from '../components/tabs/MedicalTab'
 import { DocumentsTab } from '../components/tabs/DocumentsTab'
 import { MatriculaTab } from '../components/tabs/MatriculaTab'
+
+const studentStepClass = '!flex !h-auto !min-h-12 !min-w-0 !w-full !whitespace-normal justify-center rounded-lg border bg-card px-2 py-2 text-center text-xs leading-tight data-active:border-primary data-active:bg-secondary sm:text-sm'
 
 export function StudentFormPage() {
   const { id } = useParams<{ id?: string }>()
@@ -40,15 +39,12 @@ export function StudentFormPage() {
   const isEdit = !!id
 
   const { data: student, isLoading } = useStudent(id ?? '')
-  const { data: guardians } = useStudentGuardians(id ?? '')
   const { data: medical, isLoading: medicalLoading } = useStudentMedical(id ?? '')
   const { data: documents } = useStudentDocuments(id ?? '')
 
   const createStudent = useCreateStudent()
   const updateStudent = useUpdateStudent(id ?? '')
   const uploadPhoto = useUploadStudentPhoto(id ?? '')
-  const addGuardian = useAddGuardian(id ?? '')
-  const deleteGuardian = useDeleteGuardian(id ?? '')
   const upsertMedical = useUpsertMedical(id ?? '')
   const uploadDocument = useUploadDocument(id ?? '')
   const deleteDocument = useDeleteDocument(id ?? '')
@@ -116,25 +112,14 @@ export function StudentFormPage() {
     }
   }
 
-  async function onSaveFamilia(data: FamiliaForm) {
+  async function onSaveEndereco(data: EnderecoForm) {
     await updateStudent.mutateAsync(data)
-    toast.success('Dados de família salvos')
+    toast.success('Endereço salvo')
   }
 
   async function onSaveMedical(data: MedicalForm) {
     await upsertMedical.mutateAsync(data)
     toast.success('Ficha médica salva')
-  }
-
-  async function onAddGuardian(data: GuardianForm) {
-    await addGuardian.mutateAsync({
-      ...data,
-      email: data.email || null,
-      phone: data.phone || null,
-      cpf: data.cpf || null,
-      profession: data.profession || null,
-    })
-    toast.success('Responsável adicionado')
   }
 
   function handlePhotoChange(file: File) {
@@ -258,12 +243,12 @@ export function StudentFormPage() {
       <Tabs defaultValue="pessoal" className="w-full space-y-5">
         <div>
           {isEdit && <p className="mb-2 text-sm text-muted-foreground">Você pode preencher cada etapa e voltar para completar ou atualizar as informações.</p>}
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-xl bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-5">
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="pessoal"><span aria-hidden="true">1. </span><span>Dados Pessoais</span></TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="familia" disabled={!isEdit}>2. Família</TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="saude" disabled={!isEdit}>3. Saúde</TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="documentos" disabled={!isEdit}>4. Documentos</TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="matricula"><span aria-hidden="true">5. </span><span>Matrícula &amp; Turmas</span></TabsTrigger>
+          <TabsList className="!grid !h-auto !w-full grid-cols-2 gap-2 rounded-xl bg-transparent p-0 md:grid-cols-3 xl:grid-cols-5">
+            <TabsTrigger className={studentStepClass} value="pessoal"><span aria-hidden="true" className="shrink-0">1.</span><span className="min-w-0">Dados pessoais</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="endereco" disabled={!isEdit}><span aria-hidden="true" className="shrink-0">2.</span><span className="min-w-0">Endereço</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="saude" disabled={!isEdit}><span aria-hidden="true" className="shrink-0">3.</span><span className="min-w-0">Saúde</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="documentos" disabled={!isEdit}><span aria-hidden="true" className="shrink-0">4.</span><span className="min-w-0">Documentos</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="matricula"><span aria-hidden="true" className="shrink-0">5.</span><span className="min-w-0">Matrícula &amp; Turmas</span></TabsTrigger>
           </TabsList>
         </div>
 
@@ -279,16 +264,12 @@ export function StudentFormPage() {
           />
         </TabsContent>
 
-        {/* ── Aba 2: Família & Responsável ───────────────────────────────── */}
-        <TabsContent value="familia" className="space-y-6">
-          <FamiliaTab
+        {/* ── Aba 2: Endereço ─────────────────────────────────────────────── */}
+        <TabsContent value="endereco" className="space-y-6">
+          <EnderecoTab
             student={student}
-            guardians={guardians}
-            savingFamily={updateStudent.isPending}
-            addingGuardian={addGuardian.isPending}
-            onSaveFamilia={onSaveFamilia}
-            onAddGuardian={onAddGuardian}
-            onDeleteGuardian={(gid) => deleteGuardian.mutate(gid)}
+            saving={updateStudent.isPending}
+            onSave={onSaveEndereco}
           />
         </TabsContent>
 

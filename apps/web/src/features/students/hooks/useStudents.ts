@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type ApiSuccessResponse } from '../../../lib/api'
 import { useSchoolKey } from '../../../lib/useSchoolKey'
-import type { Student, Guardian, StudentMedical, StudentDocument } from '@education-gestor/types'
+import type { Student, StudentMedical, StudentDocument } from '@education-gestor/types'
 
 // ─── Alunos ────────────────────────────────────────────────────────────────────
 
@@ -124,46 +124,6 @@ export function useUploadStudentPhoto(studentId: string) {
       qc.invalidateQueries({ queryKey: ['students', studentId] })
       qc.invalidateQueries({ queryKey: ['students'] })
     },
-  })
-}
-
-// ─── Responsáveis ─────────────────────────────────────────────────────────────
-
-export function useStudentGuardians(studentId: string) {
-  return useQuery({
-    queryKey: ['students', studentId, 'guardians'],
-    queryFn: async () => (await api.get<ApiSuccessResponse<Guardian[]>>(`/students/${studentId}/guardians`)).data.data,
-    enabled: !!studentId,
-  })
-}
-
-export type GuardianInput = Omit<Guardian, 'id' | 'studentId' | 'createdAt'>
-
-export function useAddGuardian(studentId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (data: GuardianInput) =>
-      (await api.post<ApiSuccessResponse<Guardian>>(`/students/${studentId}/guardians`, data)).data.data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['students', studentId, 'guardians'] }),
-  })
-}
-
-export function useUpdateGuardian(studentId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<GuardianInput> }) =>
-      (await api.put<ApiSuccessResponse<Guardian>>(`/students/${studentId}/guardians/${id}`, data)).data.data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['students', studentId, 'guardians'] }),
-  })
-}
-
-export function useDeleteGuardian(studentId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (guardianId: string) => {
-      await api.delete(`/students/${studentId}/guardians/${guardianId}`)
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['students', studentId, 'guardians'] }),
   })
 }
 

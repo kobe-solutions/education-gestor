@@ -18,7 +18,7 @@ export function useSchoolKey() {
     return { schoolKey: 'admin', enabled: true }
   }
 
-  if (payload.role === 'secretaria') {
+  if (payload.role === 'secretaria' || payload.role === 'guardian') {
     return { schoolKey: activeSchoolId ?? null, enabled: !!activeSchoolId }
   }
 
