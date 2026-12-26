@@ -44,7 +44,7 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Class not taught by teacher', status: 403, responseMessage: 'Você só pode incluir turmas em que leciona esta disciplina.' },
   { message: 'Exam belongs to another author', status: 403, responseMessage: 'Só quem criou a prova ou o gestor pode alterá-la.' },
   { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
-  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Só é possível corrigir título, data, série, níveis, gabarito e assunto das questões.' },
+  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, série, níveis, gabarito e assunto das questões.' },
 ]
 
 function getViewerTeacherId(request: FastifyRequest) {

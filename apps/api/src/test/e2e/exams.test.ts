@@ -52,7 +52,10 @@ describe('provas', () => {
     expect((await send('professor', 'POST', '/exams', body)).statusCode).toBe(201)
     expect(service.createExamService).toHaveBeenCalledWith(
       'school-id',
-      { ...body, serieId: null, criticalMin: 25, intermediateMin: 50, adequateMin: 75 },
+      {
+        ...body, serieId: null, criticalMin: 25, intermediateMin: 50, adequateMin: 75,
+        questions: [{ ...question, statement: null, alternatives: null, explanation: null }],
+      },
       'professor-id',
     )
   })
@@ -70,6 +73,10 @@ describe('provas', () => {
     ['turma repetida', { classIds: [ID, ID] }],
     ['sem questões', { questions: [] }],
     ['gabarito fora das alternativas', { questions: [{ ...question, correctIndex: 4 }] }],
+    ['enunciado sem alternativas', { questions: [{ ...question, statement: 'Quanto é?' }] }],
+    ['alternativas sem enunciado', { questions: [{ ...question, alternatives: ['1', '2', '3', '4'] }] }],
+    ['número de alternativas diferente', { questions: [{ ...question, statement: 'Quanto é?', alternatives: ['1', '2'] }] }],
+    ['resolução sem enunciado', { questions: [{ ...question, explanation: 'Some.' }] }],
     ['faixas fora de ordem', { criticalMin: 60 }],
     ['data inválida', { date: '01/12/2026' }],
   ])('rejeita prova %s', async (_case, change) => {

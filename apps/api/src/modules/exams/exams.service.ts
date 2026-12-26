@@ -120,7 +120,7 @@ async function ensureReferences(schoolId: string, input: SaveExamInput) {
   }
 }
 
-/** Questões do banco são copiadas ao entrar na prova; as que já estavam nela mantêm a cópia. */
+/** Questões do banco são copiadas ao entrar na avaliação e mantêm a cópia; as outras usam o texto enviado. */
 async function buildQuestions(
   schoolId: string,
   inputs: SaveExamQuestionInput[],
@@ -131,13 +131,13 @@ async function buildQuestions(
   if (inputs.some((input) => input.id && !current.has(input.id))) throw new Error('Question not found')
 
   const keepsCopy = (input: SaveExamQuestionInput) =>
-    !!input.id && (current.get(input.id)?.questionId ?? null) === input.questionId
+    !!input.id && !!input.questionId && current.get(input.id)?.questionId === input.questionId
   const bankIds = [...new Set(inputs.flatMap((input) => (input.questionId && !keepsCopy(input) ? [input.questionId] : [])))]
   const bank = new Map((await findBankQuestionsRepository(schoolId, bankIds, viewerTeacherId)).map((item) => [item.id, item]))
   if (bankIds.some((id) => !bank.has(id))) throw new Error('Question not found')
 
   return inputs.map((input, index) => {
-    const source = keepsCopy(input) ? current.get(input.id!) : input.questionId ? bank.get(input.questionId) : undefined
+    const source = !input.questionId ? input : keepsCopy(input) ? current.get(input.id!) : bank.get(input.questionId)
     const alternatives = source?.alternatives ?? null
     if (alternatives && alternatives.length !== input.alternativeCount) throw new Error('Invalid alternative count')
     return {
@@ -163,6 +163,12 @@ export async function createExamService(schoolId: string, input: SaveExamInput, 
   return getExamService(schoolId, id, authorTeacherId)
 }
 
+function hasSameText(input: SaveExamQuestionInput, question: ExamQuestion) {
+  return input.statement === question.statement
+    && input.explanation === question.explanation
+    && (input.alternatives ?? []).join('\0') === (question.alternatives ?? []).join('\0')
+}
+
 function ensureOnlyCorrections(input: SaveExamInput, subjectId: string, existing: ExamQuestion[]) {
   if (input.subjectId !== subjectId) throw new Error('Exam has answers')
   const sameQuestions = input.questions.length === existing.length && existing.every((question, index) => {
@@ -170,6 +176,7 @@ function ensureOnlyCorrections(input: SaveExamInput, subjectId: string, existing
     return next.id === question.id
       && next.alternativeCount === question.alternativeCount
       && next.questionId === question.questionId
+      && (question.questionId !== null || hasSameText(next, question))
   })
   if (!sameQuestions) throw new Error('Exam has answers')
 }
