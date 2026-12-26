@@ -399,3 +399,139 @@ export interface Secretaria {
   role: 'secretaria'
   createdAt: string
 }
+
+export type FacialAttendanceMode = 'checkin_only' | 'suggest' | 'auto_present'
+export type FacialEnrollmentStatus = 'not_enrolled' | 'capture_requested' | 'active' | 'failed' | 'revoked'
+export type FacialAgeGroup = 'child' | 'teen' | 'adult'
+export type BiometricConsentStatus = 'granted' | 'revoked'
+export type GuardianRelation = 'pai' | 'mae' | 'responsavel_legal' | 'titular_adulto'
+export type BiometricVerificationMethod =
+  | 'assinatura_presencial'
+  | 'govbr'
+  | 'certificado_digital'
+  | 'portal_autenticado'
+
+export interface FacialSettings {
+  schoolId: string
+  timezone: string
+  facialRecognitionEnabled: boolean
+  facialAttendanceMode: FacialAttendanceMode
+  engineConfigured: boolean
+}
+
+export interface BiometricConsent {
+  id: string
+  schoolId: string
+  studentId: string
+  status: BiometricConsentStatus
+  guardianName: string
+  guardianRelation: GuardianRelation
+  verificationMethod: BiometricVerificationMethod
+  documentRef: string
+  termsVersion: string
+  grantedAt: string
+  revokedAt: string | null
+  createdByUserId: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FacialEnrollment {
+  id: string
+  schoolId: string
+  studentId: string
+  status: FacialEnrollmentStatus
+  ageGroup: FacialAgeGroup
+  templateCount: number
+  engine: string | null
+  modelVersion: string | null
+  providerPersonId: string | null
+  lastEnrolledAt: string | null
+  lastSyncedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FacialStudentOverview {
+  studentId: string
+  name: string
+  enrollmentCode: string
+  enrollmentStatus: EnrollmentStatus
+  facialEnrollmentStatus: FacialEnrollmentStatus
+  templateCount: number
+  lastEnrolledAt: string | null
+}
+
+export interface FacialStudentsOverviewPage {
+  data: FacialStudentOverview[]
+  total: number
+  page: number
+  limit: number
+}
+
+export interface FacialStatus {
+  studentId: string
+  studentName: string
+  ageGroup: FacialAgeGroup
+  enrollmentStatus: EnrollmentStatus
+  schoolEnabled: boolean
+  engineConfigured: boolean
+  consentActive: boolean
+  consent: BiometricConsent | null
+  consentHistory: BiometricConsent[]
+  enrollment: FacialEnrollment | null
+}
+
+export interface FacialEnrollmentCaptureResult {
+  enrollment: FacialEnrollment
+  templatesCreated: number
+  quality: number
+  engine: string
+}
+
+export interface FacialDevice {
+  id: string
+  schoolId: string
+  name: string
+  location: string | null
+  status: 'active' | 'revoked'
+  lastSeenAt: string | null
+  appVersion: string | null
+  modelVersion: string | null
+  pendingEvents: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FacialDeviceWithToken {
+  device: FacialDevice
+  token: string
+}
+
+export interface FacialCheckin {
+  id: string
+  schoolId: string
+  deviceId: string
+  deviceName: string | null
+  studentId: string
+  studentName: string | null
+  providerEventId: string
+  occurredAt: string
+  localDate: string
+  distance: number | null
+  margin: number | null
+  attendanceApplied: boolean
+  createdAt: string
+}
+
+export interface FacialRecognitionResult {
+  result: 'recognized' | 'unknown'
+  student?: { id: string; name: string }
+  reasonCode: string
+  checkinId: string | null
+  alreadyRecorded: boolean
+  attendanceApplied?: boolean
+  localDate?: string
+  distance?: number | null
+  margin?: number | null
+}
