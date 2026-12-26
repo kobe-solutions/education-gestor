@@ -37,6 +37,9 @@ const envSchema = z.object({
   FACIAL_ENGINE_URL: z.string().url().optional(),
   FACIAL_ENGINE_API_KEY: z.string().optional(),
   FACIAL_ENGINE_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+  OMR_ENGINE_URL: z.string().url().optional(),
+  OMR_ENGINE_API_KEY: z.string().optional(),
+  OMR_ENGINE_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 })
 
 const parsedEnv = envSchema.parse(process.env)

@@ -32,6 +32,7 @@ import { lessonRecordsRoutes } from "./modules/lessonRecords/lessonRecords.route
 import { studentDisciplineRoutes } from "./modules/studentDiscipline/studentDiscipline.routes";
 import { guardiansRoutes } from "./modules/guardians/guardians.routes";
 import { facialRoutes } from "./modules/facial/facial.routes";
+import { omrRoutes } from "./modules/omr/omr.routes";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -74,6 +75,7 @@ export function buildApp() {
   app.register(lessonRecordsRoutes, apiOptions);
   app.register(studentDisciplineRoutes, apiOptions);
   app.register(facialRoutes, apiOptions);
+  app.register(omrRoutes, apiOptions);
 
   // Overdue tuitions job — runs on boot and every 24 hours
   markOverdueTuitionsJob().catch(() => null)
