@@ -1,0 +1,1 @@
+ALTER TABLE "guardian_accounts" ADD COLUMN "phone" text;

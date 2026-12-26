@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Pencil, Plus, Search, Trash2, UserRound, UsersRound, X } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Plus, Search, Trash2, UserRound, UsersRound, X } from 'lucide-react'
 import { useStudents } from '../../students/hooks/useStudents'
 import { PageHead } from '../../../components/PageHead'
 import { SearchInput } from '../../../components/SearchInput'
 import { DataTablePagination } from '../../../components/DataTablePagination'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { MaskedInput } from '../../../components/ui/masked-input'
 import { Label } from '../../../components/ui/label'
 import { Checkbox } from '../../../components/ui/checkbox'
 import { Card, CardContent } from '../../../components/ui/card'
@@ -31,7 +32,9 @@ export function GuardianAccountsPage() {
   const [editingAccount, setEditingAccount] = useState<GuardianAccount | null>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [studentSearch, setStudentSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [selectedNames, setSelectedNames] = useState<Record<string, string>>({})
@@ -55,7 +58,9 @@ export function GuardianAccountsPage() {
     setEditingAccount(null)
     setName('')
     setEmail('')
+    setPhone('')
     setPassword('')
+    setShowPassword(false)
     setStudentSearch('')
     setSelectedIds([])
     setSelectedNames({})
@@ -66,7 +71,9 @@ export function GuardianAccountsPage() {
     setEditingAccount(account)
     setName(account.name)
     setEmail(account.email)
+    setPhone(account.phone ?? '')
     setPassword('')
+    setShowPassword(false)
     setStudentSearch('')
     setSelectedIds(account.students.map((student) => student.id))
     setSelectedNames(Object.fromEntries(account.students.map((student) => [student.id, student.name])))
@@ -90,7 +97,7 @@ export function GuardianAccountsPage() {
 
   function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!name.trim() || !email.trim() || selectedIds.length === 0 || (!editingAccount && password.length < 8)) return
+    if (!name.trim() || !email.trim() || phone.trim().length < 8 || selectedIds.length === 0 || (!editingAccount && password.length < 8)) return
 
     const onSuccess = () => {
       toast.success(editingAccount ? 'Vínculos do responsável atualizados.' : 'Conta do responsável criada.')
@@ -98,9 +105,9 @@ export function GuardianAccountsPage() {
     }
 
     if (editingAccount) {
-      updateAccount.mutate({ name: name.trim(), email: email.trim(), studentIds: selectedIds }, { onSuccess })
+      updateAccount.mutate({ name: name.trim(), email: email.trim(), phone: phone.trim(), studentIds: selectedIds }, { onSuccess })
     } else {
-      createAccount.mutate({ name: name.trim(), email: email.trim(), password, studentIds: selectedIds }, { onSuccess })
+      createAccount.mutate({ name: name.trim(), email: email.trim(), phone: phone.trim(), password, studentIds: selectedIds }, { onSuccess })
     }
   }
 
@@ -155,7 +162,7 @@ export function GuardianAccountsPage() {
                     <CardContent className="space-y-4 p-5">
                       <div className="flex items-start gap-3">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound size={19} /></div>
-                        <div className="min-w-0 flex-1"><h2 className="truncate font-semibold">{account.name}</h2><p className="truncate text-sm text-muted-foreground">{account.email}</p></div>
+                        <div className="min-w-0 flex-1"><h2 className="truncate font-semibold">{account.name}</h2><p className="truncate text-sm text-muted-foreground">{account.email}</p>{account.phone && <p className="truncate text-xs text-muted-foreground">{account.phone}</p>}</div>
                         <Button variant="ghost" size="icon" aria-label={`Editar vínculos de ${account.name}`} title="Editar responsável e estudantes" onClick={() => openEdit(account)}><Pencil size={16} /></Button>
                   <Button variant="ghost" size="icon" aria-label={`Excluir conta de ${account.name}`} title="Excluir conta do responsável" onClick={() => setDeleteTarget(account)}><Trash2 size={16} className="text-destructive" /></Button>
                       </div>
@@ -182,8 +189,9 @@ export function GuardianAccountsPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="guardian-name">Nome completo</Label><Input id="guardian-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required /></div>
               <div className="space-y-1.5"><Label htmlFor="guardian-email">E-mail de acesso</Label><Input id="guardian-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></div>
+              <div className="space-y-1.5"><Label htmlFor="guardian-phone">Telefone</Label><MaskedInput id="guardian-phone" mask="phone" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" minLength={8} placeholder="(00) 00000-0000" required /></div>
             </div>
-            {!editingAccount && <div className="space-y-1.5"><Label htmlFor="guardian-password">Senha inicial</Label><div><Input id="guardian-password" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required /><p className="mt-1 text-xs text-muted-foreground">Mínimo de 8 caracteres. O responsável poderá alterá-la após entrar.</p></div></div>}
+            {!editingAccount && <div className="space-y-1.5"><Label htmlFor="guardian-password">Senha padrão</Label><div className="relative"><Input id="guardian-password" type={showPassword ? 'text' : 'password'} className="pr-10" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 size-8 -translate-y-1/2" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</Button></div><p className="mt-1 text-xs text-muted-foreground">Mínimo de 8 caracteres. O responsável poderá alterá-la após entrar.</p></div>}
 
             <div className="space-y-2">
               <Label htmlFor="guardian-student-search">Pesquisar estudante pelo nome</Label>
@@ -205,7 +213,7 @@ export function GuardianAccountsPage() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeDialog}>Cancelar</Button>
-              <Button type="submit" disabled={saving || !name.trim() || !email.trim() || selectedIds.length === 0 || (!editingAccount && password.length < 8)}>{saving ? 'Salvando...' : editingAccount ? 'Salvar vínculos' : 'Criar conta'}</Button>
+              <Button type="submit" disabled={saving || !name.trim() || !email.trim() || phone.trim().length < 8 || selectedIds.length === 0 || (!editingAccount && password.length < 8)}>{saving ? 'Salvando...' : editingAccount ? 'Salvar alterações' : 'Criar conta e vincular aluno'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

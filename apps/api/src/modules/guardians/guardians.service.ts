@@ -28,6 +28,7 @@ export async function listGuardianAccountsService(schoolId: string) {
     id: string
     name: string
     email: string
+    phone: string | null
     role: string
     createdAt: Date
     updatedAt: Date
@@ -39,6 +40,7 @@ export async function listGuardianAccountsService(schoolId: string) {
       id: row.id,
       name: row.name,
       email: row.email,
+      phone: row.phone,
       role: row.role,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -78,6 +80,7 @@ export async function createGuardianAccountService(schoolId: string, input: Crea
   return createGuardianAccountRepository({
     name: input.name.trim(),
     email,
+    phone: input.phone.trim(),
     passwordHash: hashPassword(input.password),
     studentIds: [...new Set(input.studentIds)],
   })
@@ -99,6 +102,7 @@ export async function updateGuardianAccountService(
   const updated = await updateGuardianAccountRepository(schoolId, guardianId, {
     ...(input.name !== undefined && { name: input.name.trim() }),
     ...(input.email !== undefined && { email: input.email.toLowerCase().trim() }),
+    ...(input.phone !== undefined && { phone: input.phone.trim() }),
     ...(input.studentIds !== undefined && { studentIds: [...new Set(input.studentIds)] }),
   })
   if (!updated) throw new Error('Guardian not found')

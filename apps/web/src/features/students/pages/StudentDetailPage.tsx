@@ -246,35 +246,27 @@ export function StudentDetailPage() {
           </Card>
 
           {/* Família & Endereço */}
-          {(student.motherName || student.fatherName || student.addressStreet || student.addressCity) && (
+          {(student.guardianAccounts?.length || student.addressStreet || student.addressCity) && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-primary" />
-                  Família & Endereço
+                  Responsáveis & Endereço
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {(student.motherName || student.fatherName || student.motherPhone) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {student.motherName && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Nome da mãe</p>
-                        <p className="text-sm font-medium mt-0.5">{student.motherName}</p>
-                      </div>
-                    )}
-                    {student.motherPhone && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Telefone da mãe</p>
-                        <p className="text-sm font-medium mt-0.5">{maskPhone(student.motherPhone)}</p>
-                      </div>
-                    )}
-                    {student.fatherName && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Nome do pai</p>
-                        <p className="text-sm font-medium mt-0.5">{student.fatherName}</p>
-                      </div>
-                    )}
+                {student.guardianAccounts && student.guardianAccounts.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Responsável vinculado</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {student.guardianAccounts.map((guardian) => (
+                        <div key={guardian.id} className="rounded-md border p-3">
+                          <p className="text-sm font-medium">{guardian.name}</p>
+                          {guardian.phone && <p className="text-sm mt-0.5">{maskPhone(guardian.phone)}</p>}
+                          <p className="text-xs text-muted-foreground mt-0.5">{guardian.email}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 

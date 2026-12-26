@@ -41,8 +41,8 @@ export function GuardianStudentProfilePage() {
           {student.comorbidities && <div className="sm:col-span-2"><Info label="Comorbidades" value={student.comorbidities} /></div>}{student.observations && <div className="sm:col-span-2"><Info label="Observações" value={student.observations} /></div>}
         </CardContent></Card>
 
-        <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin size={17} className="text-primary" />Família e endereço</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
-          <Info label="Nome da mãe" value={student.motherName} /><Info label="Telefone da mãe" value={student.motherPhone ? maskPhone(student.motherPhone) : null} /><Info label="Nome do pai" value={student.fatherName} /><div className="sm:col-span-2"><Info label="Endereço" value={address} /></div>
+        <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin size={17} className="text-primary" />Responsáveis e endereço</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
+          {student.guardianAccounts?.map((guardian) => <div key={guardian.id}><Info label="Responsável" value={guardian.name} /><Info label="Telefone" value={guardian.phone ? maskPhone(guardian.phone) : null} /></div>)}<div className="sm:col-span-2"><Info label="Endereço" value={address} /></div>
         </CardContent></Card>
 
         <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><HeartPulse size={17} className="text-primary" />Ficha médica</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">

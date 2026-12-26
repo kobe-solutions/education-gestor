@@ -11,12 +11,12 @@ import {
 } from './students.schema'
 import {
   listStudentsService,
-  getStudentService,
   createStudentService,
   updateStudentService,
   deleteStudentService,
   permanentDeleteStudentService,
   uploadStudentPhotoService,
+  getStudentProfileService,
   getMedicalService,
   upsertMedicalService,
   listDocumentsService,
@@ -57,7 +57,7 @@ export async function studentsRoutes(app: FastifyInstance) {
   app.get('/students/:id', { preHandler }, async (request, reply) => {
     try {
       const { id } = request.params as { id: string }
-      const student = await getStudentService(getSchoolId(request), id)
+      const student = await getStudentProfileService(getSchoolId(request), id)
       return successHandler(reply, 'Aluno carregado com sucesso.', 200, student)
     } catch (error) {
       return handleRouteError(reply, error, 'Não foi possível carregar o aluno.', [

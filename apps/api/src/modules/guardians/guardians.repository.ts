@@ -6,6 +6,7 @@ const guardianAccountFields = {
   id: guardianAccounts.id,
   name: guardianAccounts.name,
   email: guardianAccounts.email,
+  phone: guardianAccounts.phone,
   role: guardianAccounts.role,
   createdAt: guardianAccounts.createdAt,
   updatedAt: guardianAccounts.updatedAt,
@@ -69,13 +70,14 @@ export async function findGuardianAccountByEmailWithPasswordRepository(email: st
 export async function createGuardianAccountRepository(input: {
   name: string
   email: string
+  phone: string
   passwordHash: string
   studentIds: string[]
 }) {
   return db.transaction(async (tx) => {
     const [guardian] = await tx
       .insert(guardianAccounts)
-      .values({ name: input.name, email: input.email, passwordHash: input.passwordHash })
+      .values({ name: input.name, email: input.email, phone: input.phone, passwordHash: input.passwordHash })
       .returning(guardianAccountFields)
 
     await tx.insert(guardianAccountStudents).values(
@@ -89,7 +91,7 @@ export async function createGuardianAccountRepository(input: {
 export async function updateGuardianAccountRepository(
   schoolId: string,
   guardianId: string,
-  input: { name?: string; email?: string; studentIds?: string[] },
+  input: { name?: string; email?: string; phone?: string; studentIds?: string[] },
 ) {
   return db.transaction(async (tx) => {
     const [guardian] = await tx
@@ -97,6 +99,7 @@ export async function updateGuardianAccountRepository(
       .set({
         ...(input.name !== undefined && { name: input.name }),
         ...(input.email !== undefined && { email: input.email }),
+        ...(input.phone !== undefined && { phone: input.phone }),
         updatedAt: new Date(),
       })
       .where(eq(guardianAccounts.id, guardianId))
@@ -160,6 +163,20 @@ export async function findGuardianStudentsRepository(guardianId: string) {
     .innerJoin(schools, eq(schools.id, students.schoolId))
     .where(and(eq(guardianAccountStudents.guardianAccountId, guardianId), isNull(students.deletedAt)))
     .orderBy(schools.name, students.name)
+}
+
+export async function findGuardianAccountsByStudentRepository(studentId: string) {
+  return db
+    .select({
+      id: guardianAccounts.id,
+      name: guardianAccounts.name,
+      email: guardianAccounts.email,
+      phone: guardianAccounts.phone,
+    })
+    .from(guardianAccountStudents)
+    .innerJoin(guardianAccounts, eq(guardianAccounts.id, guardianAccountStudents.guardianAccountId))
+    .where(eq(guardianAccountStudents.studentId, studentId))
+    .orderBy(guardianAccounts.name)
 }
 
 export async function findGuardianStudentRepository(guardianId: string, studentId: string) {
