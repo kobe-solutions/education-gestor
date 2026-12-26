@@ -267,6 +267,13 @@
       "when": 1798305444522,
       "tag": "0037_vengeful_molten_man",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798307691548,
+      "tag": "0038_breezy_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

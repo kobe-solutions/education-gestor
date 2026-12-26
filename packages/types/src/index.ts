@@ -152,6 +152,139 @@ export interface Question {
   updatedAt: string
 }
 
+export type ExamLevel = 'very_critical' | 'critical' | 'intermediate' | 'adequate'
+export type ExamAnswerStatus = 'answered' | 'blank' | 'invalid'
+/** `pending`: aluno da turma ainda sem lançamento */
+export type ExamStudentStatus = 'present' | 'absent' | 'pending'
+
+export interface ExamClass {
+  id: string
+  name: string
+  /** Falso quando o professor não leciona a disciplina da prova nesta turma */
+  canAccess: boolean
+  hasAnswers: boolean
+}
+
+export interface ExamQuestion {
+  id: string
+  number: number
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  alternativeCount: number
+  /** Posição da alternativa correta (0 = A) */
+  correctIndex: number
+  questionId: string | null
+  statement: string | null
+  alternatives: string[] | null
+  explanation: string | null
+}
+
+export interface ExamBase {
+  id: string
+  title: string
+  subjectId: string
+  subjectName: string
+  serieId: string | null
+  serieName: string | null
+  /** AAAA-MM-DD */
+  date: string
+  authorId: string | null
+  authorName: string | null
+  criticalMin: number
+  intermediateMin: number
+  adequateMin: number
+}
+
+export interface ExamSummary extends ExamBase {
+  classes: { id: string; name: string }[]
+  questionCount: number
+  /** Alunos presentes com respostas lançadas */
+  answeredCount: number
+  canEdit: boolean
+}
+
+export interface Exam extends ExamBase {
+  classes: ExamClass[]
+  questions: ExamQuestion[]
+  hasAnswers: boolean
+  canEdit: boolean
+}
+
+export interface ExamAnswer {
+  examQuestionId: string
+  status: ExamAnswerStatus
+  selectedIndex: number | null
+}
+
+export interface ExamStudentAnswers {
+  studentId: string
+  studentName: string
+  status: ExamStudentStatus
+  answers: ExamAnswer[]
+}
+
+export interface ExamScore {
+  correct: number
+  total: number
+  blank: number
+  invalid: number
+  percent: number
+  grade: number
+  level: ExamLevel
+}
+
+export interface ExamTopicResult {
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  questionCount: number
+  correct: number
+  total: number
+  /** Nulo quando nenhum aluno presente tem respostas */
+  percent: number | null
+}
+
+export interface ExamStudentResult extends ExamStudentAnswers {
+  classId: string
+  className: string
+  /** Nulo para ausentes e alunos sem lançamento */
+  score: ExamScore | null
+}
+
+export interface ExamResults {
+  summary: {
+    present: number
+    absent: number
+    pending: number
+    blankAnswers: number
+    averageGrade: number | null
+    averagePercent: number | null
+    levels: Record<ExamLevel, number>
+  }
+  questions: (ExamQuestion & { correct: number; percent: number | null })[]
+  topics: ExamTopicResult[]
+  students: ExamStudentResult[]
+}
+
+export interface StudentExamHistory {
+  student: { id: string; name: string }
+  exams: (ExamBase & {
+    className: string
+    status: 'present' | 'absent'
+    score: ExamScore | null
+    questions: ExamQuestion[]
+    answers: ExamAnswer[]
+  })[]
+  topics: {
+    topicId: string
+    topicCode: string | null
+    topicName: string
+    subjectName: string
+    points: { examId: string; title: string; date: string; correct: number; total: number; percent: number }[]
+  }[]
+}
+
 export interface StudentOccurrence {
   id: string
   schoolId: string

@@ -27,3 +27,8 @@ export * from "./studentWarnings";
 export * from "./studentOccurrences";
 export * from "./topics";
 export * from "./questions";
+export * from "./exams";
+export * from "./examClasses";
+export * from "./examQuestions";
+export * from "./examParticipations";
+export * from "./examAnswers";
