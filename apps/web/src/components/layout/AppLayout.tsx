@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  Activity, BookOpen, Building2, CalendarCheck, CalendarClock, CalendarDays, ChartNoAxesColumn, ClipboardList, Keyboard, Library, ShieldAlert,
+  Activity, BookOpen, Building2, CalendarCheck, CalendarClock, CalendarDays, ChartNoAxesColumn, ClipboardList, Keyboard, Library, ScanFace, ShieldAlert,
   DollarSign, GraduationCap, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, School,
   Sun, TrendingUp, Users, X,
 } from 'lucide-react'
@@ -35,6 +35,7 @@ const navItems: NavItem[] = [
   { to: '/professor', label: 'Meu dia', icon: CalendarClock, roles: ['professor'], matchPaths: ['/professor'] },
   { to: '/student-discipline', label: 'Advertências e ocorrências', icon: ShieldAlert, roles: ['professor'], matchPaths: ['/student-discipline'] },
   { to: '/people', label: 'Pessoas', icon: Users, roles: ['gestor', 'secretaria'], matchPaths: ['/people', '/students', '/teachers', '/guardians'] },
+  { to: '/facial', label: 'Reconhecimento facial', icon: ScanFace, roles: ['gestor'], matchPaths: ['/facial'] },
   { to: '/academic', label: 'Acadêmico', icon: BookOpen, roles: ['gestor', 'secretaria'], matchPaths: ['/academic', '/classes', '/structure', '/education-levels', '/series', '/scheduling', '/academic-years', '/academic-periods', '/class-periods', '/subjects', '/grades', '/attendance', '/lesson-records', '/dashboard/registration-status', '/student-discipline'] },
   { to: '/pedagogical', label: 'Acompanhamento pedagógico', icon: Library, roles: ['gestor'], matchPaths: ['/pedagogical', '/questions', '/exams'] },
   { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['gestor'], matchPaths: ['/school-events'] },

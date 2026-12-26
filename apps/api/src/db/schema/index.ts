@@ -32,3 +32,4 @@ export * from "./examClasses";
 export * from "./examQuestions";
 export * from "./examParticipations";
 export * from "./examAnswers";
+export * from "./facial";

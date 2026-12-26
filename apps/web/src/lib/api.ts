@@ -14,7 +14,7 @@ export interface ApiErrorResponse {
   status: number
 }
 
-const apiBaseUrl = import.meta.env.VITE_API_URL
+export const apiBaseUrl = import.meta.env.VITE_API_URL
   || (import.meta.env.PROD && typeof window !== 'undefined' ? `${window.location.origin}/api` : '/api')
 
 export const api = axios.create({

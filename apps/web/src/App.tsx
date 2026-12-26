@@ -67,6 +67,8 @@ const QuestionFormPage = lazy(() => import('./features/questions/pages/QuestionF
 const GuardianStudentsPage = lazy(() => import('./features/guardians/pages/GuardianStudentsPage').then(m => ({ default: m.GuardianStudentsPage })))
 const GuardianStudentProfilePage = lazy(() => import('./features/guardians/pages/GuardianStudentProfilePage').then(m => ({ default: m.GuardianStudentProfilePage })))
 const GuardianAccountsPage = lazy(() => import('./features/guardians/pages/GuardianAccountsPage').then(m => ({ default: m.GuardianAccountsPage })))
+const FacialSettingsPage = lazy(() => import('./features/facial/pages/FacialSettingsPage').then(m => ({ default: m.FacialSettingsPage })))
+const FacialKioskPage = lazy(() => import('./features/facial/pages/FacialKioskPage').then(m => ({ default: m.FacialKioskPage })))
 
 function PageLoader() {
   return (
@@ -97,6 +99,12 @@ export function App() {
               <Route path="/login" element={<LoginPage />} />
             </Route>
 
+            {/* Quiosque facial: autentica pelo token do dispositivo, sem sessão de usuário */}
+            <Route
+              path="/facial/kiosk"
+              element={<Suspense fallback={<PageLoader />}><FacialKioskPage /></Suspense>}
+            />
+
             {/* Rotas autenticadas */}
             <Route element={<PrivateRoute />} errorElement={<RouteError />}>
               <Route element={<AppLayout />} errorElement={<RouteError />}>
@@ -114,6 +122,7 @@ export function App() {
                   <Route path="/academic-periods" element={<Navigate to="/academic-years" replace />} />
                   <Route path="/class-periods" element={<Suspense fallback={<PageLoader />}><ClassPeriodsPage /></Suspense>} />
                   <Route path="/profile" element={<Suspense fallback={<PageLoader />}><GestorProfilePage /></Suspense>} />
+                  <Route path="/facial" element={<Suspense fallback={<PageLoader />}><FacialSettingsPage /></Suspense>} />
                 </Route>
 
                 {/* Hubs de navegação — gestor e secretaria */}
