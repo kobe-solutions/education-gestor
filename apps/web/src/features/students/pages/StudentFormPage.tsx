@@ -31,6 +31,8 @@ import { MedicalTab, type MedicalForm } from '../components/tabs/MedicalTab'
 import { DocumentsTab } from '../components/tabs/DocumentsTab'
 import { MatriculaTab } from '../components/tabs/MatriculaTab'
 
+const studentStepClass = '!flex !h-auto !min-h-12 !min-w-0 !w-full !whitespace-normal justify-center rounded-lg border bg-card px-2 py-2 text-center text-xs leading-tight data-active:border-primary data-active:bg-secondary sm:text-sm'
+
 export function StudentFormPage() {
   const { id } = useParams<{ id?: string }>()
   const navigate = useNavigate()
@@ -241,12 +243,12 @@ export function StudentFormPage() {
       <Tabs defaultValue="pessoal" className="w-full space-y-5">
         <div>
           {isEdit && <p className="mb-2 text-sm text-muted-foreground">Você pode preencher cada etapa e voltar para completar ou atualizar as informações.</p>}
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-xl bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-5">
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="pessoal"><span aria-hidden="true">1. </span><span>Dados Pessoais</span></TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="endereco" disabled={!isEdit}>2. Endereço</TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="saude" disabled={!isEdit}>3. Saúde</TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="documentos" disabled={!isEdit}>4. Documentos</TabsTrigger>
-            <TabsTrigger className="min-h-11 h-auto whitespace-normal rounded-lg border bg-card px-2 text-left text-xs data-active:border-primary data-active:bg-secondary sm:text-sm" value="matricula"><span aria-hidden="true">5. </span><span>Matrícula &amp; Turmas</span></TabsTrigger>
+          <TabsList className="!grid !h-auto !w-full grid-cols-2 gap-2 rounded-xl bg-transparent p-0 md:grid-cols-3 xl:grid-cols-5">
+            <TabsTrigger className={studentStepClass} value="pessoal"><span aria-hidden="true" className="shrink-0">1.</span><span className="min-w-0">Dados pessoais</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="endereco" disabled={!isEdit}><span aria-hidden="true" className="shrink-0">2.</span><span className="min-w-0">Endereço</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="saude" disabled={!isEdit}><span aria-hidden="true" className="shrink-0">3.</span><span className="min-w-0">Saúde</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="documentos" disabled={!isEdit}><span aria-hidden="true" className="shrink-0">4.</span><span className="min-w-0">Documentos</span></TabsTrigger>
+            <TabsTrigger className={studentStepClass} value="matricula"><span aria-hidden="true" className="shrink-0">5.</span><span className="min-w-0">Matrícula &amp; Turmas</span></TabsTrigger>
           </TabsList>
         </div>
 
