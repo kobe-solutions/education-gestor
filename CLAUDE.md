@@ -144,6 +144,7 @@ src/
 | `calendarEvents` | Eventos do calendário escolar |
 | `teacherDashboard` | Painel e dados agregados do professor |
 | `questions` | Banco de questões por assunto (`topics`), com compartilhamento entre professores |
+| `exams` | Provas com gabarito por assunto, respostas dos alunos e resultados (nota, nível e domínio). Independente de `grades` |
 | `audit` | Logs de auditoria (GET /audit-logs) |
 
 ---
