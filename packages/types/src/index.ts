@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'gestor' | 'professor' | 'secretaria'
+export type UserRole = 'admin' | 'gestor' | 'professor' | 'secretaria' | 'guardian'
 
 export type AdminPayload = {
   userId: string
@@ -20,7 +20,13 @@ export type TenantPayload = {
   role: 'gestor' | 'professor'
 }
 
-export type JwtPayload = AdminPayload | SecretariaPayload | TenantPayload
+export type GuardianPayload = {
+  userId: string
+  name: string
+  role: 'guardian'
+}
+
+export type JwtPayload = AdminPayload | SecretariaPayload | TenantPayload | GuardianPayload
 
 export interface School {
   id: string
@@ -91,6 +97,14 @@ export interface Student {
   enrollmentDate: string | null
   createdAt: string
   updatedAt: string
+  guardianAccounts?: GuardianAccountSummary[]
+}
+
+export interface GuardianAccountSummary {
+  id: string
+  name: string
+  email: string
+  phone: string | null
 }
 
 export type WarningSeverity = 'leve' | 'suspensao' | 'expulsao'

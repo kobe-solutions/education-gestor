@@ -1,6 +1,6 @@
 import type { UserRole } from '@education-gestor/types'
 
-const ALL_ROLES: UserRole[] = ['admin', 'secretaria', 'gestor', 'professor']
+const ALL_ROLES: UserRole[] = ['admin', 'secretaria', 'gestor', 'professor', 'guardian']
 const SCHOOL_OPERATORS: UserRole[] = ['gestor', 'secretaria']
 
 /** Routes that a Secretaria can access before choosing an active school. */
@@ -20,6 +20,7 @@ export const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/my-schools': ['secretaria'],
   '/people': SCHOOL_OPERATORS,
   '/students': SCHOOL_OPERATORS,
+  '/guardians': ['gestor'],
   '/teachers': SCHOOL_OPERATORS,
   '/structure/classes': ['gestor'],
   '/classes': ['gestor'],
@@ -36,7 +37,8 @@ export const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/attendance': SCHOOL_OPERATORS,
   '/dashboard/registration-status': SCHOOL_OPERATORS,
   '/financial': SCHOOL_OPERATORS,
-  '/school-events': ['gestor', 'secretaria', 'professor'],
+  '/school-events': ['gestor', 'secretaria', 'professor', 'guardian'],
+  '/my-student': ['guardian'],
   '/lesson-records': ['gestor', 'professor'],
   '/profile': ['gestor'],
   '/settings': ['gestor'],
@@ -52,6 +54,7 @@ export function getRouteRoles(pathname: string): UserRole[] | undefined {
   if (/^\/education-levels\/[^/]+\/series$/.test(pathname)) return ['gestor']
   if (/^\/classes\/[^/]+(?:\/timetable)?$/.test(pathname)) return ['gestor', 'secretaria', 'professor']
   if (pathname.startsWith('/professor/')) return ['professor']
+  if (/^\/my-student\/[^/]+$/.test(pathname)) return ['guardian']
 
   return undefined
 }

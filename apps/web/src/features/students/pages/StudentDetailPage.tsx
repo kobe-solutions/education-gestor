@@ -1,12 +1,8 @@
-import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router'
 import {
-  Plus,
-  Trash2,
   Pencil,
   FileText,
   User,
-  Users,
   CreditCard,
   MapPin,
   HeartPulse,
@@ -16,49 +12,22 @@ import {
   ClipboardList,
   CalendarDays,
 } from 'lucide-react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import {
-  useStudent,
-  useStudentGuardians,
-  useAddGuardian,
-  useDeleteGuardian,
-  useStudentMedical,
-} from '../hooks/useStudents'
+import { useStudent, useStudentMedical } from '../hooks/useStudents'
 import { useStudentTuitions } from '../../financial/hooks/useFinancial'
 import { useStudentClasses } from '../../classes/hooks/useClasses'
 import { TuitionStatusBadge } from '../../financial/components/TuitionStatusBadge'
 import { useFinancialBlocked } from '../../../lib/useFinancialBlocked'
 import { fmtBRL, formatDateBR } from '../../../lib/format'
 import { maskCEP, maskCPF, maskPhone, maskRG } from '../../../lib/masks'
-import { toast } from '../../../lib/toast'
 import { Timeline, type TimelineEntry } from '../../../components/Timeline'
 import { ENROLLMENT_STATUS_LABELS } from '../../../lib/labels'
 import { Button, buttonVariants } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
-import { MaskedInput } from '../../../components/ui/masked-input'
-import { Label } from '../../../components/ui/label'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../components/ui/dialog'
 import { Badge } from '../../../components/ui/badge'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { Breadcrumbs } from '../../../components/Breadcrumbs'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useStudentOccurrences, useStudentWarnings } from '../../student-discipline/hooks/useStudentDiscipline'
-
-const guardianSchema = z.object({
-  name: z.string().min(2, 'Nome obrigatório'),
-  relationship: z.string().min(1, 'Parentesco obrigatório'),
-  email: z.string().email('Email inválido').optional().or(z.literal('')),
-  phone: z.string().optional(),
-  cpf: z.string().optional(),
-  profession: z.string().optional(),
-  isResponsible: z.boolean().optional(),
-  isAuthorizedPickup: z.boolean().optional(),
-})
-
-type GuardianForm = z.infer<typeof guardianSchema>
 
 function getInitials(name: string) {
   return name
@@ -78,52 +47,10 @@ export function StudentDetailPage() {
   const canViewDiscipline = payload?.role === 'gestor' || payload?.role === 'professor'
   const { data: warnings = [], isLoading: warningsLoading } = useStudentWarnings(id!, canViewDiscipline)
   const { data: occurrences = [], isLoading: occurrencesLoading } = useStudentOccurrences(id!, canViewDiscipline)
-  const { data: guardians } = useStudentGuardians(id!)
   const { data: tuitions } = useStudentTuitions(id!)
   const { blocked: financialBlocked } = useFinancialBlocked()
   const { data: medical } = useStudentMedical(id!)
   const { data: studentClasses = [] } = useStudentClasses(id!)
-
-  const addGuardian = useAddGuardian(id!)
-  const deleteGuardian = useDeleteGuardian(id!)
-  const [guardianDialogOpen, setGuardianDialogOpen] = useState(false)
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<GuardianForm>({
-    resolver: zodResolver(guardianSchema),
-    defaultValues: { isResponsible: false, isAuthorizedPickup: false },
-  })
-
-  function onAddGuardian(data: GuardianForm) {
-    addGuardian.mutate(
-      {
-        ...data,
-        email: data.email || null,
-        phone: data.phone ?? null,
-        cpf: data.cpf ?? null,
-        profession: data.profession ?? null,
-        isResponsible: !!data.isResponsible,
-        isAuthorizedPickup: !!data.isAuthorizedPickup,
-      },
-      {
-        onSuccess: () => {
-          toast.success('Responsável adicionado')
-          setGuardianDialogOpen(false)
-          reset()
-        },
-      },
-    )
-  }
-
-  function onDeleteGuardian(guardianId: string) {
-    deleteGuardian.mutate(guardianId, {
-      onSuccess: () => toast.success('Responsável removido'),
-    })
-  }
 
   if (isLoading) {
     return (
@@ -163,14 +90,6 @@ export function StudentDetailPage() {
           tone: 'success',
         } as TimelineEntry]
       : []),
-    ...(guardians ?? []).map<TimelineEntry>((g, idx) => ({
-      id: `guardian:${idx}`,
-      date: g.createdAt,
-      title: 'Responsável adicionado',
-      description: `${g.name} (${g.relationship})`,
-      icon: Users,
-      tone: 'muted',
-    })),
     ...(studentClasses.length > 0
       ? [{
           id: 'classes:1',
@@ -327,35 +246,27 @@ export function StudentDetailPage() {
           </Card>
 
           {/* Família & Endereço */}
-          {(student.motherName || student.fatherName || student.addressStreet || student.addressCity) && (
+          {(student.guardianAccounts?.length || student.addressStreet || student.addressCity) && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-primary" />
-                  Família & Endereço
+                  Responsáveis & Endereço
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {(student.motherName || student.fatherName || student.motherPhone) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {student.motherName && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Nome da mãe</p>
-                        <p className="text-sm font-medium mt-0.5">{student.motherName}</p>
-                      </div>
-                    )}
-                    {student.motherPhone && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Telefone da mãe</p>
-                        <p className="text-sm font-medium mt-0.5">{maskPhone(student.motherPhone)}</p>
-                      </div>
-                    )}
-                    {student.fatherName && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Nome do pai</p>
-                        <p className="text-sm font-medium mt-0.5">{student.fatherName}</p>
-                      </div>
-                    )}
+                {student.guardianAccounts && student.guardianAccounts.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Responsável vinculado</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {student.guardianAccounts.map((guardian) => (
+                        <div key={guardian.id} className="rounded-md border p-3">
+                          <p className="text-sm font-medium">{guardian.name}</p>
+                          {guardian.phone && <p className="text-sm mt-0.5">{maskPhone(guardian.phone)}</p>}
+                          <p className="text-xs text-muted-foreground mt-0.5">{guardian.email}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -382,69 +293,6 @@ export function StudentDetailPage() {
             </Card>
           )}
 
-          {/* Responsáveis */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
-                  Responsáveis
-                </CardTitle>
-                <Button size="sm" variant="outline" onClick={() => setGuardianDialogOpen(true)}>
-                  <Plus className="h-3.5 w-3.5 mr-1" />
-                  Adicionar
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {!guardians || guardians.length === 0 ? (
-                <p className="text-xs text-center py-6 text-muted-foreground">
-                  Nenhum responsável cadastrado
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {guardians.map((g) => (
-                    <div
-                      key={g.id}
-                      className="flex items-start justify-between rounded-lg p-3 border bg-card hover:bg-muted/30 transition-colors"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-semibold text-foreground">{g.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {g.relationship}
-                          {g.phone ? ` · ${maskPhone(g.phone)}` : ''}
-                          {g.email ? ` · ${g.email}` : ''}
-                          {g.cpf ? ` · CPF: ${maskCPF(g.cpf)}` : ''}
-                        </p>
-                        <div className="flex gap-1.5 pt-1">
-                          {g.isResponsible && (
-                            <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-normal">
-                              Responsável legal
-                            </Badge>
-                          )}
-                          {g.isAuthorizedPickup && (
-                            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-normal">
-                              Autorizado a buscar
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Remover responsável"
-                        aria-label="Remover responsável"
-                        onClick={() => onDeleteGuardian(g.id)}
-                        className="shrink-0 text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
 
         {/* Coluna Lateral (1 terço no desktop) */}
@@ -648,92 +496,6 @@ export function StudentDetailPage() {
         </div>
       </div>
 
-      {/* Dialog: Adicionar Responsável */}
-      <Dialog open={guardianDialogOpen} onOpenChange={(v) => !v && setGuardianDialogOpen(false)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Adicionar responsável</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit(onAddGuardian)} className="space-y-4 pt-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="detail-guardian-name">Nome completo *</Label>
-              <Input id="detail-guardian-name" {...register('name')} placeholder="Nome do responsável" />
-              {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="detail-guardian-relationship">Parentesco *</Label>
-              <Input id="detail-guardian-relationship" placeholder="Ex: Mãe, Pai, Avó..." {...register('relationship')} />
-              {errors.relationship && (
-                <p className="text-xs text-destructive">{errors.relationship.message}</p>
-              )}
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="detail-guardian-email">Email</Label>
-                <Input id="detail-guardian-email" type="email" {...register('email')} placeholder="email@exemplo.com" />
-                {errors.email && (
-                  <p className="text-xs text-destructive">{errors.email.message}</p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="detail-guardian-phone">Telefone</Label>
-                <MaskedInput id="detail-guardian-phone" mask="phone" {...register('phone')} placeholder="(00) 00000-0000" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="detail-guardian-cpf">CPF</Label>
-                <MaskedInput id="detail-guardian-cpf" mask="cpf" {...register('cpf')} placeholder="000.000.000-00" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="detail-guardian-profession">Profissão</Label>
-                <Input id="detail-guardian-profession" {...register('profession')} placeholder="Ex: Engenheiro(a)" />
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-1 border-t">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="isResponsible"
-                  {...register('isResponsible')}
-                  className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                />
-                <Label htmlFor="isResponsible" className="text-sm font-normal cursor-pointer">
-                  Responsável legal / financeiro
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="isAuthorizedPickup"
-                  {...register('isAuthorizedPickup')}
-                  className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                />
-                <Label htmlFor="isAuthorizedPickup" className="text-sm font-normal cursor-pointer">
-                  Autorizado a buscar o aluno
-                </Label>
-              </div>
-            </div>
-
-            <DialogFooter className="gap-2 sm:gap-0 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setGuardianDialogOpen(false)
-                  reset()
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={addGuardian.isPending}>
-                {addGuardian.isPending ? 'Salvando...' : 'Salvar'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

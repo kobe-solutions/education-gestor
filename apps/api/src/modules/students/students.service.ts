@@ -23,6 +23,7 @@ import {
 } from './students.repository'
 import { uploadFile, deleteFile, extractKeyFromUrl } from '../../lib/storage'
 import type { CreateStudentBody, UpdateStudentBody, UpsertMedicalBody, CreateGuardianBody } from './students.schema'
+import { findGuardianAccountsByStudentRepository } from '../guardians/guardians.repository'
 
 // ─── Alunos ────────────────────────────────────────────────────────────────────
 
@@ -219,5 +220,6 @@ export async function deleteDocumentService(schoolId: string, studentId: string,
 export async function getStudentProfileService(schoolId: string, studentId: string) {
   const profile = await findStudentProfileRepository(schoolId, studentId)
   if (!profile) throw new Error('Student not found')
-  return profile
+  const guardianAccounts = await findGuardianAccountsByStudentRepository(studentId)
+  return { ...profile, guardianAccounts }
 }
