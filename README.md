@@ -262,6 +262,7 @@ Para popular dados completos de teste, use `pnpm db:seed` (idempotente — pula 
 - **`docs/TASKS_API.md`** / **`docs/TASKS_WEB.md`** — tasks por camada
 - **`docs/TECH_DEBT_API.md`** — débitos técnicos priorizados
 - **`docs/TESTING_AUTOMATED.md`** / **`docs/TESTING_ROADMAP.md`** — estratégia de testes
+- **`docs/leitura-gabarito-omr.md`** — integração de leitura de gabaritos OMR (CorretorGabarito)
 
 ---
 
