@@ -1,26 +1,22 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Library, Plus, X } from 'lucide-react'
+import { Library, Plus } from 'lucide-react'
 import type { Question } from '@education-gestor/types'
 import { EmptyState } from '../../../components/EmptyState'
 import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
-import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import { Skeleton } from '../../../components/ui/skeleton'
 import { Switch } from '../../../components/ui/switch'
-import { Textarea } from '../../../components/ui/textarea'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
 import { NewTopicDialog } from '../components/NewTopicDialog'
+import { QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
 import { useQuestion, useSaveQuestion, useTopics } from '../hooks/useQuestions'
-import { alternativeLetter, topicLabel } from '../labels'
-
-const MIN_ALTERNATIVES = 2
-const MAX_ALTERNATIVES = 5
+import { topicLabel } from '../labels'
 
 export function QuestionFormPage() {
   const { id } = useParams()
@@ -43,10 +39,12 @@ function QuestionForm({ question }: { question?: Question }) {
   const navigate = useNavigate()
   const [subjectId, setSubjectId] = useState(question?.subjectId ?? '')
   const [topicId, setTopicId] = useState(question?.topicId ?? '')
-  const [statement, setStatement] = useState(question?.statement ?? '')
-  const [alternatives, setAlternatives] = useState(question?.alternatives ?? ['', '', '', ''])
-  const [correctIndex, setCorrectIndex] = useState<number | null>(question?.correctIndex ?? null)
-  const [explanation, setExplanation] = useState(question?.explanation ?? '')
+  const [draft, setDraft] = useState<QuestionDraft>({
+    statement: question?.statement ?? '',
+    alternatives: question?.alternatives ?? ['', '', '', ''],
+    correctIndex: question?.correctIndex ?? null,
+    explanation: question?.explanation ?? '',
+  })
   const [shared, setShared] = useState(question?.shared ?? false)
   const [creatingTopic, setCreatingTopic] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -56,29 +54,17 @@ function QuestionForm({ question }: { question?: Question }) {
   const saveMutation = useSaveQuestion(question?.id, () => navigate('/questions'))
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
-  const pending = [
-    !topicId && 'o assunto',
-    statement.trim().length < 3 && 'o enunciado',
-    alternatives.some((alternative) => !alternative.trim()) && 'todas as alternativas',
-    correctIndex === null && 'a alternativa correta',
-  ].filter(Boolean)
-
-  function removeAlternative(index: number) {
-    setAlternatives(alternatives.filter((_, position) => position !== index))
-    if (correctIndex === index) setCorrectIndex(null)
-    else if (correctIndex !== null && correctIndex > index) setCorrectIndex(correctIndex - 1)
-    setDirty(true)
-  }
+  const pending = [!topicId && 'o assunto', ...questionDraftPending(draft)].filter((item): item is string => !!item)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.length > 0 || correctIndex === null) return
+    if (pending.length > 0 || draft.correctIndex === null) return
     saveMutation.mutate({
       topicId,
-      statement: statement.trim(),
-      alternatives: alternatives.map((alternative) => alternative.trim()),
-      correctIndex,
-      explanation: explanation.trim() || null,
+      statement: draft.statement.trim(),
+      alternatives: draft.alternatives.map((alternative) => alternative.trim()),
+      correctIndex: draft.correctIndex,
+      explanation: draft.explanation.trim() || null,
       shared,
     })
   }
@@ -129,47 +115,8 @@ function QuestionForm({ question }: { question?: Question }) {
             <CardTitle>Questão</CardTitle>
             <CardDescription>Marque o círculo ao lado da alternativa correta.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="question-statement">Enunciado</Label>
-              <Textarea id="question-statement" value={statement} onChange={(event) => setStatement(event.target.value)} rows={5} maxLength={8000} required />
-            </div>
-            <fieldset className="space-y-2">
-              <legend className="mb-1.5 text-sm font-medium">Alternativas</legend>
-              {alternatives.map((alternative, index) => {
-                const letter = alternativeLetter(index)
-                return (
-                  <div key={index} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="correct-alternative"
-                      className="size-5 shrink-0 accent-primary"
-                      aria-label={`Alternativa ${letter} é a correta`}
-                      checked={correctIndex === index}
-                      onChange={() => setCorrectIndex(index)}
-                    />
-                    <span className="w-5 shrink-0 text-sm font-semibold">{letter})</span>
-                    <Input
-                      aria-label={`Texto da alternativa ${letter}`}
-                      value={alternative}
-                      onChange={(event) => setAlternatives(alternatives.map((text, position) => (position === index ? event.target.value : text)))}
-                      maxLength={1000}
-                      required
-                    />
-                    {alternatives.length > MIN_ALTERNATIVES && (
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remover alternativa ${letter}`} onClick={() => removeAlternative(index)}><X /></Button>
-                    )}
-                  </div>
-                )
-              })}
-              {alternatives.length < MAX_ALTERNATIVES && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => { setAlternatives([...alternatives, '']); setDirty(true) }}><Plus />Adicionar alternativa</Button>
-              )}
-            </fieldset>
-            <div className="space-y-1.5">
-              <Label htmlFor="question-explanation">Resolução (opcional)</Label>
-              <Textarea id="question-explanation" value={explanation} onChange={(event) => setExplanation(event.target.value)} rows={3} maxLength={4000} />
-            </div>
+          <CardContent>
+            <QuestionFields idPrefix="question" value={draft} onChange={(next) => { setDraft(next); setDirty(true) }} />
           </CardContent>
         </Card>
 

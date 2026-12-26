@@ -41,6 +41,9 @@ export interface ExamInput {
     alternativeCount: number
     correctIndex: number
     questionId: string | null
+    statement: string | null
+    alternatives: string[] | null
+    explanation: string | null
   }[]
 }
 
