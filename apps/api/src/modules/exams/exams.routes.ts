@@ -1,0 +1,98 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { authenticate } from '../../middlewares/auth'
+import { injectTenant } from '../../middlewares/tenant'
+import { authorizeRoles, type TenantPayload } from '../../middlewares/authorize'
+import { getSchoolId } from '../../lib/routeHelpers'
+import { handleRouteError, successHandler, type RouteErrorMapping } from '../../lib/responseHandlers'
+import { logAudit } from '../../lib/audit'
+import { examParamsSchema, listExamsQuerySchema, saveExamSchema } from './exams.schema'
+import {
+  createExamService,
+  deleteExamService,
+  getExamService,
+  listExamsService,
+  updateExamService,
+} from './exams.service'
+
+const preHandler = [authenticate, injectTenant, authorizeRoles(['gestor', 'professor'])]
+
+const EXAM_ERRORS: RouteErrorMapping[] = [
+  { message: 'Exam not found', status: 404, responseMessage: 'Prova não encontrada.' },
+  { message: 'Subject not found', status: 404, responseMessage: 'A disciplina informada não foi encontrada.' },
+  { message: 'Serie not found', status: 404, responseMessage: 'A série informada não foi encontrada.' },
+  { message: 'Class not found', status: 404, responseMessage: 'Turma não encontrada nesta prova ou escola.' },
+  { message: 'Topic not found', status: 404, responseMessage: 'Um dos assuntos não foi encontrado nesta disciplina.' },
+  { message: 'Question not found', status: 404, responseMessage: 'Uma das questões não foi encontrada ou não está disponível para você.' },
+  { message: 'Invalid alternative count', status: 400, responseMessage: 'O número de alternativas não confere com a questão do banco.' },
+  { message: 'Class not taught by teacher', status: 403, responseMessage: 'Você só pode incluir turmas em que leciona esta disciplina.' },
+  { message: 'Exam belongs to another author', status: 403, responseMessage: 'Só quem criou a prova ou o gestor pode alterá-la.' },
+  { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
+  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Só é possível corrigir título, data, série, níveis, gabarito e assunto das questões.' },
+]
+
+function getViewerTeacherId(request: FastifyRequest) {
+  const user = request.user as TenantPayload
+  return user.role === 'professor' ? user.userId : undefined
+}
+
+function getAuditContext(request: FastifyRequest) {
+  const user = request.user as TenantPayload
+  return { userId: user.userId, userRole: user.role, schoolId: getSchoolId(request) }
+}
+
+export async function examsRoutes(app: FastifyInstance) {
+  app.get('/exams', { preHandler }, async (request, reply) => {
+    try {
+      const query = listExamsQuerySchema.parse(request.query)
+      const result = await listExamsService(getSchoolId(request), query, getViewerTeacherId(request))
+      return successHandler(reply, 'Provas carregadas com sucesso.', 200, result)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Os filtros das provas são inválidos.')
+    }
+  })
+
+  app.post('/exams', { preHandler }, async (request, reply) => {
+    try {
+      const context = getAuditContext(request)
+      const exam = await createExamService(context.schoolId, saveExamSchema.parse(request.body), getViewerTeacherId(request))
+      await logAudit(context, 'CREATE', 'exam', exam.id)
+      return successHandler(reply, 'Prova criada com sucesso.', 201, exam)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Os dados da prova são inválidos.', EXAM_ERRORS)
+    }
+  })
+
+  app.get('/exams/:id', { preHandler }, async (request, reply) => {
+    try {
+      const { id } = examParamsSchema.parse(request.params)
+      const exam = await getExamService(getSchoolId(request), id, getViewerTeacherId(request))
+      return successHandler(reply, 'Prova carregada com sucesso.', 200, exam)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Prova inválida.', EXAM_ERRORS)
+    }
+  })
+
+  app.put('/exams/:id', { preHandler }, async (request, reply) => {
+    try {
+      const context = getAuditContext(request)
+      const { id } = examParamsSchema.parse(request.params)
+      const exam = await updateExamService(context.schoolId, id, saveExamSchema.parse(request.body), getViewerTeacherId(request))
+      await logAudit(context, 'UPDATE', 'exam', id)
+      return successHandler(reply, 'Prova atualizada com sucesso.', 200, exam)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Os dados da prova são inválidos.', EXAM_ERRORS)
+    }
+  })
+
+  app.delete('/exams/:id', { preHandler }, async (request, reply) => {
+    try {
+      const context = getAuditContext(request)
+      const { id } = examParamsSchema.parse(request.params)
+      await deleteExamService(context.schoolId, id, getViewerTeacherId(request))
+      await logAudit(context, 'DELETE', 'exam', id)
+      return successHandler(reply, 'Prova excluída com sucesso.', 200, null)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Prova inválida.', EXAM_ERRORS)
+    }
+  })
+}

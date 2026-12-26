@@ -1,0 +1,203 @@
+import type { Exam, ExamQuestion, ExamSummary } from '@education-gestor/types'
+import { serieExistsRepository, subjectExistsRepository } from '../questions/questions.repository'
+import {
+  correctExamQuestionRepository,
+  countExamQuestionsRepository,
+  createExamRepository,
+  deleteExamRepository,
+  findBankQuestionsRepository,
+  findExamRepository,
+  findSchoolClassIdsRepository,
+  findSubjectTopicIdsRepository,
+  listExamClassesRepository,
+  listExamQuestionsRepository,
+  listExamsRepository,
+  listTeacherAssignmentsRepository,
+  replaceExamQuestionsRepository,
+  updateExamRepository,
+  withLockedExamRepository,
+  type ExamData,
+  type ExamQuestionData,
+} from './exams.repository'
+import type { ListExamsQuery, SaveExamInput, SaveExamQuestionInput } from './exams.schema'
+
+type CanTeach = (classId: string, subjectId: string) => boolean
+
+/** `viewerTeacherId` só é informado para professores; o gestor acessa todas as turmas da escola. */
+async function getClassAccess(schoolId: string, viewerTeacherId?: string): Promise<CanTeach> {
+  if (!viewerTeacherId) return () => true
+  const assignments = await listTeacherAssignmentsRepository(schoolId, viewerTeacherId)
+  const taught = new Set(assignments.map(({ classId, subjectId }) => `${classId}:${subjectId}`))
+  return (classId, subjectId) => taught.has(`${classId}:${subjectId}`)
+}
+
+function canEdit(exam: { authorId: string | null }, viewerTeacherId?: string) {
+  return !viewerTeacherId || exam.authorId === viewerTeacherId
+}
+
+function toExamQuestion({ examId: _examId, ...question }: ExamQuestion & { examId: string }): ExamQuestion {
+  return question
+}
+
+export async function listExamsService(schoolId: string, query: ListExamsQuery, viewerTeacherId?: string) {
+  const { data, total } = await listExamsRepository(schoolId, query, viewerTeacherId)
+  const ids = data.map((exam) => exam.id)
+  const [canTeach, classes, questionCounts] = await Promise.all([
+    getClassAccess(schoolId, viewerTeacherId),
+    listExamClassesRepository(schoolId, ids),
+    countExamQuestionsRepository(schoolId, ids),
+  ])
+  const summaries: ExamSummary[] = data.map((exam) => {
+    const visible = classes.filter((item) => item.examId === exam.id && canTeach(item.id, exam.subjectId))
+    return {
+      ...exam,
+      classes: visible.map(({ id, name }) => ({ id, name })),
+      questionCount: questionCounts.find((item) => item.examId === exam.id)?.total ?? 0,
+      answeredCount: visible.reduce((sum, item) => sum + item.presentCount, 0),
+      canEdit: canEdit(exam, viewerTeacherId),
+    }
+  })
+  return { data: summaries, total }
+}
+
+export async function getExamService(schoolId: string, id: string, viewerTeacherId?: string): Promise<Exam> {
+  const exam = await findExamRepository(schoolId, id)
+  if (!exam) throw new Error('Exam not found')
+  const [canTeach, classes, questions] = await Promise.all([
+    getClassAccess(schoolId, viewerTeacherId),
+    listExamClassesRepository(schoolId, [id]),
+    listExamQuestionsRepository(schoolId, [id]),
+  ])
+  if (!classes.some((item) => canTeach(item.id, exam.subjectId))) throw new Error('Exam not found')
+
+  return {
+    ...exam,
+    classes: classes.map((item) => ({
+      id: item.id,
+      name: item.name,
+      canAccess: canTeach(item.id, exam.subjectId),
+      hasAnswers: item.participationCount > 0,
+    })),
+    questions: questions.map(toExamQuestion),
+    hasAnswers: classes.some((item) => item.participationCount > 0),
+    canEdit: canEdit(exam, viewerTeacherId),
+  }
+}
+
+function toExamData(input: SaveExamInput): ExamData {
+  const { classIds: _classIds, questions: _questions, ...data } = input
+  return data
+}
+
+/** Confere se tudo o que a prova referencia é da mesma escola e disciplina. */
+async function ensureReferences(schoolId: string, input: SaveExamInput) {
+  const topicIds = [...new Set(input.questions.map((question) => question.topicId))]
+  if (!(await subjectExistsRepository(schoolId, input.subjectId))) throw new Error('Subject not found')
+  if (input.serieId && !(await serieExistsRepository(schoolId, input.serieId))) throw new Error('Serie not found')
+  if ((await findSchoolClassIdsRepository(schoolId, input.classIds)).length !== input.classIds.length) {
+    throw new Error('Class not found')
+  }
+  if ((await findSubjectTopicIdsRepository(schoolId, input.subjectId, topicIds)).length !== topicIds.length) {
+    throw new Error('Topic not found')
+  }
+}
+
+/** Questões do banco são copiadas ao entrar na prova; as que já estavam nela mantêm a cópia. */
+async function buildQuestions(
+  schoolId: string,
+  inputs: SaveExamQuestionInput[],
+  existing: ExamQuestion[],
+  viewerTeacherId?: string,
+): Promise<ExamQuestionData[]> {
+  const current = new Map(existing.map((question) => [question.id, question]))
+  if (inputs.some((input) => input.id && !current.has(input.id))) throw new Error('Question not found')
+
+  const keepsCopy = (input: SaveExamQuestionInput) =>
+    !!input.id && (current.get(input.id)?.questionId ?? null) === input.questionId
+  const bankIds = [...new Set(inputs.flatMap((input) => (input.questionId && !keepsCopy(input) ? [input.questionId] : [])))]
+  const bank = new Map((await findBankQuestionsRepository(schoolId, bankIds, viewerTeacherId)).map((item) => [item.id, item]))
+  if (bankIds.some((id) => !bank.has(id))) throw new Error('Question not found')
+
+  return inputs.map((input, index) => {
+    const source = keepsCopy(input) ? current.get(input.id!) : input.questionId ? bank.get(input.questionId) : undefined
+    const alternatives = source?.alternatives ?? null
+    if (alternatives && alternatives.length !== input.alternativeCount) throw new Error('Invalid alternative count')
+    return {
+      ...(input.id && { id: input.id }),
+      number: index + 1,
+      topicId: input.topicId,
+      alternativeCount: input.alternativeCount,
+      correctIndex: input.correctIndex,
+      questionId: input.questionId,
+      statement: source?.statement ?? null,
+      alternatives,
+      explanation: source?.explanation ?? null,
+    }
+  })
+}
+
+export async function createExamService(schoolId: string, input: SaveExamInput, authorTeacherId?: string) {
+  await ensureReferences(schoolId, input)
+  const canTeach = await getClassAccess(schoolId, authorTeacherId)
+  if (!input.classIds.every((classId) => canTeach(classId, input.subjectId))) throw new Error('Class not taught by teacher')
+  const questions = await buildQuestions(schoolId, input.questions, [], authorTeacherId)
+  const { id } = await createExamRepository(schoolId, authorTeacherId ?? null, toExamData(input), input.classIds, questions)
+  return getExamService(schoolId, id, authorTeacherId)
+}
+
+function ensureOnlyCorrections(input: SaveExamInput, subjectId: string, existing: ExamQuestion[]) {
+  if (input.subjectId !== subjectId) throw new Error('Exam has answers')
+  const sameQuestions = input.questions.length === existing.length && existing.every((question, index) => {
+    const next = input.questions[index]
+    return next.id === question.id
+      && next.alternativeCount === question.alternativeCount
+      && next.questionId === question.questionId
+  })
+  if (!sameQuestions) throw new Error('Exam has answers')
+}
+
+export async function updateExamService(schoolId: string, id: string, input: SaveExamInput, viewerTeacherId?: string) {
+  const visible = await getExamService(schoolId, id, viewerTeacherId)
+  if (!visible.canEdit) throw new Error('Exam belongs to another author')
+  await ensureReferences(schoolId, input)
+  const canTeach = await getClassAccess(schoolId, viewerTeacherId)
+
+  await withLockedExamRepository(schoolId, id, async (tx) => {
+    const exam = await findExamRepository(schoolId, id, tx)
+    if (!exam) throw new Error('Exam not found')
+    const classes = await listExamClassesRepository(schoolId, [id], tx)
+    const existing = (await listExamQuestionsRepository(schoolId, [id], tx)).map(toExamQuestion)
+
+    // Turmas incluídas antes pelo gestor podem ficar; as novas precisam ser do professor.
+    const keptClassIds = exam.subjectId === input.subjectId ? classes.map((item) => item.id) : []
+    if (!input.classIds.every((classId) => keptClassIds.includes(classId) || canTeach(classId, input.subjectId))) {
+      throw new Error('Class not taught by teacher')
+    }
+    if (classes.some((item) => item.participationCount > 0 && !input.classIds.includes(item.id))) {
+      throw new Error('Class has answers')
+    }
+
+    if (classes.some((item) => item.participationCount > 0)) {
+      ensureOnlyCorrections(input, exam.subjectId, existing)
+      await updateExamRepository(tx, schoolId, id, toExamData(input), input.classIds)
+      for (const [index, question] of existing.entries()) {
+        const { topicId, correctIndex } = input.questions[index]
+        if (topicId !== question.topicId || correctIndex !== question.correctIndex) {
+          await correctExamQuestionRepository(tx, schoolId, question.id, { topicId, correctIndex })
+        }
+      }
+      return
+    }
+
+    const questions = await buildQuestions(schoolId, input.questions, existing, viewerTeacherId)
+    await updateExamRepository(tx, schoolId, id, toExamData(input), input.classIds)
+    await replaceExamQuestionsRepository(tx, schoolId, id, questions)
+  })
+  return getExamService(schoolId, id, viewerTeacherId)
+}
+
+export async function deleteExamService(schoolId: string, id: string, viewerTeacherId?: string) {
+  const exam = await getExamService(schoolId, id, viewerTeacherId)
+  if (!exam.canEdit) throw new Error('Exam belongs to another author')
+  await deleteExamRepository(schoolId, id)
+}

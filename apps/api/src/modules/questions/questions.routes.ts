@@ -65,7 +65,8 @@ export async function questionsRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/topics', { preHandler: teacherAccess }, async (request, reply) => {
+  // O gestor também cria assuntos, porque cadastra provas.
+  app.post('/topics', { preHandler: readAccess }, async (request, reply) => {
     try {
       const topic = await createTopicService(getSchoolId(request), createTopicSchema.parse(request.body))
       await logAudit(getAuditContext(request), 'CREATE', 'topic', topic.id)

@@ -1,0 +1,135 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../modules/exams/exams.repository')
+vi.mock('../../modules/questions/questions.repository')
+
+import * as repository from '../../modules/exams/exams.repository'
+import * as questionsRepository from '../../modules/questions/questions.repository'
+import {
+  createExamService,
+  deleteExamService,
+  getExamService,
+  listExamsService,
+  updateExamService,
+} from '../../modules/exams/exams.service'
+
+const schoolId = 'school-id'
+const teacherId = 'teacher-id'
+
+const exam = {
+  id: 'exam-id', title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
+  date: '2026-12-01', authorId: teacherId, authorName: 'Ana', criticalMin: 25, intermediateMin: 50, adequateMin: 75,
+}
+const question = {
+  examId: 'exam-id', id: 'eq-1', number: 1, topicId: 'topic-1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 2,
+  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null,
+}
+const input = {
+  title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
+  criticalMin: 25, intermediateMin: 50, adequateMin: 75, classIds: ['class-a'],
+  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1' }],
+}
+
+function makeClass(id: string, participationCount = 0) {
+  return { examId: 'exam-id', id, name: id, presentCount: participationCount, participationCount }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(questionsRepository.subjectExistsRepository).mockResolvedValue(true)
+  vi.mocked(questionsRepository.serieExistsRepository).mockResolvedValue(true)
+  vi.mocked(repository.findSchoolClassIdsRepository).mockImplementation(async (_school, ids) => ids)
+  vi.mocked(repository.findSubjectTopicIdsRepository).mockImplementation(async (_school, _subject, ids) => ids)
+  vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-a', subjectId: 'math' }])
+  vi.mocked(repository.findExamRepository).mockResolvedValue(exam)
+  vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a')])
+  vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue([question])
+  vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([])
+  vi.mocked(repository.createExamRepository).mockResolvedValue({ id: 'exam-id' })
+  vi.mocked(repository.withLockedExamRepository).mockImplementation(async (_school, _id, run) => run({} as never))
+})
+
+describe('acesso às provas', () => {
+  it('esconde do professor a prova sem turma em que ele leciona a disciplina', async () => {
+    vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-a', subjectId: 'history' }])
+    await expect(getExamService(schoolId, 'exam-id', teacherId)).rejects.toThrow('Exam not found')
+    await expect(getExamService(schoolId, 'exam-id')).resolves.toMatchObject({ id: 'exam-id', canEdit: true })
+  })
+
+  it('mostra na lista só as turmas e respostas que o professor acompanha', async () => {
+    vi.mocked(repository.listExamsRepository).mockResolvedValue({ data: [exam], total: 1 })
+    vi.mocked(repository.countExamQuestionsRepository).mockResolvedValue([{ examId: 'exam-id', total: 1 }])
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 3), makeClass('class-b', 5)])
+
+    const asTeacher = await listExamsService(schoolId, { page: 1, limit: 20 }, teacherId)
+    const asManager = await listExamsService(schoolId, { page: 1, limit: 20 })
+    expect(asTeacher.data[0]).toMatchObject({ classes: [{ id: 'class-a', name: 'class-a' }], answeredCount: 3 })
+    expect(asManager.data[0]).toMatchObject({ answeredCount: 8 })
+  })
+
+  it('impede o professor de alterar ou excluir prova de outro autor', async () => {
+    vi.mocked(repository.findExamRepository).mockResolvedValue({ ...exam, authorId: 'other' })
+    await expect(updateExamService(schoolId, 'exam-id', input, teacherId)).rejects.toThrow('Exam belongs to another author')
+    await expect(deleteExamService(schoolId, 'exam-id', teacherId)).rejects.toThrow('Exam belongs to another author')
+    expect(repository.deleteExamRepository).not.toHaveBeenCalled()
+  })
+
+  it('recusa turma em que o professor não leciona, mas aceita do gestor', async () => {
+    const newExam = { ...input, classIds: ['class-b'], questions: [{ ...input.questions[0], id: undefined, questionId: null }] }
+    await expect(createExamService(schoolId, newExam, teacherId)).rejects.toThrow('Class not taught by teacher')
+    await createExamService(schoolId, newExam)
+    expect(vi.mocked(repository.createExamRepository).mock.calls[0][1]).toBeNull()
+  })
+})
+
+describe('referências da prova', () => {
+  it('recusa turma ou assunto de outra escola', async () => {
+    vi.mocked(repository.findSchoolClassIdsRepository).mockResolvedValue([])
+    await expect(createExamService(schoolId, input)).rejects.toThrow('Class not found')
+    vi.mocked(repository.findSchoolClassIdsRepository).mockResolvedValue(['class-a'])
+    vi.mocked(repository.findSubjectTopicIdsRepository).mockResolvedValue([])
+    await expect(createExamService(schoolId, input)).rejects.toThrow('Topic not found')
+  })
+
+  it('copia a questão do banco e recusa a que o professor não pode ver', async () => {
+    const newExam = { ...input, questions: [{ ...input.questions[0], id: undefined }] }
+    await expect(createExamService(schoolId, newExam, teacherId)).rejects.toThrow('Question not found')
+
+    vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
+      { id: 'bank-1', statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.' },
+    ])
+    await createExamService(schoolId, newExam, teacherId)
+    expect(vi.mocked(repository.createExamRepository).mock.calls[0][4]).toEqual([{
+      number: 1, topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1',
+      statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.',
+    }])
+  })
+})
+
+describe('edição da prova', () => {
+  it('mantém a cópia da questão mesmo que a original tenha mudado', async () => {
+    await updateExamService(schoolId, 'exam-id', input, teacherId)
+    expect(repository.findBankQuestionsRepository).toHaveBeenCalledWith(schoolId, [], teacherId)
+    expect(vi.mocked(repository.replaceExamQuestionsRepository).mock.calls[0][3][0]).toMatchObject({
+      id: 'eq-1', statement: 'Texto antigo', correctIndex: 1,
+    })
+  })
+
+  it('com respostas, corrige o gabarito sem recriar as questões', async () => {
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
+    await updateExamService(schoolId, 'exam-id', input, teacherId)
+    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1 })
+    expect(repository.replaceExamQuestionsRepository).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null }] }, 'Exam has answers'],
+    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null }] }, 'Exam has answers'],
+    ['mudar o número de alternativas', { questions: [{ ...input.questions[0], alternativeCount: 4 }] }, 'Exam has answers'],
+    ['retirar turma com respostas', { classIds: ['class-b'] }, 'Class has answers'],
+  ])('com respostas, bloqueia %s', async (_case, change, message) => {
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
+    await expect(updateExamService(schoolId, 'exam-id', { ...input, ...change })).rejects.toThrow(message)
+    expect(repository.updateExamRepository).not.toHaveBeenCalled()
+  })
+})

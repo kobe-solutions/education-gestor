@@ -1,0 +1,89 @@
+import { z } from 'zod'
+
+const percentage = z.number().int().min(1).max(100)
+
+const examQuestionSchema = z
+  .object({
+    /** Presente ao editar uma questão que já está na prova */
+    id: z.string().uuid().optional(),
+    topicId: z.string().uuid('Assunto inválido'),
+    alternativeCount: z.number().int().min(2).max(5),
+    correctIndex: z.number().int().min(0),
+    questionId: z.string().uuid().nullable().default(null),
+  })
+  .refine((data) => data.correctIndex < data.alternativeCount, {
+    message: 'Marque a alternativa correta',
+    path: ['correctIndex'],
+  })
+
+function isUnique(values: (string | null | undefined)[]) {
+  const filled = values.filter(Boolean)
+  return new Set(filled).size === filled.length
+}
+
+export const saveExamSchema = z
+  .object({
+    title: z.string().trim().min(2, 'Informe o título').max(160),
+    subjectId: z.string().uuid('Disciplina inválida'),
+    serieId: z.string().uuid('Série inválida').nullable().default(null),
+    date: z.string().date('Data inválida'),
+    criticalMin: percentage.default(25),
+    intermediateMin: percentage.default(50),
+    adequateMin: percentage.default(75),
+    classIds: z.array(z.string().uuid()).min(1, 'Escolha ao menos uma turma').max(50),
+    /** A posição na lista define o número da questão */
+    questions: z.array(examQuestionSchema).min(1, 'Inclua ao menos uma questão').max(100),
+  })
+  .refine((data) => data.criticalMin < data.intermediateMin && data.intermediateMin < data.adequateMin, {
+    message: 'As faixas de nível devem ser crescentes',
+    path: ['adequateMin'],
+  })
+  .refine((data) => isUnique(data.classIds), { message: 'Turma repetida', path: ['classIds'] })
+  .refine((data) => isUnique(data.questions.map((question) => question.id)), { message: 'Questão repetida', path: ['questions'] })
+
+const examAnswerSchema = z
+  .object({
+    examQuestionId: z.string().uuid(),
+    status: z.enum(['answered', 'blank', 'invalid']),
+    selectedIndex: z.number().int().min(0).max(4).nullable().default(null),
+  })
+  .refine((data) => (data.status === 'answered') === (data.selectedIndex !== null), {
+    message: 'Informe a letra marcada',
+    path: ['selectedIndex'],
+  })
+
+export const saveExamAnswersSchema = z.object({
+  students: z
+    .array(
+      z.object({
+        studentId: z.string().uuid(),
+        /** `pending` apaga o lançamento do aluno */
+        status: z.enum(['present', 'absent', 'pending']),
+        answers: z.array(examAnswerSchema).max(100).default([]),
+      }).refine((data) => isUnique(data.answers.map((answer) => answer.examQuestionId)), {
+        message: 'Resposta repetida',
+        path: ['answers'],
+      }),
+    )
+    .min(1)
+    .max(200)
+    .refine((students) => isUnique(students.map((student) => student.studentId)), { message: 'Aluno repetido' }),
+})
+
+export const examParamsSchema = z.object({ id: z.string().uuid('Prova inválida') })
+export const examClassParamsSchema = examParamsSchema.extend({ classId: z.string().uuid('Turma inválida') })
+export const examStudentParamsSchema = z.object({ studentId: z.string().uuid('Aluno inválido') })
+export const examResultsQuerySchema = z.object({ classId: z.string().uuid().optional() })
+
+export const listExamsQuerySchema = z.object({
+  subjectId: z.string().uuid().optional(),
+  serieId: z.string().uuid().optional(),
+  classId: z.string().uuid().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+})
+
+export type SaveExamInput = z.infer<typeof saveExamSchema>
+export type SaveExamQuestionInput = SaveExamInput['questions'][number]
+export type SaveExamAnswersInput = z.infer<typeof saveExamAnswersSchema>
+export type ListExamsQuery = z.infer<typeof listExamsQuerySchema>
