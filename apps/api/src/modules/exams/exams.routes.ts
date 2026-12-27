@@ -49,7 +49,7 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Question already in bank', status: 409, responseMessage: 'Esta questão já está no banco.' },
   { message: 'Question has no text', status: 400, responseMessage: 'Escreva o enunciado e as alternativas antes de adicionar ao banco.' },
   { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
-  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, série, níveis, gabarito e assunto das questões.' },
+  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, série, níveis, gabarito, assunto e dificuldade das questões.' },
 ]
 
 function getViewerTeacherId(request: FastifyRequest) {

@@ -151,6 +151,7 @@ async function buildQuestions(
       statement: source?.statement ?? null,
       alternatives,
       explanation: source?.explanation ?? null,
+      difficulty: input.difficulty ?? null,
     }
   })
 }
@@ -208,8 +209,9 @@ export async function updateExamService(schoolId: string, id: string, input: Sav
       await updateExamRepository(tx, schoolId, id, toExamData(input), input.classIds)
       for (const [index, question] of existing.entries()) {
         const { topicId, correctIndex } = input.questions[index]
-        if (topicId !== question.topicId || correctIndex !== question.correctIndex) {
-          await correctExamQuestionRepository(tx, schoolId, question.id, { topicId, correctIndex })
+        const difficulty = input.questions[index].difficulty ?? null
+        if (topicId !== question.topicId || correctIndex !== question.correctIndex || difficulty !== question.difficulty) {
+          await correctExamQuestionRepository(tx, schoolId, question.id, { topicId, correctIndex, difficulty })
         }
       }
       return
@@ -240,9 +242,9 @@ export async function addExamQuestionsToBankService(
       if (!question) throw new Error('Question not found')
       if (question.questionId) throw new Error('Question already in bank')
       if (!question.statement || !question.alternatives) throw new Error('Question has no text')
-      const { topicId, statement, alternatives, correctIndex, explanation } = question
+      const { topicId, statement, alternatives, correctIndex, explanation, difficulty } = question
       const bankQuestion = await createQuestionRepository(
-        { schoolId, authorId: viewerTeacherId, topicId, statement, alternatives, correctIndex, explanation, shared: input.shared },
+        { schoolId, authorId: viewerTeacherId, topicId, statement, alternatives, correctIndex, explanation, difficulty, shared: input.shared },
         tx,
       )
       await linkExamQuestionRepository(tx, schoolId, examQuestionId, bankQuestion.id)

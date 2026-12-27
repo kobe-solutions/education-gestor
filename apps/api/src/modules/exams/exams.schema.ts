@@ -15,6 +15,8 @@ const examQuestionSchema = z
     statement: z.string().trim().min(3, 'Informe o enunciado').max(8000).nullable().default(null),
     alternatives: z.array(z.string().trim().min(1, 'Preencha a alternativa').max(1000)).min(2).max(5).nullable().default(null),
     explanation: z.string().trim().max(4000).nullable().default(null).transform((value) => value || null),
+    // Avaliações antigas podem ficar sem dificuldade; o banco é que a exige.
+    difficulty: z.enum(['easy', 'medium', 'hard']).nullable().default(null),
   })
   .refine((data) => data.correctIndex < data.alternativeCount, {
     message: 'Marque a alternativa correta',

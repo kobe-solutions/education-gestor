@@ -30,7 +30,7 @@ const ownText = { statement: 'Quanto é 1 + 1?', alternatives: ['1', '2'], expla
 const input = {
   kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
   criticalMin: 25, intermediateMin: 50, adequateMin: 75, classIds: ['class-a'],
-  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1', ...noText }],
+  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1', difficulty: null, ...noText }],
 }
 
 function makeClass(id: string, participationCount = 0) {
@@ -120,8 +120,14 @@ describe('referências da prova', () => {
     await createExamService(schoolId, newExam, teacherId)
     expect(vi.mocked(repository.createExamRepository).mock.calls[0][4]).toEqual([{
       number: 1, topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1',
-      statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.',
+      statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.', difficulty: null,
     }])
+  })
+
+  it('salva a avaliação com questões sem dificuldade', async () => {
+    const newExam = { ...input, questions: [{ ...input.questions[0], id: undefined, questionId: null }] }
+    await createExamService(schoolId, newExam, teacherId)
+    expect(vi.mocked(repository.createExamRepository).mock.calls[0][4][0]).toMatchObject({ difficulty: null })
   })
 })
 
@@ -161,7 +167,14 @@ describe('questões avulsas', () => {
     vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
     await updateExamService(schoolId, 'exam-id', { ...change({}, { topicId: 'topic-2' }), kind: 'activity' }, teacherId)
     expect(vi.mocked(repository.updateExamRepository).mock.calls[0][3]).toMatchObject({ kind: 'activity' })
-    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-2', correctIndex: 1 })
+    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-2', correctIndex: 1, difficulty: null })
+  })
+
+  it('com respostas, corrige a dificuldade sem mudar as notas', async () => {
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
+    await updateExamService(schoolId, 'exam-id', change({}, { difficulty: 'hard' }), teacherId)
+    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1, difficulty: 'hard' })
+    expect(repository.replaceExamQuestionsRepository).not.toHaveBeenCalled()
   })
 })
 
@@ -172,8 +185,8 @@ describe('levar questões avulsas para o banco', () => {
 
   beforeEach(() => {
     vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue([
-      written,
-      { ...written, id: 'eq-2', number: 2 },
+      { ...written, difficulty: 'easy' },
+      { ...written, id: 'eq-2', number: 2, difficulty: 'medium' },
       { ...question, id: 'eq-bank', number: 3 },
       { ...written, id: 'eq-key', number: 4, ...noText },
     ])
@@ -184,7 +197,7 @@ describe('levar questões avulsas para o banco', () => {
     const { questionIds } = await add(['eq-1', 'eq-2'])
     expect(questionIds).toEqual(['new-1', 'new-2'])
     expect(questionsRepository.createQuestionRepository).toHaveBeenCalledWith(
-      { schoolId, authorId: teacherId, topicId: 'topic-1', correctIndex: 0, shared: false, ...ownText },
+      { schoolId, authorId: teacherId, topicId: 'topic-1', correctIndex: 0, shared: false, difficulty: 'easy', ...ownText },
       {},
     )
     expect(vi.mocked(repository.linkExamQuestionRepository).mock.calls.map((call) => call.slice(2))).toEqual([['eq-1', 'new-1'], ['eq-2', 'new-2']])
@@ -199,6 +212,17 @@ describe('levar questões avulsas para o banco', () => {
     expect(questionsRepository.createQuestionRepository).not.toHaveBeenCalled()
   })
 
+  it('leva a avulsa antiga sem dificuldade como não informada', async () => {
+    vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue([{ ...written, difficulty: null }])
+    vi.mocked(questionsRepository.createQuestionRepository).mockReset()
+    vi.mocked(questionsRepository.createQuestionRepository).mockResolvedValue({ id: 'new-old' })
+    await add(['eq-1'])
+    expect(questionsRepository.createQuestionRepository).toHaveBeenCalledWith(
+      expect.objectContaining({ topicId: 'topic-1', difficulty: null }),
+      {},
+    )
+  })
+
   it('recusa outro professor e o gestor', async () => {
     await expect(addExamQuestionsToBankService(schoolId, 'exam-id', { examQuestionIds: ['eq-1'], shared: false })).rejects.toThrow('Only the author')
     vi.mocked(repository.findExamRepository).mockResolvedValue({ ...exam, authorId: 'other' })
@@ -208,23 +232,26 @@ describe('levar questões avulsas para o banco', () => {
 
 describe('edição da prova', () => {
   it('mantém a cópia da questão mesmo que a original tenha mudado', async () => {
+    vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
+      { id: 'bank-1', statement: 'Texto novo no banco', alternatives: ['1', '2'], explanation: null },
+    ])
     await updateExamService(schoolId, 'exam-id', input, teacherId)
     expect(repository.findBankQuestionsRepository).toHaveBeenCalledWith(schoolId, [], teacherId)
     expect(vi.mocked(repository.replaceExamQuestionsRepository).mock.calls[0][3][0]).toMatchObject({
-      id: 'eq-1', statement: 'Texto antigo', correctIndex: 1,
+      id: 'eq-1', statement: 'Texto antigo', correctIndex: 1, difficulty: null,
     })
   })
 
   it('com respostas, corrige o gabarito sem recriar as questões', async () => {
     vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
     await updateExamService(schoolId, 'exam-id', input, teacherId)
-    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1 })
+    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1, difficulty: null })
     expect(repository.replaceExamQuestionsRepository).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null, ...noText }] }, 'Exam has answers'],
-    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null, ...noText }] }, 'Exam has answers'],
+    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null, difficulty: null, ...noText }] }, 'Exam has answers'],
+    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null, difficulty: null, ...noText }] }, 'Exam has answers'],
     ['mudar o número de alternativas', { questions: [{ ...input.questions[0], alternativeCount: 4 }] }, 'Exam has answers'],
     ['retirar turma com respostas', { classIds: ['class-b'] }, 'Class has answers'],
   ])('com respostas, bloqueia %s', async (_case, change, message) => {

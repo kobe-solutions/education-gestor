@@ -241,12 +241,12 @@ export async function replaceExamQuestionsRepository(tx: Executor, schoolId: str
   await insertExamQuestions(tx, schoolId, examId, data)
 }
 
-/** Correção em prova com respostas: muda só gabarito e assunto, sem trocar as questões de lugar. */
+/** Correção em prova com respostas: muda só gabarito, assunto e dificuldade, sem trocar as questões de lugar. */
 export async function correctExamQuestionRepository(
   tx: Executor,
   schoolId: string,
   id: string,
-  data: { topicId: string; correctIndex: number },
+  data: { topicId: string; correctIndex: number; difficulty: 'easy' | 'medium' | 'hard' | null },
 ) {
   await tx.update(examQuestions).set(data)
     .where(and(eq(examQuestions.schoolId, schoolId), eq(examQuestions.id, id)))
