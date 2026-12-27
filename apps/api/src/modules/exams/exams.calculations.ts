@@ -1,5 +1,6 @@
 import type {
   ExamAnswer,
+  ExamDifficultyResult,
   ExamLevel,
   ExamLevelSummary,
   ExamQuestion,
@@ -7,6 +8,7 @@ import type {
   ExamScore,
   ExamStudentResult,
   ExamTopicResult,
+  QuestionDifficulty,
   StudentTopicComparison,
   TopicProgressGroup,
 } from '@education-gestor/types'
@@ -99,6 +101,36 @@ export function calculateTopics(
     .sort((a, b) => a.correct * b.total - b.correct * a.total || a.topicName.localeCompare(b.topicName, 'pt-BR'))
 }
 
+const DIFFICULTY_ORDER: (QuestionDifficulty | null)[] = ['easy', 'medium', 'hard', null]
+
+/** Acerto por dificuldade, na ordem Fácil, Média, Difícil e Não informada. Só devolve as que existem na avaliação. */
+export function calculateDifficulties(
+  questions: Pick<ExamQuestion, 'id' | 'correctIndex' | 'difficulty'>[],
+  presentAnswers: ExamAnswer[][],
+): ExamDifficultyResult[] {
+  const groups = new Map<QuestionDifficulty | null, ExamDifficultyResult>()
+  const answerMaps = presentAnswers.map((answers) => new Map(answers.map((answer) => [answer.examQuestionId, answer])))
+
+  for (const question of questions) {
+    const group = groups.get(question.difficulty) ?? {
+      difficulty: question.difficulty,
+      questionCount: 0,
+      correct: 0,
+      total: 0,
+      percent: null,
+    }
+    group.questionCount += 1
+    group.total += answerMaps.length
+    group.correct += answerMaps.filter((answers) => isCorrect(answers.get(question.id), question.correctIndex)).length
+    groups.set(question.difficulty, group)
+  }
+
+  return DIFFICULTY_ORDER.flatMap((difficulty) => {
+    const group = groups.get(difficulty)
+    return group ? [{ ...group, percent: toPercent(group.correct, group.total) }] : []
+  })
+}
+
 /** Quantos alunos marcaram cada alternativa. Questão sem registro conta como em branco. */
 export function countAnswers(question: Pick<ExamQuestion, 'id' | 'alternativeCount'>, presentAnswers: ExamAnswer[][]) {
   const optionCounts = Array.from({ length: question.alternativeCount }, () => 0)
@@ -178,7 +210,7 @@ export function calculateResults(
       return { ...question, ...counts, correct, percent: toPercent(correct, presentAnswers.length) }
     }),
     topics: calculateTopics(questions, presentAnswers),
-    difficulties: [],
+    difficulties: calculateDifficulties(questions, presentAnswers),
     students: results,
   }
 }
