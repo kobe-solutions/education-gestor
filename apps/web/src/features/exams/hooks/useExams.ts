@@ -52,7 +52,7 @@ type ClassAnswers = { students: ExamStudentAnswers[] }
 // O interceptor do axios já mostra o erro da API; sem isto a mensagem apareceria duas vezes.
 const skipErrorToast = { headers: { 'X-Skip-Error-Toast': 'true' } }
 const EXAM_KEYS = [['exams'], ['exam'], ['exam-results'], ['student-exams']]
-const BANK_KEYS = [...EXAM_KEYS, ['questions']]
+const BANK_KEYS = [...EXAM_KEYS, ['questions'], ['topics-summary']]
 
 export function useExams(filters: ExamFilters) {
   const { schoolKey, enabled } = useSchoolKey()

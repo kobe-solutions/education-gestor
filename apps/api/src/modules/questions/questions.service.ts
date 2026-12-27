@@ -7,6 +7,7 @@ import {
   listQuestionAuthorsRepository,
   listQuestionsRepository,
   listTopicSeriesRepository,
+  listTopicSummariesRepository,
   listTopicsRepository,
   serieExistsRepository,
   subjectExistsRepository,
@@ -16,6 +17,10 @@ import type { CreateTopicInput, ListQuestionsQuery, SaveQuestionInput } from './
 
 export async function listTopicsService(schoolId: string, subjectId?: string) {
   return listTopicsRepository(schoolId, subjectId)
+}
+
+export async function listTopicSummariesService(schoolId: string, subjectId?: string, viewerTeacherId?: string) {
+  return listTopicSummariesRepository(schoolId, subjectId, viewerTeacherId)
 }
 
 export async function listTopicSeriesService(schoolId: string) {

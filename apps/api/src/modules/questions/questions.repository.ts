@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '../../db'
 import { educationLevels, questions, series, subjects, teachers, topics } from '../../db/schema'
 import type { ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
@@ -62,6 +62,40 @@ export async function listTopicsRepository(schoolId: string, subjectId?: string)
     .leftJoin(series, eq(topics.serieId, series.id))
     .where(and(...conditions))
     .orderBy(asc(subjects.name), asc(topics.code), asc(topics.name))
+}
+
+/** Assuntos com a contagem visível, inclusive os que ainda não têm questão. */
+export function listTopicSummariesQuery(schoolId: string, subjectId?: string, viewerTeacherId?: string) {
+  const conditions = [eq(topics.schoolId, schoolId)]
+  if (subjectId) conditions.push(eq(topics.subjectId, subjectId))
+  const countOf = (condition: SQL) => sql<number>`count(${questions.id}) filter (where ${condition})`.mapWith(Number)
+
+  return db.select({
+    ...topicFields,
+    easy: countOf(sql`${questions.difficulty} = 'easy'`),
+    medium: countOf(sql`${questions.difficulty} = 'medium'`),
+    hard: countOf(sql`${questions.difficulty} = 'hard'`),
+    unset: countOf(sql`${questions.id} is not null and ${questions.difficulty} is null`),
+  }).from(topics)
+    .innerJoin(subjects, eq(topics.subjectId, subjects.id))
+    .leftJoin(series, eq(topics.serieId, series.id))
+    .leftJoin(questions, and(
+      eq(questions.topicId, topics.id),
+      eq(questions.schoolId, schoolId),
+      isNull(questions.deletedAt),
+      visibleTo(viewerTeacherId),
+    ))
+    .where(and(...conditions))
+    .groupBy(topics.id, subjects.name, series.name)
+    .orderBy(asc(subjects.name), asc(topics.code), asc(topics.name))
+}
+
+export async function listTopicSummariesRepository(schoolId: string, subjectId?: string, viewerTeacherId?: string) {
+  const rows = await listTopicSummariesQuery(schoolId, subjectId, viewerTeacherId)
+  return rows.map(({ easy, medium, hard, unset, ...topic }) => ({
+    ...topic,
+    questionCounts: { easy, medium, hard, unset },
+  }))
 }
 
 export async function findTopicRepository(schoolId: string, id: string) {

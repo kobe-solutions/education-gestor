@@ -21,6 +21,7 @@ import {
   listQuestionAuthorsService,
   listQuestionsService,
   listTopicSeriesService,
+  listTopicSummariesService,
   listTopicsService,
   shareQuestionService,
   updateQuestionService,
@@ -49,6 +50,16 @@ export async function questionsRoutes(app: FastifyInstance) {
     try {
       const { subjectId } = listTopicsQuerySchema.parse(request.query)
       const topics = await listTopicsService(getSchoolId(request), subjectId)
+      return successHandler(reply, 'Assuntos carregados com sucesso.', 200, topics)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Os filtros de assunto são inválidos.')
+    }
+  })
+
+  app.get('/topics/summary', { preHandler: readAccess }, async (request, reply) => {
+    try {
+      const { subjectId } = listTopicsQuerySchema.parse(request.query)
+      const topics = await listTopicSummariesService(getSchoolId(request), subjectId, getViewerTeacherId(request))
       return successHandler(reply, 'Assuntos carregados com sucesso.', 200, topics)
     } catch (error) {
       return handleRouteError(reply, error, 'Os filtros de assunto são inválidos.')

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Library, Plus } from 'lucide-react'
-import type { Question } from '@education-gestor/types'
+import type { Question, TopicSummary } from '@education-gestor/types'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { DataTablePagination } from '../../../components/DataTablePagination'
 import { EmptyState } from '../../../components/EmptyState'
@@ -9,10 +9,13 @@ import { PageHead } from '../../../components/PageHead'
 import { SearchInput } from '../../../components/SearchInput'
 import { Button, buttonVariants } from '../../../components/ui/button'
 import { Skeleton } from '../../../components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
 import { FilterSelect } from '../components/FilterSelect'
+import { NewTopicDialog } from '../components/NewTopicDialog'
 import { QuestionCard } from '../components/QuestionCard'
+import { TopicsPanel } from '../components/TopicsPanel'
 import {
   useDeleteQuestion,
   useQuestionAuthors,
@@ -33,14 +36,18 @@ const SCOPES: { value: QuestionScope; label: string }[] = [
 export function QuestionsPage() {
   const { payload } = useAuth()
   const isTeacher = payload?.role === 'professor'
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'topics' ? 'topics' : 'questions'
   const [scope, setScope] = useState<QuestionScope>('mine')
-  const [subjectId, setSubjectId] = useState('')
-  const [topicId, setTopicId] = useState('')
+  const [subjectId, setSubjectId] = useState(params.get('subjectId') ?? '')
+  const [topicId, setTopicId] = useState(params.get('topicId') ?? '')
   const [authorId, setAuthorId] = useState('')
   const [searchText, setSearchText] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [toDelete, setToDelete] = useState<Question | null>(null)
+  const [creatingTopic, setCreatingTopic] = useState(false)
+  const [topicsSubjectId, setTopicsSubjectId] = useState('')
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchText.trim()), 300)
@@ -74,6 +81,23 @@ export function QuestionsPage() {
   const showAuthorFilter = !isTeacher || scope === 'shared'
   const newQuestionLink = <Link to="/questions/new" className={buttonVariants()}><Plus />Nova questão</Link>
 
+  function changeTab(next: string) {
+    const nextParams = new URLSearchParams(params)
+    if (next === 'topics') nextParams.set('tab', 'topics')
+    else nextParams.delete('tab')
+    setParams(nextParams)
+  }
+
+  function viewQuestions(topic: TopicSummary) {
+    setSubjectId(topic.subjectId)
+    setTopicId(topic.id)
+    setScope('mine')
+    const nextParams = new URLSearchParams()
+    nextParams.set('subjectId', topic.subjectId)
+    nextParams.set('topicId', topic.id)
+    setParams(nextParams)
+  }
+
   function emptyText() {
     if (hasFilters) return { title: 'Nenhuma questão encontrada', description: 'Mude os filtros ou a busca.' }
     if (!isTeacher) return { title: 'Nenhuma questão criada ainda', description: 'As questões criadas pelos professores da escola aparecem aqui.' }
@@ -88,8 +112,29 @@ export function QuestionsPage() {
         subtitle={isTeacher
           ? 'Crie questões por assunto e compartilhe com os professores da escola. O gestor vê todas as questões.'
           : 'Consulte todas as questões criadas pelos professores da escola.'}
-        actions={isTeacher ? newQuestionLink : undefined}
+        actions={(
+          <>
+            <Button type="button" variant="outline" onClick={() => setCreatingTopic(true)}><Plus />Novo assunto</Button>
+            {isTeacher && newQuestionLink}
+          </>
+        )}
       />
+
+      <Tabs value={tab} onValueChange={changeTab}>
+        <TabsList aria-label="Seções do banco de questões">
+          <TabsTrigger value="questions">Questões</TabsTrigger>
+          <TabsTrigger value="topics">Assuntos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="topics" className="mt-4">
+          <TopicsPanel
+            subjects={subjects}
+            subjectId={topicsSubjectId}
+            isTeacher={isTeacher}
+            onSubjectChange={setTopicsSubjectId}
+            onViewQuestions={viewQuestions}
+          />
+        </TabsContent>
+        <TabsContent value="questions" className="mt-4 space-y-4">
 
       {isTeacher && (
         <div className="grid max-w-md grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Origem das questões">
@@ -165,6 +210,19 @@ export function QuestionsPage() {
           </div>
           <DataTablePagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </>
+      )}
+
+        </TabsContent>
+      </Tabs>
+
+      {creatingTopic && (
+        <NewTopicDialog
+          subjectId={tab === 'topics' ? topicsSubjectId || undefined : subjectId || undefined}
+          subjectName={subjects.find((subject) => subject.id === (tab === 'topics' ? topicsSubjectId : subjectId))?.name}
+          subjects={subjects}
+          onClose={() => setCreatingTopic(false)}
+          onCreated={() => setCreatingTopic(false)}
+        />
       )}
 
       <ConfirmDialog

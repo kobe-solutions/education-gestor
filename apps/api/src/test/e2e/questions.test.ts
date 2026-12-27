@@ -77,6 +77,20 @@ describe('banco de questões', () => {
     expect((await send('professor', 'PUT', `/questions/${ID}`, body)).statusCode).toBe(404)
   })
 
+  it('limita o resumo dos assuntos ao que o professor pode ver', async () => {
+    vi.mocked(service.listTopicSummariesService).mockResolvedValue([])
+    expect((await send('professor', 'GET', '/topics/summary?subjectId=' + ID)).statusCode).toBe(200)
+    expect((await send('gestor', 'GET', '/topics/summary')).statusCode).toBe(200)
+    expect(vi.mocked(service.listTopicSummariesService).mock.calls).toEqual([
+      ['school-id', ID, 'professor-id'],
+      ['school-id', undefined, undefined],
+    ])
+  })
+
+  it.each(['admin', 'secretaria'] as const)('nega o resumo dos assuntos para %s', async (role) => {
+    expect((await send(role, 'GET', '/topics/summary')).statusCode).toBe(403)
+  })
+
   it('responde 409 para assunto repetido', async () => {
     vi.mocked(service.createTopicService).mockRejectedValue(new Error('Topic already exists'))
     expect((await send('professor', 'POST', '/topics', { subjectId: ID, name: 'Inferência' })).statusCode).toBe(409)

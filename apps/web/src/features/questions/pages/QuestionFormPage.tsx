@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Library, Plus } from 'lucide-react'
 import type { Question, QuestionDifficulty } from '@education-gestor/types'
 import { EmptyState } from '../../../components/EmptyState'
@@ -38,8 +38,9 @@ export function QuestionFormPage() {
 
 function QuestionForm({ question }: { question?: Question }) {
   const navigate = useNavigate()
-  const [subjectId, setSubjectId] = useState(question?.subjectId ?? '')
-  const [topicId, setTopicId] = useState(question?.topicId ?? '')
+  const [params] = useSearchParams()
+  const [subjectId, setSubjectId] = useState(question?.subjectId ?? params.get('subjectId') ?? '')
+  const [topicId, setTopicId] = useState(question?.topicId ?? params.get('topicId') ?? '')
   const [difficulty, setDifficulty] = useState<QuestionDifficulty | null>(question?.difficulty ?? null)
   const [draft, setDraft] = useState<QuestionDraft>({
     statement: question?.statement ?? '',

@@ -8,22 +8,26 @@ import { useCreateTopic, useTopicSeries } from '../hooks/useQuestions'
 import { FilterSelect } from './FilterSelect'
 
 interface NewTopicDialogProps {
-  subjectId: string
-  subjectName: string
+  subjectId?: string
+  subjectName?: string
+  subjects?: { id: string; name: string }[]
   onClose: () => void
   onCreated: (topic: Topic) => void
 }
 
-export function NewTopicDialog({ subjectId, subjectName, onClose, onCreated }: NewTopicDialogProps) {
+export function NewTopicDialog({ subjectId, subjectName, subjects = [], onClose, onCreated }: NewTopicDialogProps) {
+  const [chosenSubjectId, setChosenSubjectId] = useState(subjectId ?? '')
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [serieId, setSerieId] = useState('')
   const { data: series = [] } = useTopicSeries()
   const createMutation = useCreateTopic(onCreated)
+  const selectedName = subjectName ?? subjects.find((subject) => subject.id === chosenSubjectId)?.name
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    createMutation.mutate({ subjectId, serieId: serieId || null, code: code.trim() || null, name: name.trim() })
+    if (!chosenSubjectId) return
+    createMutation.mutate({ subjectId: chosenSubjectId, serieId: serieId || null, code: code.trim() || null, name: name.trim() })
   }
 
   return (
@@ -31,9 +35,23 @@ export function NewTopicDialog({ subjectId, subjectName, onClose, onCreated }: N
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Novo assunto</DialogTitle>
-          <DialogDescription>O assunto entra em {subjectName} e fica disponível para todos os professores da escola.</DialogDescription>
+          <DialogDescription>
+            {selectedName
+              ? `O assunto entra em ${selectedName} e fica disponível para todos os professores da escola.`
+              : 'Escolha a disciplina. O assunto fica disponível para todos os professores da escola.'}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {!subjectId && (
+            <FilterSelect
+              id="topic-subject"
+              label="Disciplina"
+              allLabel="Escolha a disciplina"
+              value={chosenSubjectId}
+              options={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
+              onChange={setChosenSubjectId}
+            />
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="topic-name">Nome do assunto</Label>
             <Input id="topic-name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={160} placeholder="Ex.: Interpretação de texto" required autoFocus />
@@ -52,7 +70,7 @@ export function NewTopicDialog({ subjectId, subjectName, onClose, onCreated }: N
           />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={createMutation.isPending || name.trim().length < 2}>{createMutation.isPending ? 'Criando…' : 'Criar assunto'}</Button>
+            <Button type="submit" disabled={createMutation.isPending || !chosenSubjectId || name.trim().length < 2}>{createMutation.isPending ? 'Criando…' : 'Criar assunto'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
