@@ -1,3 +1,16 @@
+import type { QuestionDifficulty } from '@education-gestor/types'
+
+export const DIFFICULTIES: { value: QuestionDifficulty | null; label: string }[] = [
+  { value: 'easy', label: 'Fácil' },
+  { value: 'medium', label: 'Média' },
+  { value: 'hard', label: 'Difícil' },
+  { value: null, label: 'Não informada' },
+]
+
+export function difficultyLabel(difficulty: QuestionDifficulty | null) {
+  return DIFFICULTIES.find((item) => item.value === difficulty)?.label ?? 'Não informada'
+}
+
 export function alternativeLetter(index: number) {
   return String.fromCharCode(65 + index)
 }

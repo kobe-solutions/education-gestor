@@ -20,6 +20,7 @@ export const saveQuestionSchema = z
     alternatives: z.array(z.string().trim().min(1, 'Preencha a alternativa').max(1000)).min(2).max(5),
     correctIndex: z.number().int().min(0),
     explanation: z.string().trim().max(4000).nullable().optional(),
+    difficulty: z.enum(['easy', 'medium', 'hard'], { errorMap: () => ({ message: 'Informe a dificuldade' }) }),
     shared: z.boolean().default(false),
   })
   .refine((data) => data.correctIndex < data.alternatives.length, {
@@ -35,6 +36,7 @@ export const listQuestionsQuerySchema = z.object({
   topicId: z.string().uuid().optional(),
   authorId: z.string().uuid().optional(),
   search: z.string().trim().max(100).optional(),
+  difficulty: z.enum(['easy', 'medium', 'hard', 'unset']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })

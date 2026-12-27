@@ -20,6 +20,8 @@ export const examQuestions = pgTable(
     statement: text('statement'),
     alternatives: jsonb('alternatives').$type<string[]>(),
     explanation: text('explanation'),
+    // Cópia da dificuldade: reclassificar no banco não muda a avaliação
+    difficulty: text('difficulty').$type<'easy' | 'medium' | 'hard'>(),
   },
   (table) => ({
     uniqueExamNumber: uniqueIndex('exam_questions_number_unique').on(table.examId, table.number),

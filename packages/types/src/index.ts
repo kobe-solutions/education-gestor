@@ -147,9 +147,26 @@ export interface Question {
   /** Posição da alternativa correta em `alternatives` (0 = A) */
   correctIndex: number
   explanation: string | null
+  /** Nulo = não informada */
+  difficulty: QuestionDifficulty | null
   shared: boolean
   createdAt: string
   updatedAt: string
+}
+
+export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
+
+export interface TopicSummary extends Topic {
+  questionCounts: Record<QuestionDifficulty | 'unset', number>
+}
+
+export interface ExamDifficultyResult {
+  /** Nulo reúne as questões sem dificuldade informada */
+  difficulty: QuestionDifficulty | null
+  questionCount: number
+  correct: number
+  total: number
+  percent: number | null
 }
 
 export type ExamLevel = 'very_critical' | 'critical' | 'intermediate' | 'adequate'
@@ -180,6 +197,8 @@ export interface ExamQuestion {
   statement: string | null
   alternatives: string[] | null
   explanation: string | null
+  /** Nulo = não informada */
+  difficulty: QuestionDifficulty | null
 }
 
 export interface ExamBase {
@@ -302,6 +321,7 @@ export interface ExamResults {
   history: ExamHistoryItem[]
   questions: ExamQuestionResult[]
   topics: ExamTopicResult[]
+  difficulties: ExamDifficultyResult[]
   students: ExamStudentResult[]
 }
 

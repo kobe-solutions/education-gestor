@@ -178,6 +178,7 @@ export function calculateResults(
       return { ...question, ...counts, correct, percent: toPercent(correct, presentAnswers.length) }
     }),
     topics: calculateTopics(questions, presentAnswers),
+    difficulties: [],
     students: results,
   }
 }

@@ -159,6 +159,7 @@ export async function listExamQuestionsRepository(schoolId: string, examIds: str
     statement: examQuestions.statement,
     alternatives: examQuestions.alternatives,
     explanation: examQuestions.explanation,
+    difficulty: examQuestions.difficulty,
   }).from(examQuestions)
     .innerJoin(topics, eq(examQuestions.topicId, topics.id))
     .where(and(eq(examQuestions.schoolId, schoolId), inArray(examQuestions.examId, examIds)))

@@ -21,7 +21,7 @@ const base = {
 }
 const questions = [1, 2].map((number) => ({
   id: `q${number}`, number, topicId: 't1', topicCode: null, topicName: 'Frações', alternativeCount: 4,
-  correctIndex: 0, questionId: null, statement: null, alternatives: null, explanation: null,
+  correctIndex: 0, questionId: null, statement: null, alternatives: null, explanation: null, difficulty: null,
 }))
 const exam = {
   ...base, questions, hasAnswers: true, canEdit: true,

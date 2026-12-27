@@ -7,7 +7,7 @@ vi.mock('../../modules/questions/questions.service')
 import * as service from '../../modules/questions/questions.service'
 
 const ID = 'c22120e8-c336-4f7d-8d8c-09c24947f001'
-const body = { topicId: ID, statement: 'Quanto é 2 + 2?', alternatives: ['3', '4'], correctIndex: 1 }
+const body = { topicId: ID, statement: 'Quanto é 2 + 2?', alternatives: ['3', '4'], correctIndex: 1, difficulty: 'easy' as const }
 
 let app: FastifyInstance
 let tokens: Record<'gestor' | 'professor' | 'admin' | 'secretaria', string>
@@ -61,8 +61,15 @@ describe('banco de questões', () => {
     ['uma única alternativa', { alternatives: ['4'], correctIndex: 0 }],
     ['alternativa vazia', { alternatives: ['3', ' '] }],
     ['enunciado vazio', { statement: '' }],
+    ['dificuldade ausente', { difficulty: undefined }],
   ])('rejeita %s', async (_case, change) => {
     expect((await send('professor', 'POST', '/questions', { ...body, ...change })).statusCode).toBe(400)
+  })
+
+  it('repassa o filtro de dificuldade não informada', async () => {
+    vi.mocked(service.listQuestionsService).mockResolvedValue({ data: [], total: 0 })
+    expect((await send('professor', 'GET', '/questions?difficulty=unset')).statusCode).toBe(200)
+    expect(service.listQuestionsService).toHaveBeenCalledWith('school-id', expect.objectContaining({ difficulty: 'unset' }), 'professor-id')
   })
 
   it('responde 404 quando a questão não é do professor', async () => {

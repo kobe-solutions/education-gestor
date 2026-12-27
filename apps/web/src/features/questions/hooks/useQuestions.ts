@@ -22,6 +22,7 @@ export interface QuestionInput {
   alternatives: string[]
   correctIndex: number
   explanation: string | null
+  difficulty: 'easy' | 'medium' | 'hard'
   shared: boolean
 }
 

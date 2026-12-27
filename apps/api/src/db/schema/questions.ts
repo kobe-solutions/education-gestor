@@ -15,6 +15,8 @@ export const questions = pgTable(
     // Posição da alternativa correta em `alternatives` (0 = A)
     correctIndex: integer('correct_index').notNull(),
     explanation: text('explanation'),
+    // Nulo = não informada
+    difficulty: text('difficulty').$type<'easy' | 'medium' | 'hard'>(),
     shared: boolean('shared').notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),

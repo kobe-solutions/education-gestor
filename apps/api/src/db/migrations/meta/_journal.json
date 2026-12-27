@@ -281,6 +281,13 @@
       "when": 1798311889595,
       "tag": "0039_exam_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798379238318,
+      "tag": "0040_question_difficulty",
+      "breakpoints": true
     }
   ]
 }

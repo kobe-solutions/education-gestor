@@ -23,7 +23,7 @@ const exam = {
 }
 const question = {
   examId: 'exam-id', id: 'eq-1', number: 1, topicId: 'topic-1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 2,
-  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null,
+  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null, difficulty: null,
 }
 const noText = { statement: null, alternatives: null, explanation: null }
 const ownText = { statement: 'Quanto é 1 + 1?', alternatives: ['1', '2'], explanation: 'Some.' }

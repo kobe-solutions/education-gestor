@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Library, Plus } from 'lucide-react'
-import type { Question } from '@education-gestor/types'
+import type { Question, QuestionDifficulty } from '@education-gestor/types'
 import { EmptyState } from '../../../components/EmptyState'
 import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
@@ -13,6 +13,7 @@ import { Switch } from '../../../components/ui/switch'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
+import { DifficultyField } from '../components/DifficultyField'
 import { NewTopicDialog } from '../components/NewTopicDialog'
 import { QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
 import { useQuestion, useSaveQuestion, useTopics } from '../hooks/useQuestions'
@@ -39,6 +40,7 @@ function QuestionForm({ question }: { question?: Question }) {
   const navigate = useNavigate()
   const [subjectId, setSubjectId] = useState(question?.subjectId ?? '')
   const [topicId, setTopicId] = useState(question?.topicId ?? '')
+  const [difficulty, setDifficulty] = useState<QuestionDifficulty | null>(question?.difficulty ?? null)
   const [draft, setDraft] = useState<QuestionDraft>({
     statement: question?.statement ?? '',
     alternatives: question?.alternatives ?? ['', '', '', ''],
@@ -54,17 +56,18 @@ function QuestionForm({ question }: { question?: Question }) {
   const saveMutation = useSaveQuestion(question?.id, () => navigate('/questions'))
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
-  const pending = [!topicId && 'o assunto', ...questionDraftPending(draft)].filter((item): item is string => !!item)
+  const pending = [!topicId && 'o assunto', !difficulty && 'a dificuldade', ...questionDraftPending(draft)].filter((item): item is string => !!item)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.length > 0 || draft.correctIndex === null) return
+    if (pending.length > 0 || draft.correctIndex === null || !difficulty) return
     saveMutation.mutate({
       topicId,
       statement: draft.statement.trim(),
       alternatives: draft.alternatives.map((alternative) => alternative.trim()),
       correctIndex: draft.correctIndex,
       explanation: draft.explanation.trim() || null,
+      difficulty,
       shared,
     })
   }
@@ -106,6 +109,9 @@ function QuestionForm({ question }: { question?: Question }) {
                 </SelectContent>
               </Select>
               <Button type="button" variant="ghost" size="sm" disabled={!subjectId} onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
+            </div>
+            <div className="sm:col-span-2">
+              <DifficultyField value={difficulty} onChange={(value) => { setDifficulty(value); setDirty(true) }} />
             </div>
           </CardContent>
         </Card>

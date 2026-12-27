@@ -29,6 +29,7 @@ const questionFields = {
   alternatives: questions.alternatives,
   correctIndex: questions.correctIndex,
   explanation: questions.explanation,
+  difficulty: questions.difficulty,
   shared: questions.shared,
   createdAt: questions.createdAt,
   updatedAt: questions.updatedAt,
@@ -115,6 +116,8 @@ export async function listQuestionsRepository(
   if (query.subjectId) conditions.push(eq(topics.subjectId, query.subjectId))
   if (query.topicId) conditions.push(eq(questions.topicId, query.topicId))
   if (query.authorId) conditions.push(eq(questions.authorId, query.authorId))
+  if (query.difficulty === 'unset') conditions.push(isNull(questions.difficulty))
+  else if (query.difficulty) conditions.push(eq(questions.difficulty, query.difficulty))
   if (query.search) {
     const term = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`
     conditions.push(or(ilike(questions.statement, term), ilike(topics.name, term), ilike(topics.code, term)))

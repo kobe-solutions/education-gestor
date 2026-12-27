@@ -20,6 +20,7 @@ const input = {
   alternatives: ['3', '4'],
   correctIndex: 1,
   explanation: '',
+  difficulty: 'medium' as const,
   shared: false,
 }
 
