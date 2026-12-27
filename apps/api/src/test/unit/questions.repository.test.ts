@@ -1,5 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { listTopicSummariesQuery } from '../../modules/questions/questions.repository'
+import { db } from '../../db'
+import { questions } from '../../db/schema'
+import { listTopicSummariesQuery, teacherQuestionScopeCondition } from '../../modules/questions/questions.repository'
+
+function scopeSql(scope: 'all' | 'mine' | 'shared') {
+  return db.select().from(questions).where(teacherQuestionScopeCondition(scope, 'teacher-id')).toSQL()
+}
+
+describe('escopo de questões do professor', () => {
+  it('scope all junta minhas questões e compartilhadas de colegas', () => {
+    const { sql, params } = scopeSql('all')
+    expect(sql).toContain('"questions"."author_id" = $')
+    expect(sql).toContain('"questions"."shared" = $')
+    expect(params).toEqual(['teacher-id', 'teacher-id', true])
+  })
+
+  it('scope mine restringe ao autor', () => {
+    const { sql, params } = scopeSql('mine')
+    expect(sql).toContain('"questions"."author_id" = $')
+    expect(sql).not.toContain('"questions"."shared"')
+    expect(params).toEqual(['teacher-id'])
+  })
+
+  it('scope shared são só compartilhadas de outros', () => {
+    const { sql, params } = scopeSql('shared')
+    expect(sql).toContain('"questions"."author_id" <> $')
+    expect(sql).toContain('"questions"."shared" = $')
+    expect(params).toEqual(['teacher-id', true])
+  })
+})
 
 describe('resumo dos assuntos', () => {
   it('conta só questões visíveis e mantém assunto sem questão', () => {

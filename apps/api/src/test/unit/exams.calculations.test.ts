@@ -15,7 +15,7 @@ const thresholds = { criticalMin: 25, intermediateMin: 50, adequateMin: 75 }
 function makeQuestion(number: number, overrides: Partial<ExamQuestion> = {}): ExamQuestion {
   return {
     id: `q${number}`, number, topicId: 't1', topicCode: 'D01', topicName: 'Inferência', alternativeCount: 4,
-    correctIndex: 0, questionId: null, statement: null, alternatives: null, explanation: null, difficulty: null, ...overrides,
+    correctIndex: 0, questionId: null, statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null, difficulty: null, ...overrides,
   }
 }
 

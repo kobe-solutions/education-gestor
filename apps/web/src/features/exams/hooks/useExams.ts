@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Exam,
+  ExamEvolutionComparison,
   ExamKind,
   ExamResults,
   ExamStudentAnswers,
@@ -42,7 +43,9 @@ export interface ExamInput {
     correctIndex: number
     questionId: string | null
     statement: string | null
+    statementImages: string[] | null
     alternatives: string[] | null
+    alternativeImages: (string | null)[] | null
     explanation: string | null
     difficulty: 'easy' | 'medium' | 'hard' | null
   }[]
@@ -93,6 +96,19 @@ export function useExamResults(examId: string | undefined, classId: string) {
     queryKey: ['exam-results', schoolKey, examId, classId],
     queryFn: async () => (await api.get<ApiSuccessResponse<ExamResults>>(`/exams/${examId}/results`, { params: { classId: classId || undefined } })).data.data,
     enabled: enabled && !!examId,
+  })
+}
+
+export function useExamCompare(classId: string, examIds: string[]) {
+  const { schoolKey, enabled } = useSchoolKey()
+  const sortedKey = [...examIds].sort().join(',')
+  return useQuery({
+    queryKey: ['exam-compare', schoolKey, classId, sortedKey],
+    queryFn: async () => (await api.get<ApiSuccessResponse<ExamEvolutionComparison>>('/exams/compare', {
+      params: { classId, examIds: examIds.join(',') },
+    })).data.data,
+    enabled: enabled && !!classId && examIds.length >= 2,
+    refetchOnWindowFocus: false,
   })
 }
 

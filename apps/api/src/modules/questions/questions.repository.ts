@@ -26,7 +26,9 @@ const questionFields = {
   authorId: questions.authorId,
   authorName: teachers.name,
   statement: questions.statement,
+  statementImages: questions.statementImages,
   alternatives: questions.alternatives,
+  alternativeImages: questions.alternativeImages,
   correctIndex: questions.correctIndex,
   explanation: questions.explanation,
   difficulty: questions.difficulty,
@@ -128,11 +130,20 @@ export async function createTopicRepository(data: typeof topics.$inferInsert) {
   return topic
 }
 
-// `viewerTeacherId` limita ao que o professor pode ver: as próprias questões e as compartilhadas.
+// O que o professor pode ver ao abrir uma questão ou ao listar autores (mesma regra de scope `all`).
 function visibleTo(viewerTeacherId?: string) {
   return viewerTeacherId
     ? or(eq(questions.authorId, viewerTeacherId), eq(questions.shared, true))
     : undefined
+}
+
+/** Escopo na listagem: `all` = minhas questões ∪ compartilhadas de outros professores. */
+export function teacherQuestionScopeCondition(scope: ListQuestionsQuery['scope'], viewerTeacherId: string): SQL {
+  const mine = eq(questions.authorId, viewerTeacherId)
+  const sharedFromColleagues = and(ne(questions.authorId, viewerTeacherId), eq(questions.shared, true))
+  if (scope === 'mine') return mine
+  if (scope === 'shared') return sharedFromColleagues
+  return or(mine, sharedFromColleagues)
 }
 
 export async function listQuestionsRepository(
@@ -143,10 +154,8 @@ export async function listQuestionsRepository(
   const conditions = [
     eq(questions.schoolId, schoolId),
     isNull(questions.deletedAt),
-    visibleTo(viewerTeacherId),
+    ...(viewerTeacherId ? [teacherQuestionScopeCondition(query.scope, viewerTeacherId)] : []),
   ]
-  if (viewerTeacherId && query.scope === 'mine') conditions.push(eq(questions.authorId, viewerTeacherId))
-  if (viewerTeacherId && query.scope === 'shared') conditions.push(ne(questions.authorId, viewerTeacherId))
   if (query.subjectId) conditions.push(eq(topics.subjectId, query.subjectId))
   if (query.topicId) conditions.push(eq(questions.topicId, query.topicId))
   if (query.authorId) conditions.push(eq(questions.authorId, query.authorId))

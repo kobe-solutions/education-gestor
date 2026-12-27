@@ -23,10 +23,10 @@ const exam = {
 }
 const question = {
   examId: 'exam-id', id: 'eq-1', number: 1, topicId: 'topic-1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 2,
-  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null, difficulty: null,
+  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: null, difficulty: null,
 }
-const noText = { statement: null, alternatives: null, explanation: null }
-const ownText = { statement: 'Quanto é 1 + 1?', alternatives: ['1', '2'], explanation: 'Some.' }
+const noText = { statement: null, statementImages: null, alternatives: null, alternativeImages: null, explanation: null }
+const ownText = { statement: 'Quanto é 1 + 1?', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: 'Some.' }
 const input = {
   kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
   criticalMin: 25, intermediateMin: 50, adequateMin: 75, classIds: ['class-a'],
@@ -115,12 +115,12 @@ describe('referências da prova', () => {
     await expect(createExamService(schoolId, newExam, teacherId)).rejects.toThrow('Question not found')
 
     vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
-      { id: 'bank-1', statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.' },
+      { id: 'bank-1', statement: 'Quanto é?', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: 'Some.' },
     ])
     await createExamService(schoolId, newExam, teacherId)
     expect(vi.mocked(repository.createExamRepository).mock.calls[0][4]).toEqual([{
       number: 1, topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1',
-      statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.', difficulty: null,
+      statement: 'Quanto é?', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: 'Some.', difficulty: null,
     }])
   })
 
@@ -149,9 +149,9 @@ describe('questões avulsas', () => {
   })
 
   it('ignora o texto enviado junto de uma questão do banco', async () => {
-    vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([{ id: 'bank-1', statement: 'Do banco', alternatives: ['a', 'b'], explanation: null }])
+    vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([{ id: 'bank-1', statement: 'Do banco', statementImages: [], alternatives: ['a', 'b'], alternativeImages: [null, null], explanation: null }])
     await createExamService(schoolId, change({}, { id: undefined, questionId: 'bank-1' }), teacherId)
-    expect(vi.mocked(repository.createExamRepository).mock.calls[0][4][0]).toMatchObject({ statement: 'Do banco', alternatives: ['a', 'b'], explanation: null })
+    expect(vi.mocked(repository.createExamRepository).mock.calls[0][4][0]).toMatchObject({ statement: 'Do banco', statementImages: [], alternatives: ['a', 'b'], alternativeImages: [null, null], explanation: null })
   })
 
   it.each([

@@ -9,6 +9,7 @@ import {
   addToBankSchema,
   examClassParamsSchema,
   examParamsSchema,
+  compareExamsQuerySchema,
   examResultsQuerySchema,
   examStudentParamsSchema,
   listExamsQuerySchema,
@@ -17,6 +18,7 @@ import {
   studentExamsQuerySchema,
 } from './exams.schema'
 import {
+  compareExamsService,
   getClassAnswersService,
   getExamResultsService,
   getStudentExamsService,
@@ -50,6 +52,8 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Question has no text', status: 400, responseMessage: 'Escreva o enunciado e as alternativas antes de adicionar ao banco.' },
   { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
   { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, série, níveis, gabarito, assunto e dificuldade das questões.' },
+  { message: 'Invalid compare selection', status: 400, responseMessage: 'Escolha de dois a dez simulados diferentes.' },
+  { message: 'Exams not comparable', status: 400, responseMessage: 'Compare somente avaliações do mesmo tipo e disciplina aplicadas à turma.' },
 ]
 
 function getViewerTeacherId(request: FastifyRequest) {
@@ -63,6 +67,16 @@ function getAuditContext(request: FastifyRequest) {
 }
 
 export async function examsRoutes(app: FastifyInstance) {
+  app.get('/exams/compare', { preHandler }, async (request, reply) => {
+    try {
+      const { classId, examIds } = compareExamsQuerySchema.parse(request.query)
+      const comparison = await compareExamsService(getSchoolId(request), classId, examIds, getViewerTeacherId(request))
+      return successHandler(reply, 'Comparativo carregado com sucesso.', 200, comparison)
+    } catch (error) {
+      return handleRouteError(reply, error, 'O comparativo é inválido.', EXAM_ERRORS)
+    }
+  })
+
   app.get('/exams', { preHandler }, async (request, reply) => {
     try {
       const query = listExamsQuerySchema.parse(request.query)

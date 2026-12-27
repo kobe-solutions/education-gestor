@@ -288,6 +288,13 @@
       "when": 1798379238318,
       "tag": "0040_question_difficulty",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798382400000,
+      "tag": "0041_question_images",
+      "breakpoints": true
     }
   ]
 }

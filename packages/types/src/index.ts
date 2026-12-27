@@ -143,7 +143,9 @@ export interface Question {
   authorId: string
   authorName: string
   statement: string
+  statementImages: string[]
   alternatives: string[]
+  alternativeImages: (string | null)[]
   /** Posição da alternativa correta em `alternatives` (0 = A) */
   correctIndex: number
   explanation: string | null
@@ -195,7 +197,9 @@ export interface ExamQuestion {
   correctIndex: number
   questionId: string | null
   statement: string | null
+  statementImages: string[]
   alternatives: string[] | null
+  alternativeImages: (string | null)[]
   explanation: string | null
   /** Nulo = não informada */
   difficulty: QuestionDifficulty | null
@@ -302,6 +306,58 @@ export interface ExamHistoryItem extends ExamLevelSummary {
   id: string
   title: string
   date: string
+}
+
+export interface ExamEvolutionExamSnapshot {
+  id: string
+  title: string
+  date: string
+  kind: ExamKind
+  subjectName: string
+  questionCount: number
+  summary: ExamResults['summary']
+  topics: ExamTopicResult[]
+  difficulties: ExamDifficultyResult[]
+}
+
+export interface ExamEvolutionStudentPoint {
+  examId: string
+  status: ExamStudentStatus
+  correct: number | null
+  total: number | null
+  percent: number | null
+  grade: number | null
+  level: ExamLevel | null
+}
+
+export interface ExamEvolutionStudentRow {
+  studentId: string
+  studentName: string
+  exams: ExamEvolutionStudentPoint[]
+  /** Diferença em pontos percentuais entre o primeiro e o último simulado com presença */
+  deltaPercent: number | null
+}
+
+export interface ExamEvolutionTopicPoint {
+  examId: string
+  percent: number | null
+  correct: number
+  total: number
+}
+
+export interface ExamEvolutionTopicRow {
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  exams: ExamEvolutionTopicPoint[]
+}
+
+export interface ExamEvolutionComparison {
+  classId: string
+  className: string
+  exams: ExamEvolutionExamSnapshot[]
+  students: ExamEvolutionStudentRow[]
+  topics: ExamEvolutionTopicRow[]
 }
 
 export interface ExamResults {

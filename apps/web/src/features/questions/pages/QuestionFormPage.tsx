@@ -15,7 +15,7 @@ import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
 import { DifficultyField } from '../components/DifficultyField'
 import { NewTopicDialog } from '../components/NewTopicDialog'
-import { QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
+import { emptyAlternativeImages, QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
 import { useQuestion, useSaveQuestion, useTopics } from '../hooks/useQuestions'
 import { topicLabel } from '../labels'
 
@@ -42,9 +42,12 @@ function QuestionForm({ question }: { question?: Question }) {
   const [subjectId, setSubjectId] = useState(question?.subjectId ?? params.get('subjectId') ?? '')
   const [topicId, setTopicId] = useState(question?.topicId ?? params.get('topicId') ?? '')
   const [difficulty, setDifficulty] = useState<QuestionDifficulty | null>(question?.difficulty ?? null)
+  const initialAlternatives = question?.alternatives ?? ['', '', '', '']
   const [draft, setDraft] = useState<QuestionDraft>({
     statement: question?.statement ?? '',
-    alternatives: question?.alternatives ?? ['', '', '', ''],
+    statementImages: question?.statementImages ?? [],
+    alternatives: initialAlternatives,
+    alternativeImages: question?.alternativeImages ?? emptyAlternativeImages(initialAlternatives.length),
     correctIndex: question?.correctIndex ?? null,
     explanation: question?.explanation ?? '',
   })
@@ -61,12 +64,13 @@ function QuestionForm({ question }: { question?: Question }) {
     if (!question && keepGoing.current) {
       setDraft((current) => ({
         statement: '',
+        statementImages: [],
         alternatives: current.alternatives.map(() => ''),
+        alternativeImages: emptyAlternativeImages(current.alternatives.length),
         correctIndex: null,
         explanation: '',
       }))
       setSavedAgain(true)
-      saveMutation.reset()
       keepGoing.current = false
       return
     }
@@ -87,7 +91,9 @@ function QuestionForm({ question }: { question?: Question }) {
     saveMutation.mutate({
       topicId,
       statement: draft.statement.trim(),
+      statementImages: draft.statementImages,
       alternatives: draft.alternatives.map((alternative) => alternative.trim()),
+      alternativeImages: draft.alternativeImages,
       correctIndex: draft.correctIndex,
       explanation: draft.explanation.trim() || null,
       difficulty,

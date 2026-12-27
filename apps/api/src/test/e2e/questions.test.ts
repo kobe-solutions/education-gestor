@@ -42,7 +42,12 @@ describe('banco de questões', () => {
     vi.mocked(service.createQuestionService).mockResolvedValue({ id: ID } as never)
     const response = await send('professor', 'POST', '/questions', body)
     expect(response.statusCode).toBe(201)
-    expect(service.createQuestionService).toHaveBeenCalledWith('school-id', 'professor-id', { ...body, shared: false })
+    expect(service.createQuestionService).toHaveBeenCalledWith('school-id', 'professor-id', {
+      ...body,
+      statementImages: [],
+      alternativeImages: [null, null],
+      shared: false,
+    })
   })
 
   it.each(['gestor', 'admin', 'secretaria'] as const)('nega criação, edição e exclusão para %s', async (role) => {

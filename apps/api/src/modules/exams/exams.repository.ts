@@ -157,7 +157,9 @@ export async function listExamQuestionsRepository(schoolId: string, examIds: str
     correctIndex: examQuestions.correctIndex,
     questionId: examQuestions.questionId,
     statement: examQuestions.statement,
+    statementImages: examQuestions.statementImages,
     alternatives: examQuestions.alternatives,
+    alternativeImages: examQuestions.alternativeImages,
     explanation: examQuestions.explanation,
     difficulty: examQuestions.difficulty,
   }).from(examQuestions)
@@ -184,7 +186,9 @@ export async function findBankQuestionsRepository(schoolId: string, ids: string[
   return db.select({
     id: questions.id,
     statement: questions.statement,
+    statementImages: questions.statementImages,
     alternatives: questions.alternatives,
+    alternativeImages: questions.alternativeImages,
     explanation: questions.explanation,
   }).from(questions)
     .where(and(

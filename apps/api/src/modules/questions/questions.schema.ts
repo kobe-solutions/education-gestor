@@ -13,11 +13,16 @@ export const listTopicsQuerySchema = z.object({
 
 export const questionParamsSchema = z.object({ id: z.string().uuid('Questão inválida') })
 
+const questionImageUrl = z.string().url('URL de imagem inválida').max(2048)
+const MAX_STATEMENT_IMAGES = 8
+
 export const saveQuestionSchema = z
   .object({
     topicId: z.string().uuid('Assunto inválido'),
     statement: z.string().trim().min(3, 'Informe o enunciado').max(8000),
+    statementImages: z.array(questionImageUrl).max(MAX_STATEMENT_IMAGES).default([]),
     alternatives: z.array(z.string().trim().min(1, 'Preencha a alternativa').max(1000)).min(2).max(5),
+    alternativeImages: z.array(questionImageUrl.nullable()).optional(),
     correctIndex: z.number().int().min(0),
     explanation: z.string().trim().max(4000).nullable().optional(),
     difficulty: z.enum(['easy', 'medium', 'hard'], { errorMap: () => ({ message: 'Informe a dificuldade' }) }),

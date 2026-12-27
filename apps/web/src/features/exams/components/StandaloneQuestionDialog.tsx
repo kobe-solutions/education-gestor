@@ -7,13 +7,15 @@ import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import { DifficultyField } from '../../questions/components/DifficultyField'
 import { NewTopicDialog } from '../../questions/components/NewTopicDialog'
-import { QuestionFields, questionDraftPending, type QuestionDraft } from '../../questions/components/QuestionFields'
+import { emptyAlternativeImages, QuestionFields, questionDraftPending, type QuestionDraft } from '../../questions/components/QuestionFields'
 import { topicLabel } from '../../questions/labels'
 
 export interface StandaloneQuestion {
   topicId: string
   statement: string
+  statementImages: string[]
   alternatives: string[]
+  alternativeImages: (string | null)[]
   correctIndex: number
   explanation: string | null
   difficulty: QuestionDifficulty
@@ -33,9 +35,12 @@ export function StandaloneQuestionDialog({ subjectId, subjectName, topics, initi
   const [topicId, setTopicId] = useState(initial?.topicId ?? '')
   const [difficulty, setDifficulty] = useState<QuestionDifficulty | null>(initial?.difficulty ?? null)
   const [creatingTopic, setCreatingTopic] = useState(false)
+  const initialAlternatives = initial?.alternatives ?? ['', '', '', '']
   const [draft, setDraft] = useState<QuestionDraft>({
     statement: initial?.statement ?? '',
-    alternatives: initial?.alternatives ?? ['', '', '', ''],
+    statementImages: initial?.statementImages ?? [],
+    alternatives: initialAlternatives,
+    alternativeImages: initial?.alternativeImages ?? emptyAlternativeImages(initialAlternatives.length),
     correctIndex: initial?.correctIndex ?? null,
     explanation: initial?.explanation ?? '',
   })
@@ -48,7 +53,9 @@ export function StandaloneQuestionDialog({ subjectId, subjectName, topics, initi
     onSave({
       topicId,
       statement: draft.statement.trim(),
+      statementImages: draft.statementImages,
       alternatives: draft.alternatives.map((alternative) => alternative.trim()),
+      alternativeImages: draft.alternativeImages,
       correctIndex: draft.correctIndex,
       explanation: draft.explanation.trim() || null,
       difficulty,

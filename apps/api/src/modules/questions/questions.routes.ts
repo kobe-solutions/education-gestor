@@ -1,4 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { errorHandler } from '../../lib/responseHandlers'
+import { extFromMime, validateImageFile } from '../../lib/validators'
 import { authenticate } from '../../middlewares/auth'
 import { injectTenant } from '../../middlewares/tenant'
 import { authorizeRoles, type TenantPayload } from '../../middlewares/authorize'
@@ -26,6 +28,7 @@ import {
   shareQuestionService,
   updateQuestionService,
 } from './questions.service'
+import { uploadQuestionImageService } from './questions.images'
 
 const readAccess = [authenticate, injectTenant, authorizeRoles(['gestor', 'professor'])]
 const teacherAccess = [authenticate, injectTenant, authorizeRoles(['professor'])]
@@ -120,6 +123,32 @@ export async function questionsRoutes(app: FastifyInstance) {
     }
   })
 
+  app.post('/questions/images', { preHandler: teacherAccess }, async (request, reply) => {
+    try {
+      const context = getAuditContext(request)
+      const data = await request.file()
+      if (!data) return errorHandler(reply, 'Nenhum arquivo enviado.', 400)
+
+      const buffer = await data.toBuffer()
+      const validation = validateImageFile(data.mimetype, buffer.length)
+      if (!validation.valid) return errorHandler(reply, validation.message, 400)
+
+      const image = await uploadQuestionImageService(
+        context.schoolId,
+        context.userId,
+        buffer,
+        data.mimetype,
+        extFromMime(data.mimetype),
+      )
+      return successHandler(reply, 'Imagem enviada com sucesso.', 201, image)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Não foi possível enviar a imagem.', [
+        { message: 'Storage not configured', status: 503, responseMessage: 'O armazenamento de arquivos não está configurado na API.' },
+        { message: 'Storage upload timeout', status: 504, responseMessage: 'O envio da imagem demorou demais. Tente de novo em instantes.' },
+      ])
+    }
+  })
+
   app.post('/questions', { preHandler: teacherAccess }, async (request, reply) => {
     try {
       const context = getAuditContext(request)
@@ -128,7 +157,10 @@ export async function questionsRoutes(app: FastifyInstance) {
       await logAudit(context, 'CREATE', 'question', question.id)
       return successHandler(reply, 'Questão criada com sucesso.', 201, question)
     } catch (error) {
-      return handleRouteError(reply, error, 'Os dados da questão são inválidos.', QUESTION_ERRORS)
+      return handleRouteError(reply, error, 'Os dados da questão são inválidos.', [
+        ...QUESTION_ERRORS,
+        { message: 'Invalid question image', status: 400, responseMessage: 'Uma das imagens não pertence a esta escola ou ao seu usuário.' },
+      ])
     }
   })
 
@@ -141,7 +173,10 @@ export async function questionsRoutes(app: FastifyInstance) {
       await logAudit(context, 'UPDATE', 'question', id)
       return successHandler(reply, 'Questão atualizada com sucesso.', 200, question)
     } catch (error) {
-      return handleRouteError(reply, error, 'Os dados da questão são inválidos.', QUESTION_ERRORS)
+      return handleRouteError(reply, error, 'Os dados da questão são inválidos.', [
+        ...QUESTION_ERRORS,
+        { message: 'Invalid question image', status: 400, responseMessage: 'Uma das imagens não pertence a esta escola ou ao seu usuário.' },
+      ])
     }
   })
 

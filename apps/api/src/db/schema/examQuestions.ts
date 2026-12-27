@@ -18,7 +18,9 @@ export const examQuestions = pgTable(
     // Cópia da questão do banco: editar a original não muda a prova
     questionId: uuid('question_id').references(() => questions.id, { onDelete: 'set null' }),
     statement: text('statement'),
+    statementImages: jsonb('statement_images').$type<string[]>().default([]),
     alternatives: jsonb('alternatives').$type<string[]>(),
+    alternativeImages: jsonb('alternative_images').$type<(string | null)[]>().default([]),
     explanation: text('explanation'),
     // Cópia da dificuldade: reclassificar no banco não muda a avaliação
     difficulty: text('difficulty').$type<'easy' | 'medium' | 'hard'>(),

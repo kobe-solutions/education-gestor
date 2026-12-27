@@ -28,10 +28,9 @@ import { topicLabel } from '../labels'
 
 const PAGE_SIZE = 20
 
-const SCOPES: { value: QuestionScope; label: string }[] = [
-  { value: 'all', label: 'Todas' },
+const SCOPES: { value: QuestionScope; label: string; description?: string }[] = [
   { value: 'mine', label: 'Minhas questões' },
-  { value: 'shared', label: 'De outros professores' },
+  { value: 'all', label: 'Todas', description: 'Minhas e compartilhadas dos colegas' },
 ]
 
 const DIFFICULTY_FILTERS = [
@@ -88,7 +87,7 @@ export function QuestionsPage() {
   }, [data, page])
 
   const hasFilters = !!(subjectId || topicId || authorId || difficulty || search)
-  const showAuthorFilter = !isTeacher || scope === 'shared' || scope === 'all'
+  const showAuthorFilter = !isTeacher || scope === 'all'
   const newQuestionLink = <Link to="/questions/new" className={buttonVariants()}><Plus />Nova questão</Link>
 
   function changeTab(next: string) {
@@ -111,7 +110,12 @@ export function QuestionsPage() {
   function emptyText() {
     if (hasFilters) return { title: 'Nenhuma questão encontrada', description: 'Mude os filtros ou a busca.' }
     if (!isTeacher) return { title: 'Nenhuma questão criada ainda', description: 'As questões criadas pelos professores da escola aparecem aqui.' }
-    if (scope === 'shared') return { title: 'Nenhuma questão compartilhada ainda', description: 'As questões que outros professores compartilharem aparecem aqui.' }
+    if (scope === 'all') {
+      return {
+        title: 'Nenhuma questão disponível',
+        description: 'Crie as suas ou aguarde colegas compartilharem questões com a escola.',
+      }
+    }
     return { title: 'Você ainda não criou questões', description: 'Crie a primeira e escolha se quer compartilhar com os outros professores.' }
   }
 
@@ -147,12 +151,13 @@ export function QuestionsPage() {
         <TabsContent value="questions" className="mt-4 space-y-4">
 
       {isTeacher && (
-        <div className="grid w-full max-w-lg grid-cols-1 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-3" role="group" aria-label="Origem das questões">
+        <div className="grid w-full max-w-lg grid-cols-1 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-2" role="group" aria-label="Origem das questões">
           {SCOPES.map((item) => (
             <Button
               key={item.value}
               variant={scope === item.value ? 'default' : 'ghost'}
               aria-pressed={scope === item.value}
+              title={item.description}
               className="h-auto min-h-11 whitespace-normal px-2 py-2 sm:h-11 sm:whitespace-nowrap"
               onClick={() => { setScope(item.value); setAuthorId('') }}
             >

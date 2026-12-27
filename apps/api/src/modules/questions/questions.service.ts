@@ -14,6 +14,13 @@ import {
   updateOwnQuestionRepository,
 } from './questions.repository'
 import type { CreateTopicInput, ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
+import { assertQuestionImageUrls, prepareQuestionImages } from './questions.images'
+
+function normalizeQuestionInput(schoolId: string, authorId: string, input: SaveQuestionInput) {
+  const images = prepareQuestionImages(input)
+  assertQuestionImageUrls([...images.statementImages, ...images.alternativeImages], schoolId, authorId)
+  return { ...input, explanation: input.explanation || null, ...images }
+}
 
 export async function listTopicsService(schoolId: string, subjectId?: string) {
   return listTopicsRepository(schoolId, subjectId)
@@ -63,21 +70,15 @@ async function ensureTopicExists(schoolId: string, topicId: string) {
 
 export async function createQuestionService(schoolId: string, authorId: string, input: SaveQuestionInput) {
   await ensureTopicExists(schoolId, input.topicId)
-  const { id } = await createQuestionRepository({
-    ...input,
-    explanation: input.explanation || null,
-    schoolId,
-    authorId,
-  })
+  const data = normalizeQuestionInput(schoolId, authorId, input)
+  const { id } = await createQuestionRepository({ ...data, schoolId, authorId })
   return getQuestionService(schoolId, id)
 }
 
 export async function updateQuestionService(schoolId: string, id: string, authorId: string, input: SaveQuestionInput) {
   await ensureTopicExists(schoolId, input.topicId)
-  const updated = await updateOwnQuestionRepository(schoolId, id, authorId, {
-    ...input,
-    explanation: input.explanation || null,
-  })
+  const data = normalizeQuestionInput(schoolId, authorId, input)
+  const updated = await updateOwnQuestionRepository(schoolId, id, authorId, data)
   if (!updated) throw new Error('Question not found')
   return getQuestionService(schoolId, id)
 }

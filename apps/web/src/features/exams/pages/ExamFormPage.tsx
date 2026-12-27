@@ -38,7 +38,9 @@ interface QuestionRow {
   correctIndex: number | null
   questionId: string | null
   statement: string | null
+  statementImages: string[]
   alternatives: string[] | null
+  alternativeImages: (string | null)[]
   explanation: string | null
   difficulty: QuestionDifficulty | null
 }
@@ -163,7 +165,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   function addBlankRows() {
     const amount = Math.min(MAX_QUESTIONS, Math.max(1, Math.floor(Number(addCount)) || 1))
     addRows(Array.from({ length: amount }, () => ({
-      topicId: '', alternativeCount: addAlternatives, correctIndex: null, questionId: null, statement: null, alternatives: null, explanation: null, difficulty: null,
+      topicId: '', alternativeCount: addAlternatives, correctIndex: null, questionId: null, statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null, difficulty: null,
     })))
   }
 
@@ -174,7 +176,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
       correctIndex: question.correctIndex,
       questionId: null,
       statement: question.statement,
+      statementImages: question.statementImages,
       alternatives: question.alternatives,
+      alternativeImages: question.alternativeImages,
       explanation: question.explanation,
       difficulty: question.difficulty,
     }
@@ -196,7 +200,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
       intermediateMin,
       adequateMin,
       classIds,
-      questions: rows.map(({ id, topicId, alternativeCount, correctIndex, questionId, statement, alternatives, explanation, difficulty }) => ({
+      questions: rows.map(({
+        id, topicId, alternativeCount, correctIndex, questionId, statement, statementImages, alternatives, alternativeImages, explanation, difficulty,
+      }) => ({
         ...(id && { id }),
         topicId,
         alternativeCount,
@@ -204,7 +210,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
         questionId,
         // O texto do banco é copiado pela API; o da avulsa vai no envio.
         statement: questionId ? null : statement,
+        statementImages: questionId ? null : statementImages,
         alternatives: questionId ? null : alternatives,
+        alternativeImages: questionId ? null : alternativeImages,
         explanation: questionId ? null : explanation,
         difficulty,
       })),
@@ -494,7 +502,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
               correctIndex: question.correctIndex,
               questionId: question.id,
               statement: question.statement,
+              statementImages: question.statementImages ?? [],
               alternatives: question.alternatives,
+              alternativeImages: question.alternativeImages ?? [],
               explanation: question.explanation,
               difficulty: question.difficulty,
             })))
@@ -521,7 +531,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
           initial={editing === 'new' || !editing.statement || !editing.alternatives || editing.correctIndex === null ? undefined : {
             topicId: editing.topicId,
             statement: editing.statement,
+            statementImages: editing.statementImages,
             alternatives: editing.alternatives,
+            alternativeImages: editing.alternativeImages,
             correctIndex: editing.correctIndex,
             explanation: editing.explanation,
             difficulty: editing.difficulty,

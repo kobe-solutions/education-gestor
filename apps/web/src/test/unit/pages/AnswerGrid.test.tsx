@@ -6,7 +6,7 @@ import { renderWithProviders } from '../../render'
 
 const questions: ExamQuestion[] = [1, 2].map((number) => ({
   id: `q${number}`, number, topicId: 't1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 4,
-  correctIndex: 0, questionId: null, statement: null, alternatives: null, explanation: null, difficulty: null,
+  correctIndex: 0, questionId: null, statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null, difficulty: null,
 }))
 const students: ExamStudentAnswers[] = [
   { studentId: 's1', studentName: 'Aluno Um', status: 'pending', answers: [] },
