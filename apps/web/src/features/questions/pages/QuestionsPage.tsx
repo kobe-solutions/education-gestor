@@ -147,13 +147,13 @@ export function QuestionsPage() {
         <TabsContent value="questions" className="mt-4 space-y-4">
 
       {isTeacher && (
-        <div className="grid max-w-lg grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Origem das questões">
+        <div className="grid w-full max-w-lg grid-cols-1 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-3" role="group" aria-label="Origem das questões">
           {SCOPES.map((item) => (
             <Button
               key={item.value}
               variant={scope === item.value ? 'default' : 'ghost'}
               aria-pressed={scope === item.value}
-              className="px-2"
+              className="h-auto min-h-11 whitespace-normal px-2 py-2 sm:h-11 sm:whitespace-nowrap"
               onClick={() => { setScope(item.value); setAuthorId('') }}
             >
               {item.label}
