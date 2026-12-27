@@ -6,6 +6,7 @@ import { Badge } from '../../../components/ui/badge'
 import { Button, buttonVariants } from '../../../components/ui/button'
 import { cn } from '../../../lib/utils'
 import { alternativeLetter, topicLabel } from '../labels'
+import { DifficultyBadge } from './DifficultyBadge'
 
 interface QuestionCardProps {
   question: Question
@@ -24,6 +25,7 @@ export function QuestionCard({ question, isOwner, isSharing, onShare, onDelete }
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="info">{question.subjectName}</Badge>
         <Badge variant="outline" className="max-w-full"><span className="truncate">{topicLabel({ code: question.topicCode, name: question.topicName, serieName: question.serieName })}</span></Badge>
+        <DifficultyBadge difficulty={question.difficulty} />
         <Badge variant={question.shared ? 'success' : 'secondary'}>
           {question.shared ? <Users aria-hidden /> : <Lock aria-hidden />}
           {question.shared ? 'Compartilhada' : 'Não compartilhada'}

@@ -29,8 +29,16 @@ import { topicLabel } from '../labels'
 const PAGE_SIZE = 20
 
 const SCOPES: { value: QuestionScope; label: string }[] = [
+  { value: 'all', label: 'Todas' },
   { value: 'mine', label: 'Minhas questões' },
   { value: 'shared', label: 'De outros professores' },
+]
+
+const DIFFICULTY_FILTERS = [
+  { value: 'easy', label: 'Fácil' },
+  { value: 'medium', label: 'Média' },
+  { value: 'hard', label: 'Difícil' },
+  { value: 'unset', label: 'Não informada' },
 ]
 
 export function QuestionsPage() {
@@ -42,6 +50,7 @@ export function QuestionsPage() {
   const [subjectId, setSubjectId] = useState(params.get('subjectId') ?? '')
   const [topicId, setTopicId] = useState(params.get('topicId') ?? '')
   const [authorId, setAuthorId] = useState('')
+  const [difficulty, setDifficulty] = useState('')
   const [searchText, setSearchText] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -53,7 +62,7 @@ export function QuestionsPage() {
     const timer = setTimeout(() => setSearch(searchText.trim()), 300)
     return () => clearTimeout(timer)
   }, [searchText])
-  useEffect(() => setPage(1), [scope, subjectId, topicId, authorId, search])
+  useEffect(() => setPage(1), [scope, subjectId, topicId, authorId, difficulty, search])
 
   const { data: subjects = [] } = useSubjects()
   const { data: topics = [] } = useTopics(subjectId)
@@ -63,6 +72,7 @@ export function QuestionsPage() {
     subjectId: subjectId || undefined,
     topicId: topicId || undefined,
     authorId: authorId || undefined,
+    difficulty: difficulty === 'easy' || difficulty === 'medium' || difficulty === 'hard' || difficulty === 'unset' ? difficulty : undefined,
     search: search || undefined,
     page,
     limit: PAGE_SIZE,
@@ -77,8 +87,8 @@ export function QuestionsPage() {
     if (data && page > 1 && data.data.length === 0) setPage(page - 1)
   }, [data, page])
 
-  const hasFilters = !!(subjectId || topicId || authorId || search)
-  const showAuthorFilter = !isTeacher || scope === 'shared'
+  const hasFilters = !!(subjectId || topicId || authorId || difficulty || search)
+  const showAuthorFilter = !isTeacher || scope === 'shared' || scope === 'all'
   const newQuestionLink = <Link to="/questions/new" className={buttonVariants()}><Plus />Nova questão</Link>
 
   function changeTab(next: string) {
@@ -91,7 +101,7 @@ export function QuestionsPage() {
   function viewQuestions(topic: TopicSummary) {
     setSubjectId(topic.subjectId)
     setTopicId(topic.id)
-    setScope('mine')
+    setScope('all')
     const nextParams = new URLSearchParams()
     nextParams.set('subjectId', topic.subjectId)
     nextParams.set('topicId', topic.id)
@@ -137,7 +147,7 @@ export function QuestionsPage() {
         <TabsContent value="questions" className="mt-4 space-y-4">
 
       {isTeacher && (
-        <div className="grid max-w-md grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Origem das questões">
+        <div className="grid max-w-lg grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Origem das questões">
           {SCOPES.map((item) => (
             <Button
               key={item.value}
@@ -152,7 +162,7 @@ export function QuestionsPage() {
         </div>
       )}
 
-      <section aria-label="Filtros" className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Filtros" className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="min-w-0 space-y-1.5">
           <span className="flex items-center text-sm leading-none font-medium">Busca</span>
           <SearchInput value={searchText} onChange={setSearchText} placeholder="Enunciado ou assunto" />
@@ -173,6 +183,14 @@ export function QuestionsPage() {
           options={topics.map((topic) => ({ value: topic.id, label: topicLabel(topic) }))}
           onChange={setTopicId}
           disabled={!subjectId}
+        />
+        <FilterSelect
+          id="filter-difficulty"
+          label="Dificuldade"
+          allLabel="Todas"
+          value={difficulty}
+          options={DIFFICULTY_FILTERS}
+          onChange={setDifficulty}
         />
         {showAuthorFilter && (
           <FilterSelect

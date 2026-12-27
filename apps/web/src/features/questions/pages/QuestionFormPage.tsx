@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Library, Plus } from 'lucide-react'
 import type { Question, QuestionDifficulty } from '@education-gestor/types'
@@ -51,17 +51,39 @@ function QuestionForm({ question }: { question?: Question }) {
   const [shared, setShared] = useState(question?.shared ?? false)
   const [creatingTopic, setCreatingTopic] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [savedAgain, setSavedAgain] = useState(false)
+  const keepGoing = useRef(false)
 
   const { data: subjects = [] } = useSubjects()
   const { data: topics = [] } = useTopics(subjectId)
-  const saveMutation = useSaveQuestion(question?.id, () => navigate('/questions'))
-  useUnsavedChanges(dirty && !saveMutation.isSuccess)
+  const saveMutation = useSaveQuestion(question?.id, () => {
+    setDirty(false)
+    if (!question && keepGoing.current) {
+      setDraft((current) => ({
+        statement: '',
+        alternatives: current.alternatives.map(() => ''),
+        correctIndex: null,
+        explanation: '',
+      }))
+      setSavedAgain(true)
+      saveMutation.reset()
+      keepGoing.current = false
+      return
+    }
+    navigate('/questions')
+  })
+  useUnsavedChanges(dirty)
+
+  useEffect(() => {
+    if (savedAgain) document.getElementById('question-statement')?.focus()
+  }, [savedAgain])
 
   const pending = [!topicId && 'o assunto', !difficulty && 'a dificuldade', ...questionDraftPending(draft)].filter((item): item is string => !!item)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending.length > 0 || draft.correctIndex === null || !difficulty) return
+    setSavedAgain(false)
     saveMutation.mutate({
       topicId,
       statement: draft.statement.trim(),
@@ -138,9 +160,15 @@ function QuestionForm({ question }: { question?: Question }) {
         </Card>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
+          {savedAgain && <p className="text-sm text-muted-foreground">Questão salva. Escreva a próxima.</p>}
           {pending.length > 0 && <p className="text-sm text-muted-foreground">Falta preencher: {pending.join(', ')}.</p>}
           <Button type="button" variant="outline" onClick={() => navigate('/questions')}>Cancelar</Button>
-          <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>{saveMutation.isPending ? 'Salvando…' : 'Salvar questão'}</Button>
+          {!question && (
+            <Button type="submit" variant="outline" disabled={saveMutation.isPending || pending.length > 0} onClick={() => { keepGoing.current = true }}>
+              Salvar e criar outra
+            </Button>
+          )}
+          <Button type="submit" disabled={saveMutation.isPending || pending.length > 0} onClick={() => { keepGoing.current = false }}>{saveMutation.isPending ? 'Salvando…' : 'Salvar questão'}</Button>
         </div>
       </form>
 

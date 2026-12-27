@@ -12,6 +12,7 @@ export interface QuestionFilters {
   topicId?: string
   authorId?: string
   search?: string
+  difficulty?: 'easy' | 'medium' | 'hard' | 'unset'
   page: number
   limit: number
 }
