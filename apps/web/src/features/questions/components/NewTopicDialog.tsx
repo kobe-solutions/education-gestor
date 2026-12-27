@@ -26,6 +26,8 @@ export function NewTopicDialog({ subjectId, subjectName, subjects = [], onClose,
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // O diálogo pode estar em portal dentro de outro formulário; sem isto o envio sobe e grava a questão.
+    event.stopPropagation()
     if (!chosenSubjectId) return
     createMutation.mutate({ subjectId: chosenSubjectId, serieId: serieId || null, code: code.trim() || null, name: name.trim() })
   }

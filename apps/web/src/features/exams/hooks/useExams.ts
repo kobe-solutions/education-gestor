@@ -44,6 +44,7 @@ export interface ExamInput {
     statement: string | null
     alternatives: string[] | null
     explanation: string | null
+    difficulty: 'easy' | 'medium' | 'hard' | null
   }[]
 }
 

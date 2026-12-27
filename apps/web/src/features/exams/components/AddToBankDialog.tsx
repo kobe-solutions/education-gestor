@@ -5,7 +5,7 @@ import { Checkbox } from '../../../components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../components/ui/dialog'
 import { Label } from '../../../components/ui/label'
 import { Switch } from '../../../components/ui/switch'
-import { alternativeLetter } from '../../questions/labels'
+import { alternativeLetter, difficultyLabel } from '../../questions/labels'
 import { shortTopic } from '../labels'
 
 interface AddToBankDialogProps {
@@ -38,7 +38,7 @@ export function AddToBankDialog({ questions, pending, onClose, onConfirm }: AddT
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="line-clamp-2 break-words">{question.statement}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    Questão {question.number} · {shortTopic(question)} · Gabarito {alternativeLetter(question.correctIndex)}
+                    Questão {question.number} · {shortTopic(question)} · {difficultyLabel(question.difficulty)} · Gabarito {alternativeLetter(question.correctIndex)}
                   </span>
                 </span>
               </label>
