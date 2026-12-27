@@ -5,7 +5,8 @@ import { Button } from '../../../components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table'
 import { formatDateBR } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
-import { alternativeLetter } from '../../questions/labels'
+import { DifficultyBadge } from '../../questions/components/DifficultyBadge'
+import { alternativeLetter, difficultyLabel } from '../../questions/labels'
 import { LevelBadge } from '../components/LevelBadge'
 import { LevelBar } from '../components/LevelBar'
 import { PercentBar } from '../components/PercentBar'
@@ -42,6 +43,7 @@ function Results({ exam, results }: { exam: Exam; results: ExamResults }) {
     <>
       <Summary exam={exam} results={results} />
       <Levels exam={exam} results={results} selected={level} onSelect={(value) => setLevel(value === level ? null : value)} />
+      <Difficulties results={results} />
       <div className="grid items-start gap-5 min-[900px]:grid-cols-5">
         <Topics
           results={results}
@@ -133,6 +135,24 @@ function Levels({ exam, results: { summary, history }, selected, onSelect }: Lev
   )
 }
 
+function Difficulties({ results: { difficulties } }: { results: ExamResults }) {
+  if (!difficulties.some((item) => item.difficulty !== null)) return null
+  return (
+    <Section title="Acerto por dificuldade" description="Classificação feita pelo professor.">
+      <ul className="space-y-3">
+        {difficulties.map((item) => (
+          <li key={item.difficulty ?? 'unset'} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,8rem)_auto_1fr_auto]">
+            <span className="text-sm font-medium">{difficultyLabel(item.difficulty)}</span>
+            <span className="text-sm text-muted-foreground">{countOf(item.questionCount, 'questão', 'questões')}</span>
+            <PercentBar percent={item.percent} />
+            <span className="w-12 text-right font-semibold tabular-nums">{formatPercent(item.percent)}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
 function Topics({ results: { topics }, selectedId, onSelect }: { results: ExamResults; selectedId: string; onSelect: (topicId: string) => void }) {
   const [showAll, setShowAll] = useState(false)
   return (
@@ -195,6 +215,7 @@ function QuestionDetail({ examId, results, question, onSelect }: QuestionDetailP
       description={question.topicName}
       className="min-[900px]:col-span-2"
     >
+      <DifficultyBadge difficulty={question.difficulty} />
       {siblings.length > 1 && (
         <div role="group" aria-label="Questões deste assunto" className="flex flex-wrap gap-1.5">
           {siblings.map((item) => (

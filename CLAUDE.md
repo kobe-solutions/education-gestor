@@ -143,7 +143,7 @@ src/
 | `timetable` | Grade horária por turma |
 | `calendarEvents` | Eventos do calendário escolar |
 | `teacherDashboard` | Painel e dados agregados do professor |
-| `questions` | Banco de questões por assunto (`topics`), com compartilhamento entre professores |
+| `questions` | Banco de questões por assunto (`topics`), com dificuldade Fácil, Média ou Difícil e compartilhamento entre professores |
 | `exams` | Simulados e atividades (`kind`) com gabarito por assunto, resultados dos alunos e análise (nota, nível e domínio). Independente de `grades` |
 | `audit` | Logs de auditoria (GET /audit-logs) |
 
