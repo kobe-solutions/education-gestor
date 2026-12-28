@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Library, Plus, X } from 'lucide-react'
-import type { Exam } from '@education-gestor/types'
+import type { Exam, ExamKind, Question } from '@education-gestor/types'
+import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { PageHead } from '../../../components/PageHead'
+import { Badge } from '../../../components/ui/badge'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Checkbox } from '../../../components/ui/checkbox'
@@ -12,43 +14,62 @@ import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
-import { FilterSelect } from '../../questions/components/FilterSelect'
-import { NewTopicDialog } from '../../questions/components/NewTopicDialog'
-import { useTopics, useTopicSeries } from '../../questions/hooks/useQuestions'
+import { useAuth } from '../../../contexts/AuthContext'
+import { QuickQuestionDialog } from '../../questions/components/QuickQuestionDialog'
+import { useTopics } from '../../questions/hooks/useQuestions'
 import { alternativeLetter, topicLabel } from '../../questions/labels'
 import { BankQuestionsDialog } from '../components/BankQuestionsDialog'
 import { useExamOptions, useSaveExam } from '../hooks/useExams'
+import { getKind, KIND_OPTIONS } from '../labels'
 
 const MAX_QUESTIONS = 100
-const ALTERNATIVE_COUNTS = [2, 3, 4, 5]
-
 interface QuestionRow {
   key: string
   id?: string
   topicId: string
   alternativeCount: number
-  correctIndex: number | null
+  correctIndex: number
   questionId: string | null
   statement: string | null
+  alternatives: string[] | null
+  explanation: string | null
+}
+
+function kindFromSearch(value: string | null): ExamKind {
+  return value === 'activity' ? 'activity' : 'mock_exam'
+}
+
+function originOf(row: QuestionRow) {
+  if (row.questionId) return 'Do banco'
+  if (row.statement) return 'Avulsa'
+  return 'Só gabarito'
 }
 
 export function ExamFormPage() {
+  const [params] = useSearchParams()
+  const kind = kindFromSearch(params.get('kind'))
+  const words = getKind(kind)
   return (
     <div className="mx-auto max-w-[1180px] space-y-5">
-      <PageHead title="Nova prova" subtitle="Informe os dados da prova, as turmas e o gabarito com o assunto de cada questão." />
-      <ExamForm />
+      <PageHead title={words.create} subtitle={`Informe os dados ${words.of}, as turmas e as questões.`} />
+      <ExamForm kind={kind} />
     </div>
   )
 }
 
-/** Usado na prova nova e na aba Gabarito. */
-export function ExamForm({ exam }: { exam?: Exam }) {
+interface ExamFormProps {
+  exam?: Exam
+  kind?: ExamKind
+  onSaved?: (exam: Exam) => void
+}
+
+/** Usado na avaliação nova e na aba Questões e gabarito. */
+export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   const navigate = useNavigate()
-  const { search } = useLocation()
   const locked = exam?.hasAnswers ?? false
+  const [kind, setKind] = useState<ExamKind>(exam?.kind ?? initialKind ?? 'mock_exam')
   const [title, setTitle] = useState(exam?.title ?? '')
   const [subjectId, setSubjectId] = useState(exam?.subjectId ?? '')
-  const [serieId, setSerieId] = useState(exam?.serieId ?? '')
   const [date, setDate] = useState(exam?.date ?? '')
   const [levels, setLevels] = useState({
     criticalMin: String(exam?.criticalMin ?? 25),
@@ -57,19 +78,20 @@ export function ExamForm({ exam }: { exam?: Exam }) {
   })
   const [classIds, setClassIds] = useState(exam?.classes.map((item) => item.id) ?? [])
   const [rows, setRows] = useState<QuestionRow[]>(exam?.questions.map((question) => ({ ...question, key: question.id })) ?? [])
-  const [addCount, setAddCount] = useState('10')
-  const [addAlternatives, setAddAlternatives] = useState(4)
-  const [creatingTopic, setCreatingTopic] = useState(false)
   const [pickingQuestions, setPickingQuestions] = useState(false)
+  const [creatingQuestion, setCreatingQuestion] = useState(false)
+  const [pendingSubject, setPendingSubject] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
-
+  const words = getKind(kind)
+  const { payload } = useAuth()
   const { subjects, getClasses } = useExamOptions()
-  const { data: series = [] } = useTopicSeries()
   const { data: topics = [] } = useTopics(subjectId)
-  const saveMutation = useSaveExam(exam?.id, (saved) => navigate(exam ? `/exams/${saved.id}/results${search}` : `/exams/${saved.id}/answers`, { replace: true }))
+  const saveMutation = useSaveExam(exam?.id, (saved) => {
+    if (exam) onSaved?.(saved)
+    else navigate(`/activities/${saved.id}/edit`, { replace: true })
+  })
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
-  // Turmas já incluídas continuam na lista mesmo que a pessoa não lecione nelas.
   const ownClasses = subjectId ? getClasses(subjectId) : []
   const keptClasses = exam && subjectId === exam.subjectId
     ? exam.classes.filter((item) => !ownClasses.some((own) => own.id === item.id))
@@ -84,7 +106,6 @@ export function ExamForm({ exam }: { exam?: Exam }) {
     && criticalMin < intermediateMin && intermediateMin < adequateMin
 
   const withoutTopic = rows.flatMap((row, index) => (row.topicId ? [] : [index + 1]))
-  const withoutKey = rows.flatMap((row, index) => (row.correctIndex === null ? [index + 1] : []))
   const pending = [
     title.trim().length < 2 && 'o título',
     !subjectId && 'a disciplina',
@@ -92,17 +113,20 @@ export function ExamForm({ exam }: { exam?: Exam }) {
     classIds.length === 0 && 'ao menos uma turma',
     rows.length === 0 && 'as questões',
     withoutTopic.length > 0 && `o assunto (${describeQuestions(withoutTopic)})`,
-    withoutKey.length > 0 && `o gabarito (${describeQuestions(withoutKey)})`,
     !validLevels && 'os níveis em ordem crescente, de 1 a 100',
   ].filter(Boolean)
 
-  function changeSubject(value: string) {
-    if (value === subjectId) return
+  function applySubject(value: string) {
     setSubjectId(value)
     setClassIds([])
-    // Questões do banco e assuntos pertencem à disciplina anterior.
     setRows((current) => current.filter((row) => !row.questionId).map((row) => ({ ...row, topicId: '' })))
     setDirty(true)
+  }
+
+  function changeSubject(value: string) {
+    if (value === subjectId) return
+    if (rows.length > 0) setPendingSubject(value)
+    else applySubject(value)
   }
 
   function updateRow(key: string, change: Partial<QuestionRow>) {
@@ -115,27 +139,28 @@ export function ExamForm({ exam }: { exam?: Exam }) {
     setDirty(true)
   }
 
-  function addBlankRows() {
-    const amount = Math.min(MAX_QUESTIONS, Math.max(1, Math.floor(Number(addCount)) || 1))
-    addRows(Array.from({ length: amount }, () => ({
-      topicId: '', alternativeCount: addAlternatives, correctIndex: null, questionId: null, statement: null,
-    })))
-  }
-
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending.length > 0) return
     saveMutation.mutate({
+      kind,
       title: title.trim(),
       subjectId,
-      serieId: serieId || null,
       date,
       criticalMin,
       intermediateMin,
       adequateMin,
       classIds,
-      questions: rows.map(({ id, topicId, alternativeCount, correctIndex, questionId }) => ({
-        ...(id && { id }), topicId, alternativeCount, correctIndex: correctIndex ?? 0, questionId,
+      questions: rows.map(({ id, topicId, alternativeCount, correctIndex, questionId, statement, alternatives, explanation }) => ({
+        ...(id && { id }),
+        topicId,
+        alternativeCount,
+        correctIndex,
+        questionId,
+        // O texto do banco é copiado pela API; textos antigos são enviados para preservar o formulário.
+        statement: questionId ? null : statement,
+        alternatives: questionId ? null : alternatives,
+        explanation: questionId ? null : explanation,
       })),
     })
   }
@@ -144,14 +169,27 @@ export function ExamForm({ exam }: { exam?: Exam }) {
     <>
       {locked && (
         <p className="rounded-xl border bg-accent p-4 text-sm">
-          Esta prova já tem respostas. Corrigir uma letra aqui refaz notas, níveis e percentuais sem relançar respostas. Também dá para corrigir título, data, série, níveis e assuntos.
+          {words.this[0].toUpperCase() + words.this.slice(1)} já tem resultados. Corrigir uma letra aqui refaz notas, níveis e percentuais sem registrar de novo. Também dá para corrigir tipo, título, data, níveis e assuntos. O texto das questões não muda mais.
         </p>
       )}
 
       <form onSubmit={handleSubmit} onChange={() => setDirty(true)} className="space-y-5">
         <Card className="overflow-visible">
-          <CardHeader><CardTitle>Dados da prova</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Dados {words.of}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-kind">Tipo</Label>
+              <Select
+                value={kind}
+                onValueChange={(value) => { if (value) { setKind(value); setDirty(true) } }}
+                items={KIND_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+              >
+                <SelectTrigger id="exam-kind" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {KIND_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="exam-title">Título</Label>
               <Input id="exam-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} placeholder="Ex.: Avaliação diagnóstica" />
@@ -171,24 +209,16 @@ export function ExamForm({ exam }: { exam?: Exam }) {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="exam-date">Data da prova</Label>
+              <Label htmlFor="exam-date">Data</Label>
               <DateInput id="exam-date" value={date} onValueChange={(value) => { setDate(value); setDirty(true) }} />
             </div>
-            <FilterSelect
-              id="exam-serie"
-              label="Série (opcional)"
-              allLabel="Sem série definida"
-              value={serieId}
-              options={series.map((serie) => ({ value: serie.id, label: `${serie.name} · ${serie.educationLevelName}` }))}
-              onChange={(value) => { setSerieId(value); setDirty(true) }}
-            />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Turmas</CardTitle>
-            <CardDescription>Escolha as turmas que fizeram a prova.</CardDescription>
+            <CardDescription>Escolha as turmas que fizeram {words.the}.</CardDescription>
           </CardHeader>
           <CardContent>
             {!subjectId ? (
@@ -209,7 +239,7 @@ export function ExamForm({ exam }: { exam?: Exam }) {
                           setDirty(true)
                         }}
                       />
-                      <span className="min-w-0 break-words">{item.name}{hasAnswers && <span className="text-muted-foreground"> · com respostas</span>}</span>
+                      <span className="min-w-0 break-words">{item.name}{hasAnswers && <span className="text-muted-foreground"> · com resultados</span>}</span>
                     </label>
                   )
                 })}
@@ -221,7 +251,7 @@ export function ExamForm({ exam }: { exam?: Exam }) {
         <Card className="overflow-visible">
           <CardHeader>
             <CardTitle>Questões e gabarito</CardTitle>
-            <CardDescription>Marque a letra correta e o assunto de cada questão. O enunciado só aparece nas questões que vêm do banco.</CardDescription>
+            <CardDescription>Escolha questões do banco ou crie uma nova. As alternativas e o gabarito vêm da questão cadastrada.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {!subjectId ? (
@@ -229,72 +259,45 @@ export function ExamForm({ exam }: { exam?: Exam }) {
             ) : (
               <>
                 {!locked && (
-                  <div className="flex flex-wrap items-end gap-3 rounded-lg bg-muted p-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="exam-add-count">Quantidade</Label>
-                      <Input id="exam-add-count" type="number" min={1} max={MAX_QUESTIONS} value={addCount} onChange={(event) => setAddCount(event.target.value)} className="w-24" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="exam-add-alternatives">Alternativas</Label>
-                      <Select value={addAlternatives} onValueChange={(value) => setAddAlternatives(value ?? 4)} items={ALTERNATIVE_COUNTS.map((value) => ({ value, label: String(value) }))}>
-                        <SelectTrigger id="exam-add-alternatives" className="w-24"><SelectValue /></SelectTrigger>
-                        <SelectContent>{ALTERNATIVE_COUNTS.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
-                    <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={addBlankRows}><Plus />Adicionar questões</Button>
+                  <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={() => setPickingQuestions(true)}><Library />Escolher do banco</Button>
+                    {payload?.role === 'professor' && <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={() => setCreatingQuestion(true)}><Plus />Criar questão</Button>}
                   </div>
                 )}
-                <Button type="button" variant="ghost" size="sm" onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
-
-                <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
+                <ol className="space-y-3">
                   {rows.map((row, index) => (
-                    <li key={row.key} className="relative flex flex-wrap content-start items-center gap-x-2 gap-y-2.5 rounded-lg border p-3">
-                      <span className="w-7 shrink-0 text-sm font-semibold">{index + 1}.</span>
-                      <fieldset className="flex shrink-0 gap-1">
-                        <legend className="sr-only">Gabarito da questão {index + 1}</legend>
-                        {Array.from({ length: row.alternativeCount }, (_, option) => (
+                    <li key={row.key} className="space-y-2.5 rounded-lg border p-3">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
+                        <span className="w-7 shrink-0 text-sm font-semibold">{index + 1}.</span>
+                        <Badge variant="outline">{originOf(row)}</Badge>
+                        <Badge variant="secondary">Gabarito: {alternativeLetter(row.correctIndex)}</Badge>
+                        {!locked && (
                           <Button
-                            key={option}
                             type="button"
+                            variant="ghost"
                             size="icon-sm"
-                            variant={row.correctIndex === option ? 'default' : 'outline'}
-                            aria-pressed={row.correctIndex === option}
-                            aria-label={`Questão ${index + 1}: letra ${alternativeLetter(option)} é a correta`}
-                            onClick={() => updateRow(row.key, { correctIndex: option })}
+                            className="ml-auto"
+                            aria-label={`Remover questão ${index + 1}`}
+                            onClick={() => { setRows(rows.filter((item) => item.key !== row.key)); setDirty(true) }}
                           >
-                            {alternativeLetter(option)}
+                            <X />
                           </Button>
-                        ))}
-                      </fieldset>
-                      <div className="order-last w-full">
-                        <Select
-                          value={row.topicId || null}
-                          onValueChange={(value) => updateRow(row.key, { topicId: value ?? '' })}
-                          items={topics.map((topic) => ({ value: topic.id, label: topicLabel(topic) }))}
-                          disabled={topics.length === 0}
-                        >
-                          <SelectTrigger aria-label={`Assunto da questão ${index + 1}`} className={cn('w-full', !row.topicId && 'border-dashed')}>
-                            <SelectValue placeholder={topics.length === 0 ? 'Nenhum assunto cadastrado' : 'Escolha o assunto'} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {topics.map((topic) => <SelectItem key={topic.id} value={topic.id}>{topicLabel(topic)}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        )}
                       </div>
-                      {!locked && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          className="ml-auto"
-                          aria-label={`Remover questão ${index + 1}`}
-                          onClick={() => { setRows(rows.filter((item) => item.key !== row.key)); setDirty(true) }}
-                        >
-                          <X />
-                        </Button>
-                      )}
-                      {row.statement && <p className="order-last line-clamp-2 w-full break-words text-[13px] text-muted-foreground">{row.statement}</p>}
+                      <p className="break-words text-sm">{row.statement ?? 'Sem enunciado'}</p>
+                      <Select
+                        value={row.topicId || null}
+                        onValueChange={(value) => updateRow(row.key, { topicId: value ?? '' })}
+                        items={topics.map((topic) => ({ value: topic.id, label: topicLabel(topic) }))}
+                        disabled={topics.length === 0}
+                      >
+                        <SelectTrigger aria-label={`Assunto da questão ${index + 1}`} className={cn('w-full', !row.topicId && 'border-dashed')}>
+                          <SelectValue placeholder={topics.length === 0 ? 'Nenhum assunto cadastrado' : 'Escolha o assunto'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {topics.map((topic) => <SelectItem key={topic.id} value={topic.id}>{topicLabel(topic)}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </li>
                   ))}
                   {rows.length === 0 && <li className="text-sm text-muted-foreground">Nenhuma questão incluída.</li>}
@@ -321,19 +324,23 @@ export function ExamForm({ exam }: { exam?: Exam }) {
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {pending.length > 0 && <p className="text-sm text-muted-foreground">Falta preencher: {pending.join(', ')}.</p>}
-          <Button type="button" variant="outline" data-leaves-page onClick={() => navigate('/exams')}>Cancelar</Button>
-          <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>{saveMutation.isPending ? 'Salvando…' : 'Salvar prova'}</Button>
+          <Button type="button" variant="outline" data-leaves-page onClick={() => navigate('/activities')}>Cancelar</Button>
+          <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>{saveMutation.isPending ? 'Salvando…' : `Salvar ${words.name}`}</Button>
         </div>
       </form>
 
-      {creatingTopic && (
-        <NewTopicDialog
-          subjectId={subjectId}
-          subjectName={subjectOptions.find((subject) => subject.id === subjectId)?.name ?? 'esta disciplina'}
-          onClose={() => setCreatingTopic(false)}
-          onCreated={() => setCreatingTopic(false)}
-        />
-      )}
+      <ConfirmDialog
+        open={pendingSubject !== null}
+        title="Trocar a disciplina?"
+        description="As questões do banco saem da lista. As outras ficam, mas sem assunto."
+        confirmLabel="Trocar"
+        onCancel={() => setPendingSubject(null)}
+        onConfirm={() => {
+          if (pendingSubject !== null) applySubject(pendingSubject)
+          setPendingSubject(null)
+        }}
+      />
+
       {pickingQuestions && (
         <BankQuestionsDialog
           subjectId={subjectId}
@@ -346,8 +353,29 @@ export function ExamForm({ exam }: { exam?: Exam }) {
               correctIndex: question.correctIndex,
               questionId: question.id,
               statement: question.statement,
+              alternatives: question.alternatives,
+              explanation: question.explanation,
             })))
             setPickingQuestions(false)
+          }}
+        />
+      )}
+      {creatingQuestion && (
+        <QuickQuestionDialog
+          subjectId={subjectId}
+          subjectName={subjectOptions.find((subject) => subject.id === subjectId)?.name ?? 'esta disciplina'}
+          onClose={() => setCreatingQuestion(false)}
+          onCreated={(question: Question) => {
+            addRows([{
+              topicId: question.topicId,
+              alternativeCount: question.alternatives.length,
+              correctIndex: question.correctIndex,
+              questionId: question.id,
+              statement: question.statement,
+              alternatives: question.alternatives,
+              explanation: question.explanation,
+            }])
+            setCreatingQuestion(false)
           }}
         />
       )}

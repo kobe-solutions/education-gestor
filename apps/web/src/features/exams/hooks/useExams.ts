@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Exam,
+  ExamKind,
   ExamResults,
   ExamStudentAnswers,
   ExamSummary,
@@ -15,17 +16,18 @@ import { useSubjects } from '../../subjects/hooks/useSubjects'
 import { useTeacherDashboard } from '../../teacher-dashboard/hooks/useTeacherDashboard'
 
 export interface ExamFilters {
+  kind?: ExamKind
+  hasResults?: true
   subjectId?: string
-  serieId?: string
   classId?: string
   page: number
   limit: number
 }
 
 export interface ExamInput {
+  kind: ExamKind
   title: string
   subjectId: string
-  serieId: string | null
   date: string
   criticalMin: number
   intermediateMin: number
@@ -37,6 +39,9 @@ export interface ExamInput {
     alternativeCount: number
     correctIndex: number
     questionId: string | null
+    statement: string | null
+    alternatives: string[] | null
+    explanation: string | null
   }[]
 }
 
@@ -108,7 +113,7 @@ export function useSaveExam(id: string | undefined, onSuccess: (exam: Exam) => v
       queryClient.setQueryData(['exam', schoolKey, exam.id], exam)
       onSuccess(exam)
     },
-    errorMessage: 'Não foi possível salvar a prova.',
+    errorMessage: 'Não foi possível salvar a avaliação.',
   })
 }
 
@@ -116,7 +121,7 @@ export function useDeleteExam() {
   return useApiMutation({
     mutationFn: async (id: string) => (await api.delete<ApiSuccessResponse<null>>(`/exams/${id}`, skipErrorToast)).data,
     invalidate: EXAM_KEYS,
-    errorMessage: 'Não foi possível excluir a prova.',
+    errorMessage: 'Não foi possível excluir a avaliação.',
   })
 }
 

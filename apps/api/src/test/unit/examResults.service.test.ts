@@ -16,7 +16,7 @@ const schoolId = 'school-id'
 const teacherId = 'teacher-id'
 
 const base = {
-  id: 'exam-id', title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
+  id: 'exam-id', kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática',
   date: '2026-12-01', authorId: teacherId, authorName: 'Ana', criticalMin: 25, intermediateMin: 50, adequateMin: 75,
 }
 const questions = [1, 2].map((number) => ({
@@ -35,6 +35,11 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getExamService).mockResolvedValue(exam)
   vi.mocked(repository.withLockedExamRepository).mockImplementation(async (_school, _id, run) => run({} as never))
+  vi.mocked(repository.findExamRepository).mockResolvedValue(base)
+  vi.mocked(repository.listExamClassesRepository).mockResolvedValue([
+    { examId: 'exam-id', id: 'class-a', name: '5º A', participationCount: 1 },
+  ])
+  vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-a', subjectId: 'math' }])
   vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue(questions.map((question) => ({ ...question, examId: 'exam-id' })))
   vi.mocked(repository.listEnrolledStudentsRepository).mockResolvedValue([
     { studentId: 'ana', studentName: 'Ana', classId: 'class-a' },
@@ -68,6 +73,24 @@ describe('respostas da turma', () => {
     await expect(getClassAnswersService(schoolId, 'exam-id', 'class-b', teacherId)).rejects.toThrow('Class not found')
     await expect(saveClassAnswersService(schoolId, 'exam-id', 'class-b', input, teacherId)).rejects.toThrow('Class not found')
     await expect(getExamResultsService(schoolId, 'exam-id', 'class-b', teacherId)).rejects.toThrow('Class not found')
+  })
+
+  it('revalida dentro do lock que a turma ainda pertence à avaliação', async () => {
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValueOnce([])
+    const input = { students: [{ studentId: 'ana', status: 'absent' as const, answers: [] }] }
+
+    await expect(saveClassAnswersService(schoolId, 'exam-id', 'class-a', input, teacherId))
+      .rejects.toThrow('Class not found')
+    expect(repository.replaceParticipationsRepository).not.toHaveBeenCalled()
+  })
+
+  it('revalida dentro do lock a disciplina que o professor leciona', async () => {
+    vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValueOnce([])
+    const input = { students: [{ studentId: 'ana', status: 'absent' as const, answers: [] }] }
+
+    await expect(saveClassAnswersService(schoolId, 'exam-id', 'class-a', input, teacherId))
+      .rejects.toThrow('Class not found')
+    expect(repository.replaceParticipationsRepository).not.toHaveBeenCalled()
   })
 
   it('completa com branco as questões não informadas', async () => {
@@ -138,6 +161,29 @@ describe('resultados', () => {
     expect(history.context).toMatchObject({ examId: 'exam-id', classId: 'class-a', subjectId: 'math' })
     expect([history.previousStudentId, history.nextStudentId]).toEqual([null, 'new'])
     expect(history.comparison.topics).toMatchObject([{ topicId: 't1', group: 'wrong' }])
+  })
+
+  it('separa a ficha por tipo e não compara assuntos em atividades', async () => {
+    const participation = { participationId: 'p-ana', classId: 'class-a', className: '5º A', status: 'present' as const }
+    vi.mocked(repository.findStudentRepository).mockResolvedValue({ id: 'ana', name: 'Ana' })
+    vi.mocked(repository.listStudentExamsRepository).mockResolvedValue([
+      { ...base, id: 'old-activity', kind: 'activity', ...participation },
+      { ...base, ...participation },
+      { ...base, id: 'activity', kind: 'activity', ...participation },
+    ])
+    const kinds = [{ kind: 'activity', examId: 'activity' }, { kind: 'mock_exam', examId: 'exam-id' }]
+
+    const mockExams = await getStudentExamsService(schoolId, 'ana', 'exam-id')
+    expect(mockExams.exams.map((item) => item.id)).toEqual(['exam-id'])
+    expect(mockExams.kinds).toEqual(kinds)
+    expect(mockExams.comparison.topics).toHaveLength(1)
+
+    vi.mocked(getExamService).mockResolvedValue({ ...exam, id: 'activity', kind: 'activity' })
+    const activities = await getStudentExamsService(schoolId, 'ana')
+    expect(activities.context).toMatchObject({ examId: 'activity', kind: 'activity' })
+    expect(activities.exams.map((item) => item.id)).toEqual(['old-activity', 'activity'])
+    expect(activities.kinds).toEqual(kinds)
+    expect(activities.comparison).toEqual({ examIds: [], singleQuestionPerTopic: false, topics: [] })
   })
 
   it('responde como inexistente para aluno que o professor não acompanha', async () => {

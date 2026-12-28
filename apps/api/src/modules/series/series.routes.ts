@@ -14,8 +14,23 @@ import {
 } from './series.service'
 
 const preHandler = [authenticate, injectTenant, authorizeRoles(['admin', 'gestor'])]
+const seriesOptionsPreHandler = [authenticate, injectTenant, authorizeRoles(['gestor', 'professor'])]
 
 export async function seriesRoutes(app: FastifyInstance) {
+  app.get('/series/options', { preHandler: seriesOptionsPreHandler }, async (request, reply) => {
+    try {
+      const series = await listSeriesService(getSchoolId(request))
+      const options = series.map((serie) => ({
+        id: serie.id,
+        name: serie.name,
+        educationLevelName: serie.educationLevel?.name ?? '',
+      }))
+      return successHandler(reply, 'Séries carregadas com sucesso.', 200, options)
+    } catch (error) {
+      return handleRouteError(reply, error, 'Não foi possível carregar as séries.')
+    }
+  })
+
   app.get('/series', { preHandler }, async (request, reply) => {
     const { educationLevelId } = request.query as { educationLevelId?: string }
     try {

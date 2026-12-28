@@ -4,8 +4,7 @@ import { Button } from '../../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../components/ui/dialog'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
-import { useCreateTopic, useTopicSeries } from '../hooks/useQuestions'
-import { FilterSelect } from './FilterSelect'
+import { useCreateTopic } from '../hooks/useQuestions'
 
 interface NewTopicDialogProps {
   subjectId: string
@@ -17,13 +16,11 @@ interface NewTopicDialogProps {
 export function NewTopicDialog({ subjectId, subjectName, onClose, onCreated }: NewTopicDialogProps) {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
-  const [serieId, setSerieId] = useState('')
-  const { data: series = [] } = useTopicSeries()
   const createMutation = useCreateTopic(onCreated)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    createMutation.mutate({ subjectId, serieId: serieId || null, code: code.trim() || null, name: name.trim() })
+    createMutation.mutate({ subjectId, code: code.trim() || null, name: name.trim() })
   }
 
   return (
@@ -42,14 +39,6 @@ export function NewTopicDialog({ subjectId, subjectName, onClose, onCreated }: N
             <Label htmlFor="topic-code">Código do descritor (opcional)</Label>
             <Input id="topic-code" value={code} onChange={(event) => setCode(event.target.value)} maxLength={20} placeholder="Ex.: D01" />
           </div>
-          <FilterSelect
-            id="topic-serie"
-            label="Série (opcional)"
-            allLabel="Todas as séries"
-            value={serieId}
-            options={series.map((serie) => ({ value: serie.id, label: `${serie.name} · ${serie.educationLevelName}` }))}
-            onChange={setSerieId}
-          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
             <Button type="submit" disabled={createMutation.isPending || name.trim().length < 2}>{createMutation.isPending ? 'Criando…' : 'Criar assunto'}</Button>

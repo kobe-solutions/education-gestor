@@ -1,6 +1,5 @@
 import { date, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { schools } from './schools'
-import { series } from './series'
 import { subjects } from './subjects'
 import { teachers } from './teachers'
 
@@ -9,9 +8,10 @@ export const exams = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     schoolId: uuid('school_id').notNull().references(() => schools.id),
+    // mock_exam = simulado, activity = atividade
+    kind: text('kind').$type<'mock_exam' | 'activity'>().notNull().default('mock_exam'),
     title: text('title').notNull(),
     subjectId: uuid('subject_id').notNull().references(() => subjects.id),
-    serieId: uuid('serie_id').references(() => series.id, { onDelete: 'set null' }),
     date: date('date').notNull(),
     // Nulo quando a prova é criada pelo gestor
     authorId: uuid('author_id').references(() => teachers.id),

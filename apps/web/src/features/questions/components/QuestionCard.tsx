@@ -23,7 +23,7 @@ export function QuestionCard({ question, isOwner, isSharing, onShare, onDelete }
     <article className="rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="info">{question.subjectName}</Badge>
-        <Badge variant="outline" className="max-w-full"><span className="truncate">{topicLabel({ code: question.topicCode, name: question.topicName, serieName: question.serieName })}</span></Badge>
+        <Badge variant="outline" className="max-w-full"><span className="truncate">{topicLabel({ code: question.topicCode, name: question.topicName })}</span></Badge>
         <Badge variant={question.shared ? 'success' : 'secondary'}>
           {question.shared ? <Users aria-hidden /> : <Lock aria-hidden />}
           {question.shared ? 'Compartilhada' : 'Não compartilhada'}

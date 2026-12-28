@@ -17,6 +17,7 @@ import {
   formatPercent,
   getLevel,
   getLevelRange,
+  getKind,
   getOutcome,
   LEVELS,
   shortTopic,
@@ -39,7 +40,7 @@ function Results({ exam, results }: { exam: Exam; results: ExamResults }) {
 
   return (
     <>
-      <Summary results={results} />
+      <Summary exam={exam} results={results} />
       <Levels exam={exam} results={results} selected={level} onSelect={(value) => setLevel(value === level ? null : value)} />
       <div className="grid items-start gap-5 min-[900px]:grid-cols-5">
         <Topics
@@ -54,24 +55,25 @@ function Results({ exam, results }: { exam: Exam; results: ExamResults }) {
   )
 }
 
-function Summary({ results: { summary, topics, history } }: { results: ExamResults }) {
+function Summary({ exam, results: { summary, topics, history } }: { exam: Exam; results: ExamResults }) {
   const { belowHalf } = summary
   const previous = history[history.length - 2]
+  const words = getKind(exam.kind)
   const numbers = [
     [formatPercent(summary.averagePercent), 'de acerto'],
     [formatGrade(summary.averageGrade), 'nota média'],
-    [summary.present, summary.present === 1 ? 'fez a prova' : 'fizeram a prova'],
+    [summary.present, summary.present === 1 ? `fez ${words.the}` : `fizeram ${words.the}`],
     [summary.absent, summary.absent === 1 ? 'ausente' : 'ausentes'],
   ]
   return (
     <section aria-label="Resumo" className="grid items-center gap-5 rounded-xl border bg-card p-4 sm:px-[22px] sm:py-5 min-[900px]:grid-cols-2">
       <div className="space-y-1.5">
         <p className="text-xl font-bold leading-snug">
-          {belowHalf === 0 ? 'Nenhum aluno acertou' : countOf(belowHalf, 'aluno acertou', 'alunos acertaram')} menos da metade da prova
+          {belowHalf === 0 ? 'Nenhum aluno acertou' : countOf(belowHalf, 'aluno acertou', 'alunos acertaram')} menos da metade {words.of}
         </p>
         <p className="text-sm text-muted-foreground">
           {topics.length > 1 && `O assunto mais difícil foi ${shortTopic(topics[0])}. `}
-          {previous && `Na prova anterior, a turma teve ${formatPercent(previous.percent)} de acerto.`}
+          {previous && `${words.inPrevious}, a turma teve ${formatPercent(previous.percent)} de acerto.`}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -95,7 +97,7 @@ interface LevelsProps {
 
 function Levels({ exam, results: { summary, history }, selected, onSelect }: LevelsProps) {
   return (
-    <Section title="Alunos por nível, prova a prova" description="Clique em um nível para ver só os alunos dele na lista abaixo.">
+    <Section title={`Alunos por nível, ${getKind(exam.kind).each}`} description="Clique em um nível para ver só os alunos dele na lista abaixo.">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {LEVELS.map((level) => (
           <button
@@ -118,7 +120,7 @@ function Levels({ exam, results: { summary, history }, selected, onSelect }: Lev
           <li key={item.id} className={cn('grid items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,14rem)_1fr]', item.id === exam.id && 'font-semibold')}>
             <span className="min-w-0 text-sm">
               <span className="block truncate" title={item.title}>{item.title}</span>
-              <span className="block text-[13px] font-normal text-muted-foreground">{formatDateBR(item.date)}{item.id === exam.id && ' · esta prova'}</span>
+              <span className="block text-[13px] font-normal text-muted-foreground">{formatDateBR(item.date)}{item.id === exam.id && ` · ${getKind(exam.kind).this}`}</span>
             </span>
             <span className="flex items-center gap-3">
               <LevelBar levels={item.levels} />
@@ -279,7 +281,7 @@ function Footnote({ results: { summary, students } }: { results: ExamResults }) 
   const absent = students.filter((student: ExamStudentResult) => student.status === 'absent').map((student) => student.studentName)
   const outside = [
     absent.length > 0 && `${countOf(absent.length, 'ausente', 'ausentes')} (${absent.join(', ')})`,
-    summary.pending > 0 && `${countOf(summary.pending, 'aluno', 'alunos')} sem respostas lançadas`,
+    summary.pending > 0 && `${countOf(summary.pending, 'aluno', 'alunos')} sem resultados registrados`,
   ].filter(Boolean)
   return (
     <p className="text-sm text-muted-foreground">

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '../../db'
-import { educationLevels, questions, series, subjects, teachers, topics } from '../../db/schema'
+import { questions, subjects, teachers, timetableSlots, topics } from '../../db/schema'
 import type { ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
 
 const topicFields = {
@@ -8,8 +8,6 @@ const topicFields = {
   schoolId: topics.schoolId,
   subjectId: topics.subjectId,
   subjectName: subjects.name,
-  serieId: topics.serieId,
-  serieName: series.name,
   code: topics.code,
   name: topics.name,
 }
@@ -22,7 +20,6 @@ const questionFields = {
   topicName: topics.name,
   subjectId: topics.subjectId,
   subjectName: subjects.name,
-  serieName: series.name,
   authorId: questions.authorId,
   authorName: teachers.name,
   statement: questions.statement,
@@ -40,17 +37,15 @@ export async function subjectExistsRepository(schoolId: string, id: string) {
   return !!subject
 }
 
-export async function serieExistsRepository(schoolId: string, id: string) {
-  const [serie] = await db.select({ id: series.id }).from(series)
-    .where(and(eq(series.schoolId, schoolId), eq(series.id, id))).limit(1)
-  return !!serie
-}
-
-export async function listTopicSeriesRepository(schoolId: string) {
-  return db.select({ id: series.id, name: series.name, educationLevelName: educationLevels.name }).from(series)
-    .innerJoin(educationLevels, eq(series.educationLevelId, educationLevels.id))
-    .where(eq(series.schoolId, schoolId))
-    .orderBy(asc(educationLevels.name), asc(series.order), asc(series.name))
+export async function teacherTeachesSubjectRepository(schoolId: string, teacherId: string, subjectId: string) {
+  const [assignment] = await db.select({ id: timetableSlots.id }).from(timetableSlots)
+    .where(and(
+      eq(timetableSlots.schoolId, schoolId),
+      eq(timetableSlots.teacherId, teacherId),
+      eq(timetableSlots.subjectId, subjectId),
+    ))
+    .limit(1)
+  return !!assignment
 }
 
 export async function listTopicsRepository(schoolId: string, subjectId?: string) {
@@ -58,7 +53,6 @@ export async function listTopicsRepository(schoolId: string, subjectId?: string)
   if (subjectId) conditions.push(eq(topics.subjectId, subjectId))
   return db.select(topicFields).from(topics)
     .innerJoin(subjects, eq(topics.subjectId, subjects.id))
-    .leftJoin(series, eq(topics.serieId, series.id))
     .where(and(...conditions))
     .orderBy(asc(subjects.name), asc(topics.code), asc(topics.name))
 }
@@ -66,7 +60,6 @@ export async function listTopicsRepository(schoolId: string, subjectId?: string)
 export async function findTopicRepository(schoolId: string, id: string) {
   const [topic] = await db.select(topicFields).from(topics)
     .innerJoin(subjects, eq(topics.subjectId, subjects.id))
-    .leftJoin(series, eq(topics.serieId, series.id))
     .where(and(eq(topics.schoolId, schoolId), eq(topics.id, id)))
     .limit(1)
   return topic
@@ -74,14 +67,13 @@ export async function findTopicRepository(schoolId: string, id: string) {
 
 export async function findDuplicateTopicRepository(
   schoolId: string,
-  input: { subjectId: string; serieId: string | null; name: string; code: string | null },
+  input: { subjectId: string; name: string; code: string | null },
 ) {
   const sameName = sql`lower(${topics.name}) = lower(${input.name})`
   const [topic] = await db.select({ id: topics.id }).from(topics)
     .where(and(
       eq(topics.schoolId, schoolId),
       eq(topics.subjectId, input.subjectId),
-      input.serieId ? eq(topics.serieId, input.serieId) : isNull(topics.serieId),
       input.code ? or(sameName, sql`lower(${topics.code}) = lower(${input.code})`) : sameName,
     ))
     .limit(1)
@@ -126,7 +118,6 @@ export async function listQuestionsRepository(
       .innerJoin(topics, eq(questions.topicId, topics.id))
       .innerJoin(subjects, eq(topics.subjectId, subjects.id))
       .innerJoin(teachers, eq(questions.authorId, teachers.id))
-      .leftJoin(series, eq(topics.serieId, series.id))
       .where(where)
       .orderBy(desc(questions.createdAt), asc(questions.id))
       .limit(query.limit)
@@ -150,7 +141,6 @@ export async function findQuestionRepository(schoolId: string, id: string, viewe
     .innerJoin(topics, eq(questions.topicId, topics.id))
     .innerJoin(subjects, eq(topics.subjectId, subjects.id))
     .innerJoin(teachers, eq(questions.authorId, teachers.id))
-    .leftJoin(series, eq(topics.serieId, series.id))
     .where(and(
       eq(questions.schoolId, schoolId),
       eq(questions.id, id),
@@ -161,8 +151,11 @@ export async function findQuestionRepository(schoolId: string, id: string, viewe
   return question
 }
 
-export async function createQuestionRepository(data: typeof questions.$inferInsert) {
-  const [question] = await db.insert(questions).values(data).returning({ id: questions.id })
+export async function createQuestionRepository(
+  data: typeof questions.$inferInsert,
+  executor: Pick<typeof db, 'insert'> = db,
+) {
+  const [question] = await executor.insert(questions).values(data).returning({ id: questions.id })
   return question
 }
 

@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, exists, inArray, isNull, lte, or, sql } from 'drizzle-orm'
-import type { ExamAnswer } from '@education-gestor/types'
+import type { ExamAnswer, ExamBase } from '@education-gestor/types'
 import { db } from '../../db'
 import {
   classStudents,
@@ -10,7 +10,6 @@ import {
   exams,
   questions,
   schoolClasses,
-  series,
   students,
   subjects,
   teachers,
@@ -27,11 +26,10 @@ export type ExamQuestionData = Omit<typeof examQuestions.$inferInsert, 'schoolId
 
 export const examFields = {
   id: exams.id,
+  kind: exams.kind,
   title: exams.title,
   subjectId: exams.subjectId,
   subjectName: subjects.name,
-  serieId: exams.serieId,
-  serieName: series.name,
   date: exams.date,
   authorId: exams.authorId,
   authorName: teachers.name,
@@ -41,8 +39,8 @@ export const examFields = {
 }
 
 /** Pares turma + disciplina em que o professor leciona, segundo a grade horária. */
-export async function listTeacherAssignmentsRepository(schoolId: string, teacherId: string) {
-  return db.selectDistinct({ classId: timetableSlots.classId, subjectId: timetableSlots.subjectId })
+export async function listTeacherAssignmentsRepository(schoolId: string, teacherId: string, executor: Executor = db) {
+  return executor.selectDistinct({ classId: timetableSlots.classId, subjectId: timetableSlots.subjectId })
     .from(timetableSlots)
     .where(and(eq(timetableSlots.schoolId, schoolId), eq(timetableSlots.teacherId, teacherId)))
 }
@@ -65,17 +63,36 @@ function hasMatchingClass(classId?: string, viewerTeacherId?: string) {
   )
 }
 
+/** Lançamento em turma que a pessoa pode ver, com as mesmas regras de `hasMatchingClass`. */
+export function hasMatchingResult(classId?: string, viewerTeacherId?: string) {
+  return exists(
+    db.select({ one: sql`1` }).from(examParticipations)
+      .innerJoin(students, eq(examParticipations.studentId, students.id))
+      .leftJoin(timetableSlots, and(
+        eq(timetableSlots.classId, examParticipations.classId),
+        eq(timetableSlots.schoolId, examParticipations.schoolId),
+        eq(timetableSlots.subjectId, exams.subjectId),
+      ))
+      .where(and(
+        eq(examParticipations.examId, exams.id),
+        isNull(students.deletedAt),
+        classId ? eq(examParticipations.classId, classId) : undefined,
+        viewerTeacherId ? eq(timetableSlots.teacherId, viewerTeacherId) : undefined,
+      )),
+  )
+}
+
 export async function listExamsRepository(schoolId: string, query: ListExamsQuery, viewerTeacherId?: string) {
   const where = and(
     eq(exams.schoolId, schoolId),
     query.subjectId ? eq(exams.subjectId, query.subjectId) : undefined,
-    query.serieId ? eq(exams.serieId, query.serieId) : undefined,
+    query.kind ? eq(exams.kind, query.kind) : undefined,
     hasMatchingClass(query.classId, viewerTeacherId),
+    query.hasResults ? hasMatchingResult(query.classId, viewerTeacherId) : undefined,
   )
   const [data, [{ total }]] = await Promise.all([
     db.select(examFields).from(exams)
       .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-      .leftJoin(series, eq(exams.serieId, series.id))
       .leftJoin(teachers, eq(exams.authorId, teachers.id))
       .where(where)
       .orderBy(desc(exams.date), desc(exams.createdAt), asc(exams.id))
@@ -89,7 +106,6 @@ export async function listExamsRepository(schoolId: string, query: ListExamsQuer
 export async function findExamRepository(schoolId: string, id: string, executor: Executor = db) {
   const [exam] = await executor.select(examFields).from(exams)
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-    .leftJoin(series, eq(exams.serieId, series.id))
     .leftJoin(teachers, eq(exams.authorId, teachers.id))
     .where(and(eq(exams.schoolId, schoolId), eq(exams.id, id)))
     .limit(1)
@@ -162,6 +178,7 @@ export async function findBankQuestionsRepository(schoolId: string, ids: string[
     id: questions.id,
     statement: questions.statement,
     alternatives: questions.alternatives,
+    correctIndex: questions.correctIndex,
     explanation: questions.explanation,
   }).from(questions)
     .where(and(
@@ -280,10 +297,10 @@ export async function listExamScoresRepository(schoolId: string, examIds: string
     .groupBy(examParticipations.id)
 }
 
-/** Provas da turma na mesma disciplina e série, da mais antiga até a data da prova informada. */
-export async function listClassExamsRepository(
+/** Avaliações da turma do mesmo tipo e disciplina, da mais antiga até a data da informada. */
+export function listClassExamsQuery(
   schoolId: string,
-  exam: { subjectId: string; serieId: string | null; date: string },
+  exam: Pick<ExamBase, 'kind' | 'subjectId' | 'date'>,
   classId: string,
 ) {
   return db.select({
@@ -298,11 +315,15 @@ export async function listClassExamsRepository(
     .where(and(
       eq(exams.schoolId, schoolId),
       eq(examClasses.classId, classId),
+      eq(exams.kind, exam.kind),
       eq(exams.subjectId, exam.subjectId),
-      exam.serieId ? eq(exams.serieId, exam.serieId) : isNull(exams.serieId),
       lte(exams.date, exam.date),
     ))
     .orderBy(asc(exams.date), asc(exams.createdAt), asc(exams.id))
+}
+
+export async function listClassExamsRepository(...args: Parameters<typeof listClassExamsQuery>) {
+  return listClassExamsQuery(...args)
 }
 
 export async function listAnswersRepository(schoolId: string, participationIds: string[], executor: Executor = db) {
@@ -367,7 +388,6 @@ export async function listStudentExamsRepository(schoolId: string, studentId: st
     .innerJoin(exams, eq(examParticipations.examId, exams.id))
     .innerJoin(schoolClasses, eq(examParticipations.classId, schoolClasses.id))
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-    .leftJoin(series, eq(exams.serieId, series.id))
     .leftJoin(teachers, eq(exams.authorId, teachers.id))
     .where(and(eq(examParticipations.schoolId, schoolId), eq(examParticipations.studentId, studentId)))
     .orderBy(asc(exams.date), asc(exams.createdAt))

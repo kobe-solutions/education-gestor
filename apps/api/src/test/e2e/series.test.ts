@@ -80,6 +80,21 @@ describe('GET /series', () => {
   })
 })
 
+describe('GET /series/options', () => {
+  it('expõe somente as opções de série da escola para professor', async () => {
+    vi.mocked(service.listSeriesService).mockResolvedValue([mockSerie] as any)
+    const res = await app.inject({
+      method: 'GET',
+      url: '/series/options',
+      headers: { authorization: `Bearer ${professorToken}` },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toEqual([{ id: mockSerie.id, name: mockSerie.name, educationLevelName: mockSerie.educationLevel.name }])
+    expect(service.listSeriesService).toHaveBeenCalledWith('school-id')
+  })
+})
+
 describe('GET /series/:id', () => {
   it('retorna 200 quando existe', async () => {
     vi.mocked(service.getSerieService).mockResolvedValue(mockSerie as any)

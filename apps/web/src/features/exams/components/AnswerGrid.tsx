@@ -1,6 +1,8 @@
 import { memo, useCallback, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import type { ExamAnswer, ExamQuestion, ExamStudentAnswers } from '@education-gestor/types'
 import { Button } from '../../../components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
 import { alternativeLetter } from '../../questions/labels'
@@ -113,9 +115,12 @@ export function AnswerGrid({ examId, classId, questions, students }: AnswerGridP
 
   return (
     <Section
-      title="Lançar respostas"
+      title="Registrar resultados"
       actions={(
         <div className="flex flex-wrap items-center gap-3">
+          {saveMutation.isSuccess && dirtyRows.length === 0 && launched > 0 && (
+            <Link to={`/exams/${examId}/results?classId=${classId}`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Ver análise desta turma</Link>
+          )}
           <p role="status" className={cn('text-sm font-medium', saveMutation.isError ? 'text-[var(--level-very-critical-fg)]' : 'text-muted-foreground')}>{state}</p>
           <Button disabled={dirtyRows.length === 0 || saveMutation.isPending} onClick={handleSave}>Salvar respostas</Button>
         </div>
@@ -137,7 +142,7 @@ export function AnswerGrid({ examId, classId, questions, students }: AnswerGridP
               <th scope="col" className="sticky top-0 z-10 border-b bg-card px-3 py-2 text-center font-semibold">Ausente</th>
               {questions.map((question) => (
                 <th key={question.id} scope="col" className="sticky top-0 z-10 border-b bg-card px-1 py-2 text-center font-semibold">
-                  {question.number}
+                  <QuestionNumber question={question} />
                   <span className="block font-normal text-muted-foreground" aria-label={`correta ${alternativeLetter(question.correctIndex)}`}>{alternativeLetter(question.correctIndex)}</span>
                 </th>
               ))}
@@ -152,9 +157,21 @@ export function AnswerGrid({ examId, classId, questions, students }: AnswerGridP
         </table>
       </div>
       <p className="text-sm text-muted-foreground">
-        {launched} com respostas · {countOf(absent, 'ausente', 'ausentes')} · {rows.length - launched - absent} sem respostas lançadas
+        {launched} com resultados · {countOf(absent, 'ausente', 'ausentes')} · {rows.length - launched - absent} sem resultados registrados
       </p>
     </Section>
+  )
+}
+
+/** Com enunciado, o número mostra o começo do texto ao passar o mouse ou focar. */
+function QuestionNumber({ question }: { question: ExamQuestion }) {
+  if (!question.statement) return question.number
+  const preview = question.statement.length > 160 ? `${question.statement.slice(0, 160).trimEnd()}…` : question.statement
+  return (
+    <Tooltip>
+      <TooltipTrigger type="button" aria-label={`Questão ${question.number}: ${preview}`} className="cursor-help rounded-sm px-1 underline decoration-dotted underline-offset-4">{question.number}</TooltipTrigger>
+      <TooltipContent className="whitespace-normal text-left font-normal">{preview}</TooltipContent>
+    </Tooltip>
   )
 }
 

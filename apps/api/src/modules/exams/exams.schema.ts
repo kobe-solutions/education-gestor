@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+const examKind = z.enum(['mock_exam', 'activity'])
 const percentage = z.number().int().min(1).max(100)
 
 const examQuestionSchema = z
@@ -10,10 +11,26 @@ const examQuestionSchema = z
     alternativeCount: z.number().int().min(2).max(5),
     correctIndex: z.number().int().min(0),
     questionId: z.string().uuid().nullable().default(null),
+    // Mantido para avaliações antigas; questões novas completas vêm do banco.
+    statement: z.string().trim().min(3, 'Informe o enunciado').max(8000).nullable().default(null),
+    alternatives: z.array(z.string().trim().min(1, 'Preencha a alternativa').max(1000)).min(2).max(5).nullable().default(null),
+    explanation: z.string().trim().max(4000).nullable().default(null).transform((value) => value || null),
   })
   .refine((data) => data.correctIndex < data.alternativeCount, {
     message: 'Marque a alternativa correta',
     path: ['correctIndex'],
+  })
+  .refine((data) => (data.statement === null) === (data.alternatives === null), {
+    message: 'Informe o enunciado e as alternativas',
+    path: ['statement'],
+  })
+  .refine((data) => !data.explanation || data.statement !== null, {
+    message: 'A resolução precisa de um enunciado',
+    path: ['explanation'],
+  })
+  .refine((data) => !data.alternatives || data.alternatives.length === data.alternativeCount, {
+    message: 'O número de alternativas não confere',
+    path: ['alternatives'],
   })
 
 function isUnique(values: (string | null | undefined)[]) {
@@ -23,9 +40,9 @@ function isUnique(values: (string | null | undefined)[]) {
 
 export const saveExamSchema = z
   .object({
+    kind: examKind,
     title: z.string().trim().min(2, 'Informe o título').max(160),
     subjectId: z.string().uuid('Disciplina inválida'),
-    serieId: z.string().uuid('Série inválida').nullable().default(null),
     date: z.string().date('Data inválida'),
     criticalMin: percentage.default(25),
     intermediateMin: percentage.default(50),
@@ -78,8 +95,10 @@ export const examResultsQuerySchema = z.object({ classId: z.string().uuid().opti
 export const studentExamsQuerySchema = z.object({ examId: z.string().uuid().optional() })
 
 export const listExamsQuerySchema = z.object({
+  kind: examKind.optional(),
+  /** Só avaliações com lançamento em turma que a pessoa pode ver */
+  hasResults: z.literal('true').optional(),
   subjectId: z.string().uuid().optional(),
-  serieId: z.string().uuid().optional(),
   classId: z.string().uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

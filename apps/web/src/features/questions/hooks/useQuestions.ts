@@ -27,7 +27,6 @@ export interface QuestionInput {
 
 export interface TopicInput {
   subjectId: string
-  serieId: string | null
   code: string | null
   name: string
 }
@@ -74,15 +73,6 @@ export function useTopics(subjectId: string) {
   })
 }
 
-export function useTopicSeries() {
-  const { schoolKey, enabled } = useSchoolKey()
-  return useQuery({
-    queryKey: ['topic-series', schoolKey],
-    queryFn: async () => (await api.get<ApiSuccessResponse<{ id: string; name: string; educationLevelName: string }[]>>('/topics/series')).data.data,
-    enabled,
-  })
-}
-
 export function useCreateTopic(onSuccess: (topic: Topic) => void) {
   return useApiMutation({
     mutationFn: async (input: TopicInput) =>
@@ -93,13 +83,13 @@ export function useCreateTopic(onSuccess: (topic: Topic) => void) {
   })
 }
 
-export function useSaveQuestion(id: string | undefined, onSuccess: () => void) {
+export function useSaveQuestion(id: string | undefined, onSuccess: (question: Question) => void) {
   return useApiMutation({
     mutationFn: async (input: QuestionInput) => (id
       ? await api.put<ApiSuccessResponse<Question>>(`/questions/${id}`, input, skipErrorToast)
       : await api.post<ApiSuccessResponse<Question>>('/questions', input, skipErrorToast)).data,
     invalidate: [['questions'], ['question']],
-    onSuccess,
+    onSuccess: ({ data }) => onSuccess(data),
     errorMessage: 'Não foi possível salvar a questão.',
   })
 }

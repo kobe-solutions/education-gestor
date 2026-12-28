@@ -1,5 +1,25 @@
-import type { ExamAnswer, ExamLevel, ExamScore, ExamStudentResult, TopicProgressGroup } from '@education-gestor/types'
+import type { ExamAnswer, ExamKind, ExamLevel, ExamScore, ExamStudentResult, TopicProgressGroup } from '@education-gestor/types'
 import { alternativeLetter } from '../questions/labels'
+
+/** Textos de cada tipo, com a concordância certa. Onde os dois aparecem juntos, use "avaliação". */
+const KINDS = {
+  mock_exam: {
+    label: 'Simulado', plural: 'Simulados', create: 'Novo simulado', name: 'simulado',
+    the: 'o simulado', of: 'do simulado', to: 'a este simulado', this: 'este simulado', one: 'um simulado', its: 'dele',
+    inAll: 'nos simulados', inPrevious: 'No simulado anterior', each: 'simulado a simulado',
+  },
+  activity: {
+    label: 'Atividade', plural: 'Atividades', create: 'Nova atividade', name: 'atividade',
+    the: 'a atividade', of: 'da atividade', to: 'a esta atividade', this: 'esta atividade', one: 'uma atividade', its: 'dela',
+    inAll: 'nas atividades', inPrevious: 'Na atividade anterior', each: 'atividade a atividade',
+  },
+} satisfies Record<ExamKind, Record<string, string>>
+
+export const KIND_OPTIONS = (['mock_exam', 'activity'] as const).map((value) => ({ value, ...KINDS[value] }))
+
+export function getKind(kind: ExamKind) {
+  return KINDS[kind]
+}
 
 const SOFT = {
   danger: 'bg-[var(--level-very-critical-bg)] text-[var(--level-very-critical-fg)]',
@@ -63,8 +83,9 @@ export function shortTopic(topic: { topicCode: string | null; topicName: string 
   return topic.topicCode ? `${topic.topicCode} · ${topic.topicName}` : topic.topicName
 }
 
-export function describeExam(exam: { subjectName: string; serieName: string | null }, questionCount: number, date: string) {
-  return [exam.subjectName, exam.serieName, countOf(questionCount, 'questão', 'questões'), date].filter(Boolean).join(' · ')
+export function describeExam(exam: { subjectName: string; classes: { name: string }[] }, questionCount: number, date: string) {
+  const classes = exam.classes.map((item) => item.name).join(', ')
+  return [exam.subjectName, classes, countOf(questionCount, 'questão', 'questões'), date].filter(Boolean).join(' · ')
 }
 
 /** Compara acertos ou, quando as provas têm tamanhos diferentes, o percentual. */
@@ -107,11 +128,11 @@ export function describeAnswer(answer: ExamAnswer | undefined, correctIndex: num
 }
 
 export const TOPIC_GROUPS: Record<TopicProgressGroup, { label: string; hint: string; soft: string }> = {
-  relearn: { label: 'Precisa retomar', hint: 'Errou nas duas provas', soft: SOFT.danger },
+  relearn: { label: 'Precisa retomar', hint: 'Errou nos dois simulados', soft: SOFT.danger },
   regressed: { label: 'Regrediu', hint: 'Acertou e depois errou', soft: SOFT.warning },
   recovered: { label: 'Recuperou', hint: 'Errou e depois acertou', soft: SOFT.success },
-  mastered: { label: 'Absorvido', hint: 'Acertou nas duas provas', soft: SOFT.info },
-  not_compared: { label: 'Sem comparação', hint: 'Assunto em só uma das duas provas', soft: 'bg-muted text-muted-foreground' },
-  wrong: { label: 'Errou', hint: 'Na única prova feita', soft: SOFT.danger },
-  correct: { label: 'Acertou', hint: 'Na única prova feita', soft: SOFT.info },
+  mastered: { label: 'Absorvido', hint: 'Acertou nos dois simulados', soft: SOFT.info },
+  not_compared: { label: 'Sem comparação', hint: 'Assunto em só um dos dois simulados', soft: 'bg-muted text-muted-foreground' },
+  wrong: { label: 'Errou', hint: 'No único simulado feito', soft: SOFT.danger },
+  correct: { label: 'Acertou', hint: 'No único simulado feito', soft: SOFT.info },
 }

@@ -17,17 +17,19 @@ const schoolId = 'school-id'
 const teacherId = 'teacher-id'
 
 const exam = {
-  id: 'exam-id', title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática', serieId: null, serieName: null,
+  id: 'exam-id', kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', subjectName: 'Matemática',
   date: '2026-12-01', authorId: teacherId, authorName: 'Ana', criticalMin: 25, intermediateMin: 50, adequateMin: 75,
 }
 const question = {
   examId: 'exam-id', id: 'eq-1', number: 1, topicId: 'topic-1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 2,
   correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null,
 }
+const noText = { statement: null, alternatives: null, explanation: null }
+const ownText = { statement: 'Quanto é 1 + 1?', alternatives: ['1', '2'], explanation: 'Some.' }
 const input = {
-  title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
+  kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', date: '2026-12-01',
   criticalMin: 25, intermediateMin: 50, adequateMin: 75, classIds: ['class-a'],
-  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1' }],
+  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1', ...noText }],
 }
 
 function makeClass(id: string, participationCount = 0) {
@@ -37,7 +39,6 @@ function makeClass(id: string, participationCount = 0) {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(questionsRepository.subjectExistsRepository).mockResolvedValue(true)
-  vi.mocked(questionsRepository.serieExistsRepository).mockResolvedValue(true)
   vi.mocked(repository.findSchoolClassIdsRepository).mockImplementation(async (_school, ids) => ids)
   vi.mocked(repository.findSubjectTopicIdsRepository).mockImplementation(async (_school, _subject, ids) => ids)
   vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-a', subjectId: 'math' }])
@@ -112,13 +113,28 @@ describe('referências da prova', () => {
     await expect(createExamService(schoolId, newExam, teacherId)).rejects.toThrow('Question not found')
 
     vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
-      { id: 'bank-1', statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.' },
+      { id: 'bank-1', statement: 'Quanto é?', alternatives: ['1', '2'], correctIndex: 0, explanation: 'Some.' },
     ])
     await createExamService(schoolId, newExam, teacherId)
     expect(vi.mocked(repository.createExamRepository).mock.calls[0][4]).toEqual([{
       number: 1, topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1',
       statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.',
     }])
+  })
+})
+
+describe('questões de avaliação', () => {
+  it('mantém o texto das questões legadas ao editar a avaliação', async () => {
+    const legacy = { ...question, questionId: null, ...ownText }
+    vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue([legacy])
+    const edit = {
+      ...input,
+      questions: [{ ...input.questions[0], questionId: null, ...ownText, statement: 'Texto alterado' }],
+    }
+    await updateExamService(schoolId, 'exam-id', edit, teacherId)
+    expect(vi.mocked(repository.replaceExamQuestionsRepository).mock.calls[0][3][0]).toMatchObject({
+      id: 'eq-1', statement: ownText.statement, alternatives: ownText.alternatives,
+    })
   })
 })
 
@@ -139,8 +155,8 @@ describe('edição da prova', () => {
   })
 
   it.each([
-    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null }] }, 'Exam has answers'],
-    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null }] }, 'Exam has answers'],
+    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null, ...noText }] }, 'Exam has answers'],
+    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null, ...noText }] }, 'Exam has answers'],
     ['mudar o número de alternativas', { questions: [{ ...input.questions[0], alternativeCount: 4 }] }, 'Exam has answers'],
     ['retirar turma com respostas', { classIds: ['class-b'] }, 'Class has answers'],
   ])('com respostas, bloqueia %s', async (_case, change, message) => {

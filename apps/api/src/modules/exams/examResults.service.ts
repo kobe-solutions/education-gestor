@@ -16,9 +16,11 @@ import {
   listExamParticipationsRepository,
   listExamQuestionsRepository,
   listExamScoresRepository,
+  findExamRepository,
   listStudentClassIdsRepository,
   listStudentExamsRepository,
   listTeacherAssignmentsRepository,
+  listExamClassesRepository,
   replaceParticipationsRepository,
   withLockedExamRepository,
   type Executor,
@@ -91,12 +93,23 @@ export async function saveClassAnswersService(
   viewerTeacherId?: string,
 ) {
   const exam = await getExamService(schoolId, examId, viewerTeacherId)
-  const examClass = getAccessibleClass(exam, classId)
+  getAccessibleClass(exam, classId)
 
   await withLockedExamRepository(schoolId, examId, async (tx) => {
+    const lockedExam = await findExamRepository(schoolId, examId, tx)
+    const currentClasses = await listExamClassesRepository(schoolId, [examId], tx)
+    const currentClass = currentClasses.find((item) => item.id === classId)
+    if (!lockedExam || !currentClass) throw new Error('Class not found')
+    if (viewerTeacherId) {
+      const assignments = await listTeacherAssignmentsRepository(schoolId, viewerTeacherId, tx)
+      if (!assignments.some((item) => item.classId === classId && item.subjectId === lockedExam.subjectId)) {
+        throw new Error('Class not found')
+      }
+    }
+
     const questions = await listExamQuestionsRepository(schoolId, [examId], tx)
     const questionsById = new Map(questions.map((question) => [question.id, question]))
-    const roster = await loadRoster(schoolId, examId, [examClass], tx)
+    const roster = await loadRoster(schoolId, examId, [currentClass], tx)
     const studentIds = new Set(roster.map((student) => student.studentId))
     if (input.students.some((student) => !studentIds.has(student.studentId))) throw new Error('Student not found')
 
@@ -120,7 +133,7 @@ export async function saveClassAnswersService(
   return getClassAnswersService(schoolId, examId, classId, viewerTeacherId)
 }
 
-/** Resultados da turma nesta prova e nas anteriores da mesma disciplina e série. */
+/** Resultados da turma nesta avaliação e nas anteriores do mesmo tipo e disciplina. */
 async function loadHistory(schoolId: string, exam: Exam, classId: string) {
   const classExams = await listClassExamsRepository(schoolId, exam, classId)
   const untilThis = classExams.slice(0, classExams.findIndex((item) => item.id === exam.id) + 1)
@@ -169,6 +182,7 @@ async function loadStudentContext(schoolId: string, examId: string, studentId: s
   return {
     context: {
       examId,
+      kind: exam.kind,
       subjectId: exam.subjectId,
       subjectName: exam.subjectName,
       classId: student?.classId ?? null,
@@ -179,7 +193,7 @@ async function loadStudentContext(schoolId: string, examId: string, studentId: s
   }
 }
 
-/** Ficha do aluno na disciplina de `examId` ou, sem ele, na da prova mais recente. */
+/** Ficha do aluno na disciplina e no tipo de `examId` ou, sem ele, nos da avaliação mais recente. */
 export async function getStudentExamsService(
   schoolId: string,
   studentId: string,
@@ -207,13 +221,15 @@ export async function getStudentExamsService(
 
   const subjects = new Map(participations.map((item) => [item.subjectId, { id: item.subjectId, name: item.subjectName, examId: item.id }]))
   const inSubject = participations.filter((item) => item.subjectId === context?.subjectId)
+  const kinds = new Map(inSubject.map((item) => [item.kind, { kind: item.kind, examId: item.id }]))
+  const compared = inSubject.filter((item) => item.kind === context?.kind)
   const [questions, answerRows] = await Promise.all([
-    listExamQuestionsRepository(schoolId, inSubject.map((item) => item.id)),
-    listAnswersRepository(schoolId, inSubject.map((item) => item.participationId)),
+    listExamQuestionsRepository(schoolId, compared.map((item) => item.id)),
+    listAnswersRepository(schoolId, compared.map((item) => item.participationId)),
   ])
   const answers = groupAnswers(answerRows)
 
-  const exams = inSubject.map(({ participationId, classId: _classId, ...exam }) => {
+  const exams = compared.map(({ participationId, classId: _classId, ...exam }) => {
     const examQuestions = questions.filter((question) => question.examId === exam.id).map(({ examId: _examId, ...question }) => question)
     const examAnswers = answers.get(participationId) ?? []
     return {
@@ -230,7 +246,11 @@ export async function getStudentExamsService(
     previousStudentId,
     nextStudentId,
     subjects: [...subjects.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+    kinds: [...kinds.values()],
     exams,
-    comparison: compareTopics(exams.filter((exam) => exam.status === 'present')),
+    // Atividades costumam ter assuntos diferentes entre si, então não há o que comparar.
+    comparison: context?.kind === 'activity'
+      ? { examIds: [], singleQuestionPerTopic: false, topics: [] }
+      : compareTopics(exams.filter((exam) => exam.status === 'present')),
   }
 }

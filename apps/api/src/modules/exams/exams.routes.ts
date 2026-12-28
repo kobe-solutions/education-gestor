@@ -34,7 +34,6 @@ const preHandler = [authenticate, injectTenant, authorizeRoles(['gestor', 'profe
 const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Exam not found', status: 404, responseMessage: 'Prova não encontrada.' },
   { message: 'Subject not found', status: 404, responseMessage: 'A disciplina informada não foi encontrada.' },
-  { message: 'Serie not found', status: 404, responseMessage: 'A série informada não foi encontrada.' },
   { message: 'Class not found', status: 404, responseMessage: 'Turma não encontrada nesta prova ou escola.' },
   { message: 'Topic not found', status: 404, responseMessage: 'Um dos assuntos não foi encontrado nesta disciplina.' },
   { message: 'Question not found', status: 404, responseMessage: 'Uma das questões não foi encontrada ou não está disponível para você.' },
@@ -43,8 +42,10 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Invalid alternative count', status: 400, responseMessage: 'O número de alternativas não confere com a questão do banco.' },
   { message: 'Class not taught by teacher', status: 403, responseMessage: 'Você só pode incluir turmas em que leciona esta disciplina.' },
   { message: 'Exam belongs to another author', status: 403, responseMessage: 'Só quem criou a prova ou o gestor pode alterá-la.' },
+  { message: 'Only the author can add to bank', status: 403, responseMessage: 'Só o professor que criou a avaliação pode adicionar as questões ao banco.' },
+  { message: 'Question must come from the bank', status: 400, responseMessage: 'Inclua questões completas pelo banco de questões.' },
   { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
-  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Só é possível corrigir título, data, série, níveis, gabarito e assunto das questões.' },
+  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, níveis, gabarito e assunto das questões.' },
 ]
 
 function getViewerTeacherId(request: FastifyRequest) {

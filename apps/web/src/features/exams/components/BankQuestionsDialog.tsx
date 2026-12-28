@@ -13,7 +13,7 @@ const PAGE_SIZE = 10
 
 interface BankQuestionsDialogProps {
   subjectId: string
-  /** Questões que já estão na prova */
+  /** Questões que já estão na avaliação */
   usedIds: string[]
   onClose: () => void
   onAdd: (questions: Question[]) => void
@@ -44,7 +44,7 @@ export function BankQuestionsDialog({ subjectId, usedIds, onClose, onAdd }: Bank
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Escolher do banco de questões</DialogTitle>
-          <DialogDescription>A prova guarda uma cópia. Editar a questão no banco depois não muda esta prova.</DialogDescription>
+          <DialogDescription>A avaliação guarda uma cópia. Editar a questão no banco depois não muda esta avaliação.</DialogDescription>
         </DialogHeader>
         <SearchInput value={searchText} onChange={setSearchText} placeholder="Enunciado ou assunto" />
         {isLoading ? (
@@ -69,7 +69,7 @@ export function BankQuestionsDialog({ subjectId, usedIds, onClose, onAdd }: Bank
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="line-clamp-2 break-words">{question.statement}</span>
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {shortTopic(question)} · Gabarito {alternativeLetter(question.correctIndex)}{used && ' · Já está na prova'}
+                        {shortTopic(question)} · Gabarito {alternativeLetter(question.correctIndex)}{used && ' · Já está na avaliação'}
                       </span>
                     </span>
                   </label>
@@ -82,7 +82,7 @@ export function BankQuestionsDialog({ subjectId, usedIds, onClose, onAdd }: Bank
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
           <Button type="button" disabled={selected.length === 0} onClick={() => onAdd(selected)}>
-            {selected.length === 0 ? 'Adicionar à prova' : `Adicionar ${selected.length} à prova`}
+            {selected.length === 0 ? 'Adicionar à avaliação' : `Adicionar ${selected.length} à avaliação`}
           </Button>
         </DialogFooter>
       </DialogContent>
