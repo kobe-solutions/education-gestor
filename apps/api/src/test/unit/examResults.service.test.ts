@@ -35,6 +35,11 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getExamService).mockResolvedValue(exam)
   vi.mocked(repository.withLockedExamRepository).mockImplementation(async (_school, _id, run) => run({} as never))
+  vi.mocked(repository.findExamRepository).mockResolvedValue(base)
+  vi.mocked(repository.listExamClassesRepository).mockResolvedValue([
+    { examId: 'exam-id', id: 'class-a', name: '5º A', participationCount: 1 },
+  ])
+  vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValue([{ classId: 'class-a', subjectId: 'math' }])
   vi.mocked(repository.listExamQuestionsRepository).mockResolvedValue(questions.map((question) => ({ ...question, examId: 'exam-id' })))
   vi.mocked(repository.listEnrolledStudentsRepository).mockResolvedValue([
     { studentId: 'ana', studentName: 'Ana', classId: 'class-a' },
@@ -68,6 +73,24 @@ describe('respostas da turma', () => {
     await expect(getClassAnswersService(schoolId, 'exam-id', 'class-b', teacherId)).rejects.toThrow('Class not found')
     await expect(saveClassAnswersService(schoolId, 'exam-id', 'class-b', input, teacherId)).rejects.toThrow('Class not found')
     await expect(getExamResultsService(schoolId, 'exam-id', 'class-b', teacherId)).rejects.toThrow('Class not found')
+  })
+
+  it('revalida dentro do lock que a turma ainda pertence à avaliação', async () => {
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValueOnce([])
+    const input = { students: [{ studentId: 'ana', status: 'absent' as const, answers: [] }] }
+
+    await expect(saveClassAnswersService(schoolId, 'exam-id', 'class-a', input, teacherId))
+      .rejects.toThrow('Class not found')
+    expect(repository.replaceParticipationsRepository).not.toHaveBeenCalled()
+  })
+
+  it('revalida dentro do lock a disciplina que o professor leciona', async () => {
+    vi.mocked(repository.listTeacherAssignmentsRepository).mockResolvedValueOnce([])
+    const input = { students: [{ studentId: 'ana', status: 'absent' as const, answers: [] }] }
+
+    await expect(saveClassAnswersService(schoolId, 'exam-id', 'class-a', input, teacherId))
+      .rejects.toThrow('Class not found')
+    expect(repository.replaceParticipationsRepository).not.toHaveBeenCalled()
   })
 
   it('completa com branco as questões não informadas', async () => {

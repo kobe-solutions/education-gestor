@@ -17,7 +17,8 @@ import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
 import { FilterSelect } from '../../questions/components/FilterSelect'
 import { NewTopicDialog } from '../../questions/components/NewTopicDialog'
-import { useTopics, useTopicSeries } from '../../questions/hooks/useQuestions'
+import { useTopics } from '../../questions/hooks/useQuestions'
+import { useSeriesOptions } from '../../series/hooks/useSeries'
 import { alternativeLetter, topicLabel } from '../../questions/labels'
 import { AddToBankDialog } from '../components/AddToBankDialog'
 import { BankQuestionsDialog } from '../components/BankQuestionsDialog'
@@ -99,7 +100,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   const bankMutation = useAddExamQuestionsToBank(exam?.id ?? '', (saved) => { setBanking(null); onSaved?.(saved) })
 
   const { subjects, getClasses } = useExamOptions()
-  const { data: series = [] } = useTopicSeries()
+  const { data: series = [] } = useSeriesOptions()
   const { data: topics = [] } = useTopics(subjectId)
   const saveMutation = useSaveExam(exam?.id, (saved) => {
     if (exam) onSaved?.(saved)

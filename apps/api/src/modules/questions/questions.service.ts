@@ -6,9 +6,7 @@ import {
   findTopicRepository,
   listQuestionAuthorsRepository,
   listQuestionsRepository,
-  listTopicSeriesRepository,
   listTopicsRepository,
-  serieExistsRepository,
   subjectExistsRepository,
   updateOwnQuestionRepository,
 } from './questions.repository'
@@ -18,22 +16,31 @@ export async function listTopicsService(schoolId: string, subjectId?: string) {
   return listTopicsRepository(schoolId, subjectId)
 }
 
-export async function listTopicSeriesService(schoolId: string) {
-  return listTopicSeriesRepository(schoolId)
-}
-
 export async function createTopicService(schoolId: string, input: CreateTopicInput) {
   const data = {
     subjectId: input.subjectId,
-    serieId: input.serieId ?? null,
     code: input.code || null,
     name: input.name,
   }
   if (!(await subjectExistsRepository(schoolId, data.subjectId))) throw new Error('Subject not found')
-  if (data.serieId && !(await serieExistsRepository(schoolId, data.serieId))) throw new Error('Serie not found')
   if (await findDuplicateTopicRepository(schoolId, data)) throw new Error('Topic already exists')
 
-  const { id } = await createTopicRepository({ ...data, schoolId })
+  let id: string
+  try {
+    const topic = await createTopicRepository({ ...data, schoolId })
+    id = topic.id
+  } catch (error) {
+    if (error && typeof error === 'object') {
+      const databaseError = error as { code?: string; constraint?: string }
+      if (
+        databaseError.code === '23505' &&
+        ['topics_school_subject_name_unique', 'topics_school_subject_code_unique'].includes(databaseError.constraint ?? '')
+      ) {
+        throw new Error('Topic already exists')
+      }
+    }
+    throw error
+  }
   return findTopicRepository(schoolId, id)
 }
 

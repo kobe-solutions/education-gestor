@@ -20,7 +20,6 @@ import {
   getQuestionService,
   listQuestionAuthorsService,
   listQuestionsService,
-  listTopicSeriesService,
   listTopicsService,
   shareQuestionService,
   updateQuestionService,
@@ -55,16 +54,6 @@ export async function questionsRoutes(app: FastifyInstance) {
     }
   })
 
-  // GET /series é restrito à gestão; aqui o professor recebe só os nomes para classificar o assunto.
-  app.get('/topics/series', { preHandler: readAccess }, async (request, reply) => {
-    try {
-      const series = await listTopicSeriesService(getSchoolId(request))
-      return successHandler(reply, 'Séries carregadas com sucesso.', 200, series)
-    } catch (error) {
-      return handleRouteError(reply, error, 'Não foi possível carregar as séries.')
-    }
-  })
-
   // O gestor também cria assuntos, porque cadastra provas.
   app.post('/topics', { preHandler: readAccess }, async (request, reply) => {
     try {
@@ -74,8 +63,7 @@ export async function questionsRoutes(app: FastifyInstance) {
     } catch (error) {
       return handleRouteError(reply, error, 'Os dados do assunto são inválidos.', [
         { message: 'Subject not found', status: 404, responseMessage: 'A disciplina informada não foi encontrada.' },
-        { message: 'Serie not found', status: 404, responseMessage: 'A série informada não foi encontrada.' },
-        { message: 'Topic already exists', status: 409, responseMessage: 'Já existe um assunto com este nome ou código nesta disciplina e série.' },
+        { message: 'Topic already exists', status: 409, responseMessage: 'Já existe um assunto com este nome ou código nesta disciplina.' },
       ])
     }
   })

@@ -1,6 +1,6 @@
 import { Button } from '../../../components/ui/button'
 import { FilterSelect } from '../../questions/components/FilterSelect'
-import { useTopicSeries } from '../../questions/hooks/useQuestions'
+import { useSeriesOptions } from '../../series/hooks/useSeries'
 import type { ExamListFilters } from '../hooks/useExamList'
 import { useExamOptions } from '../hooks/useExams'
 import { KIND_OPTIONS } from '../labels'
@@ -9,7 +9,7 @@ const KIND_FILTERS = [{ value: '', plural: 'Todos' }, ...KIND_OPTIONS] as const
 
 export function ExamFilters({ filters }: { filters: ExamListFilters }) {
   const { subjects, getClasses } = useExamOptions()
-  const { data: series = [] } = useTopicSeries()
+  const { data: series = [] } = useSeriesOptions()
   return (
     <section aria-label="Filtros" className="space-y-3 rounded-xl border bg-card p-4">
       <div role="group" aria-label="Tipo" className="flex flex-wrap gap-1.5">

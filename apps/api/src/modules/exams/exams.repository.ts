@@ -42,8 +42,8 @@ export const examFields = {
 }
 
 /** Pares turma + disciplina em que o professor leciona, segundo a grade horária. */
-export async function listTeacherAssignmentsRepository(schoolId: string, teacherId: string) {
-  return db.selectDistinct({ classId: timetableSlots.classId, subjectId: timetableSlots.subjectId })
+export async function listTeacherAssignmentsRepository(schoolId: string, teacherId: string, executor: Executor = db) {
+  return executor.selectDistinct({ classId: timetableSlots.classId, subjectId: timetableSlots.subjectId })
     .from(timetableSlots)
     .where(and(eq(timetableSlots.schoolId, schoolId), eq(timetableSlots.teacherId, teacherId)))
 }

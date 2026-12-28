@@ -27,7 +27,6 @@ export interface QuestionInput {
 
 export interface TopicInput {
   subjectId: string
-  serieId: string | null
   code: string | null
   name: string
 }
@@ -71,15 +70,6 @@ export function useTopics(subjectId: string) {
     queryKey: ['topics', schoolKey, subjectId],
     queryFn: async () => (await api.get<ApiSuccessResponse<Topic[]>>('/topics', { params: { subjectId } })).data.data,
     enabled: enabled && !!subjectId,
-  })
-}
-
-export function useTopicSeries() {
-  const { schoolKey, enabled } = useSchoolKey()
-  return useQuery({
-    queryKey: ['topic-series', schoolKey],
-    queryFn: async () => (await api.get<ApiSuccessResponse<{ id: string; name: string; educationLevelName: string }[]>>('/topics/series')).data.data,
-    enabled,
   })
 }
 
