@@ -288,6 +288,13 @@
       "when": 1798423352807,
       "tag": "0040_complete_lightspeed",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798424678936,
+      "tag": "0041_flat_viper",
+      "breakpoints": true
     }
   ]
 }

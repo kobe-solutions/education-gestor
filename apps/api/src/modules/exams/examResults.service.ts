@@ -133,7 +133,7 @@ export async function saveClassAnswersService(
   return getClassAnswersService(schoolId, examId, classId, viewerTeacherId)
 }
 
-/** Resultados da turma nesta avaliação e nas anteriores do mesmo tipo, disciplina e série. */
+/** Resultados da turma nesta avaliação e nas anteriores do mesmo tipo e disciplina. */
 async function loadHistory(schoolId: string, exam: Exam, classId: string) {
   const classExams = await listClassExamsRepository(schoolId, exam, classId)
   const untilThis = classExams.slice(0, classExams.findIndex((item) => item.id === exam.id) + 1)

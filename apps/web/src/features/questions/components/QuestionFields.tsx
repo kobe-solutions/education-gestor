@@ -21,7 +21,7 @@ interface QuestionFieldsProps {
   onChange: (value: QuestionDraft) => void
 }
 
-/** Enunciado, alternativas, letra correta e resolução. Usado no banco e na questão avulsa. */
+/** Enunciado, alternativas, letra correta e resolução da questão cadastrada no banco. */
 export function QuestionFields({ idPrefix, value, onChange }: QuestionFieldsProps) {
   const { statement, alternatives, correctIndex, explanation } = value
 

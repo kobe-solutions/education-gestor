@@ -185,8 +185,6 @@ export interface ExamBase {
   title: string
   subjectId: string
   subjectName: string
-  serieId: string | null
-  serieName: string | null
   /** AAAA-MM-DD */
   date: string
   authorId: string | null

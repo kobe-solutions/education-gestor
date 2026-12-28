@@ -83,13 +83,13 @@ export function useCreateTopic(onSuccess: (topic: Topic) => void) {
   })
 }
 
-export function useSaveQuestion(id: string | undefined, onSuccess: () => void) {
+export function useSaveQuestion(id: string | undefined, onSuccess: (question: Question) => void) {
   return useApiMutation({
     mutationFn: async (input: QuestionInput) => (id
       ? await api.put<ApiSuccessResponse<Question>>(`/questions/${id}`, input, skipErrorToast)
       : await api.post<ApiSuccessResponse<Question>>('/questions', input, skipErrorToast)).data,
     invalidate: [['questions'], ['question']],
-    onSuccess,
+    onSuccess: ({ data }) => onSuccess(data),
     errorMessage: 'Não foi possível salvar a questão.',
   })
 }

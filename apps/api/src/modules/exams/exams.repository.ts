@@ -10,7 +10,6 @@ import {
   exams,
   questions,
   schoolClasses,
-  series,
   students,
   subjects,
   teachers,
@@ -31,8 +30,6 @@ export const examFields = {
   title: exams.title,
   subjectId: exams.subjectId,
   subjectName: subjects.name,
-  serieId: exams.serieId,
-  serieName: series.name,
   date: exams.date,
   authorId: exams.authorId,
   authorName: teachers.name,
@@ -89,7 +86,6 @@ export async function listExamsRepository(schoolId: string, query: ListExamsQuer
   const where = and(
     eq(exams.schoolId, schoolId),
     query.subjectId ? eq(exams.subjectId, query.subjectId) : undefined,
-    query.serieId ? eq(exams.serieId, query.serieId) : undefined,
     query.kind ? eq(exams.kind, query.kind) : undefined,
     hasMatchingClass(query.classId, viewerTeacherId),
     query.hasResults ? hasMatchingResult(query.classId, viewerTeacherId) : undefined,
@@ -97,7 +93,6 @@ export async function listExamsRepository(schoolId: string, query: ListExamsQuer
   const [data, [{ total }]] = await Promise.all([
     db.select(examFields).from(exams)
       .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-      .leftJoin(series, eq(exams.serieId, series.id))
       .leftJoin(teachers, eq(exams.authorId, teachers.id))
       .where(where)
       .orderBy(desc(exams.date), desc(exams.createdAt), asc(exams.id))
@@ -111,7 +106,6 @@ export async function listExamsRepository(schoolId: string, query: ListExamsQuer
 export async function findExamRepository(schoolId: string, id: string, executor: Executor = db) {
   const [exam] = await executor.select(examFields).from(exams)
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-    .leftJoin(series, eq(exams.serieId, series.id))
     .leftJoin(teachers, eq(exams.authorId, teachers.id))
     .where(and(eq(exams.schoolId, schoolId), eq(exams.id, id)))
     .limit(1)
@@ -184,6 +178,7 @@ export async function findBankQuestionsRepository(schoolId: string, ids: string[
     id: questions.id,
     statement: questions.statement,
     alternatives: questions.alternatives,
+    correctIndex: questions.correctIndex,
     explanation: questions.explanation,
   }).from(questions)
     .where(and(
@@ -251,12 +246,6 @@ export async function correctExamQuestionRepository(
     .where(and(eq(examQuestions.schoolId, schoolId), eq(examQuestions.id, id)))
 }
 
-/** Liga a questão avulsa à que acabou de ser criada no banco, sem mudar o texto dela na avaliação. */
-export async function linkExamQuestionRepository(tx: Executor, schoolId: string, id: string, questionId: string) {
-  await tx.update(examQuestions).set({ questionId })
-    .where(and(eq(examQuestions.schoolId, schoolId), eq(examQuestions.id, id)))
-}
-
 export async function listEnrolledStudentsRepository(schoolId: string, classIds: string[], executor: Executor = db) {
   if (classIds.length === 0) return []
   return executor.select({ studentId: students.id, studentName: students.name, classId: classStudents.classId })
@@ -308,10 +297,10 @@ export async function listExamScoresRepository(schoolId: string, examIds: string
     .groupBy(examParticipations.id)
 }
 
-/** Avaliações da turma do mesmo tipo, disciplina e série, da mais antiga até a data da informada. */
+/** Avaliações da turma do mesmo tipo e disciplina, da mais antiga até a data da informada. */
 export function listClassExamsQuery(
   schoolId: string,
-  exam: Pick<ExamBase, 'kind' | 'subjectId' | 'serieId' | 'date'>,
+  exam: Pick<ExamBase, 'kind' | 'subjectId' | 'date'>,
   classId: string,
 ) {
   return db.select({
@@ -328,7 +317,6 @@ export function listClassExamsQuery(
       eq(examClasses.classId, classId),
       eq(exams.kind, exam.kind),
       eq(exams.subjectId, exam.subjectId),
-      exam.serieId ? eq(exams.serieId, exam.serieId) : isNull(exams.serieId),
       lte(exams.date, exam.date),
     ))
     .orderBy(asc(exams.date), asc(exams.createdAt), asc(exams.id))
@@ -400,7 +388,6 @@ export async function listStudentExamsRepository(schoolId: string, studentId: st
     .innerJoin(exams, eq(examParticipations.examId, exams.id))
     .innerJoin(schoolClasses, eq(examParticipations.classId, schoolClasses.id))
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-    .leftJoin(series, eq(exams.serieId, series.id))
     .leftJoin(teachers, eq(exams.authorId, teachers.id))
     .where(and(eq(examParticipations.schoolId, schoolId), eq(examParticipations.studentId, studentId)))
     .orderBy(asc(exams.date), asc(exams.createdAt))
