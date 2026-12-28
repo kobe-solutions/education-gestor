@@ -27,7 +27,8 @@ beforeEach(() => vi.resetAllMocks())
 
 describe('questions services', () => {
   it('cria a questão em nome do professor e da escola', async () => {
-    vi.mocked(repository.findTopicRepository).mockResolvedValue({ id: 'topic-id' } as never)
+    vi.mocked(repository.findTopicRepository).mockResolvedValue({ id: 'topic-id', subjectId: 'subject-id' } as never)
+    vi.mocked(repository.teacherTeachesSubjectRepository).mockResolvedValue(true)
     vi.mocked(repository.createQuestionRepository).mockResolvedValue({ id: 'question-id' })
     vi.mocked(repository.findQuestionRepository).mockResolvedValue({ id: 'question-id' } as never)
 

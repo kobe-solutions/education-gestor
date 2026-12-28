@@ -31,6 +31,7 @@ const teacherAccess = [authenticate, injectTenant, authorizeRoles(['professor'])
 const QUESTION_ERRORS: RouteErrorMapping[] = [
   { message: 'Question not found', status: 404, responseMessage: 'Questão não encontrada.' },
   { message: 'Topic not found', status: 404, responseMessage: 'O assunto informado não foi encontrado.' },
+  { message: 'Subject not taught by teacher', status: 403, responseMessage: 'Você só pode criar questões em disciplinas que leciona.' },
 ]
 
 function getViewerTeacherId(request: FastifyRequest) {

@@ -13,6 +13,7 @@ import { Switch } from '../../../components/ui/switch'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
+import { useTeacherDashboard } from '../../teacher-dashboard/hooks/useTeacherDashboard'
 import { NewTopicDialog } from '../components/NewTopicDialog'
 import { QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
 import { useQuestion, useSaveQuestion, useTopics } from '../hooks/useQuestions'
@@ -50,7 +51,10 @@ function QuestionForm({ question }: { question?: Question }) {
   const [dirty, setDirty] = useState(false)
 
   const { data: subjects = [] } = useSubjects()
+  const { data: teacherDashboard } = useTeacherDashboard()
   const { data: topics = [] } = useTopics(subjectId)
+  const taughtSubjectIds = new Set(teacherDashboard?.classes.flatMap((item) => item.subjects.map((subject) => subject.id)) ?? [])
+  const availableSubjects = subjects.filter((subject) => taughtSubjectIds.has(subject.id) || subject.id === question?.subjectId)
   const saveMutation = useSaveQuestion(question?.id, () => navigate('/questions'))
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
@@ -82,11 +86,11 @@ function QuestionForm({ question }: { question?: Question }) {
               <Select
                 value={subjectId || null}
                 onValueChange={(value) => { setSubjectId(value ?? ''); setTopicId(''); setDirty(true) }}
-                items={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
+                items={availableSubjects.map((subject) => ({ value: subject.id, label: subject.name }))}
               >
                 <SelectTrigger id="question-subject" className="w-full"><SelectValue placeholder="Escolha a disciplina" /></SelectTrigger>
                 <SelectContent>
-                  {subjects.map((subject) => <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>)}
+                  {availableSubjects.map((subject) => <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

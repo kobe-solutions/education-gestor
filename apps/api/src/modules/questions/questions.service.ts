@@ -8,6 +8,7 @@ import {
   listQuestionsRepository,
   listTopicsRepository,
   subjectExistsRepository,
+  teacherTeachesSubjectRepository,
   updateOwnQuestionRepository,
 } from './questions.repository'
 import type { CreateTopicInput, ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
@@ -60,11 +61,21 @@ export async function getQuestionService(schoolId: string, id: string, viewerTea
 }
 
 async function ensureTopicExists(schoolId: string, topicId: string) {
-  if (!(await findTopicRepository(schoolId, topicId))) throw new Error('Topic not found')
+  const topic = await findTopicRepository(schoolId, topicId)
+  if (!topic) throw new Error('Topic not found')
+  return topic
+}
+
+async function ensureTeacherTeachesTopic(schoolId: string, teacherId: string, topicId: string) {
+  const topic = await ensureTopicExists(schoolId, topicId)
+  if (!(await teacherTeachesSubjectRepository(schoolId, teacherId, topic.subjectId))) {
+    throw new Error('Subject not taught by teacher')
+  }
+  return topic
 }
 
 export async function createQuestionService(schoolId: string, authorId: string, input: SaveQuestionInput) {
-  await ensureTopicExists(schoolId, input.topicId)
+  await ensureTeacherTeachesTopic(schoolId, authorId, input.topicId)
   const { id } = await createQuestionRepository({
     ...input,
     explanation: input.explanation || null,
@@ -75,7 +86,12 @@ export async function createQuestionService(schoolId: string, authorId: string, 
 }
 
 export async function updateQuestionService(schoolId: string, id: string, authorId: string, input: SaveQuestionInput) {
-  await ensureTopicExists(schoolId, input.topicId)
+  const nextTopic = await ensureTopicExists(schoolId, input.topicId)
+  const currentQuestion = await findQuestionRepository(schoolId, id, authorId)
+  if (!currentQuestion || currentQuestion.authorId !== authorId) throw new Error('Question not found')
+  if (currentQuestion.subjectId !== nextTopic.subjectId) {
+    await ensureTeacherTeachesTopic(schoolId, authorId, input.topicId)
+  }
   const updated = await updateOwnQuestionRepository(schoolId, id, authorId, {
     ...input,
     explanation: input.explanation || null,

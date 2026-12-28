@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '../../db'
-import { questions, subjects, teachers, topics } from '../../db/schema'
+import { questions, subjects, teachers, timetableSlots, topics } from '../../db/schema'
 import type { ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
 
 const topicFields = {
@@ -35,6 +35,17 @@ export async function subjectExistsRepository(schoolId: string, id: string) {
   const [subject] = await db.select({ id: subjects.id }).from(subjects)
     .where(and(eq(subjects.schoolId, schoolId), eq(subjects.id, id))).limit(1)
   return !!subject
+}
+
+export async function teacherTeachesSubjectRepository(schoolId: string, teacherId: string, subjectId: string) {
+  const [assignment] = await db.select({ id: timetableSlots.id }).from(timetableSlots)
+    .where(and(
+      eq(timetableSlots.schoolId, schoolId),
+      eq(timetableSlots.teacherId, teacherId),
+      eq(timetableSlots.subjectId, subjectId),
+    ))
+    .limit(1)
+  return !!assignment
 }
 
 export async function listTopicsRepository(schoolId: string, subjectId?: string) {
