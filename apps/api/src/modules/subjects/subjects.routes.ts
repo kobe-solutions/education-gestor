@@ -73,6 +73,7 @@ export async function subjectsRoutes(app: FastifyInstance) {
     } catch (error) {
       return handleRouteError(reply, error, 'Não foi possível excluir a disciplina.', [
         { message: 'Subject not found', status: 404 },
+        { message: 'violates foreign key constraint', includes: true, status: 409, responseMessage: 'Esta disciplina tem registros vinculados, como aulas, notas ou assuntos do banco de questões, e não pode ser excluída.' },
       ])
     }
   })

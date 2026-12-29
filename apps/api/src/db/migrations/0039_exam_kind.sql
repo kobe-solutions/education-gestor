@@ -1,0 +1,1 @@
+ALTER TABLE "exams" ADD COLUMN "kind" text DEFAULT 'mock_exam' NOT NULL;

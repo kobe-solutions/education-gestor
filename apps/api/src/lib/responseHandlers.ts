@@ -42,6 +42,15 @@ export function handleRouteError(
   if (error instanceof Error) {
     if (error.name === 'ZodError') return errorHandler(reply, invalidMessage, 400)
 
+    const pgCode = (error as Error & { code?: string }).code
+    if (pgCode === '42703') {
+      return errorHandler(
+        reply,
+        'O banco está desatualizado. Na pasta apps/api, rode npm run db:migrate e reinicie a API.',
+        503,
+      )
+    }
+
     const mapping = mappings.find(({ message, includes }) =>
       includes ? error.message.includes(message) : error.message === message,
     )

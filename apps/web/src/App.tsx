@@ -10,6 +10,7 @@ import { RouteError } from './components/RouteError'
 import { Skeleton } from './components/ui/skeleton'
 
 import { LoginPage } from './features/auth/pages/LoginPage'
+import { ActivityRedirect } from './features/exams/components/ActivityRedirect'
 import { DashboardPage } from './pages/DashboardPage'
 
 // Code-split heavy pages
@@ -53,6 +54,18 @@ const SchoolEventsPage = lazy(() => import('./features/school-events/pages/Schoo
 const RegistrationStatusPage = lazy(() => import('./features/dashboard/pages/RegistrationStatusPage').then(m => ({ default: m.RegistrationStatusPage })))
 const LessonRecordsPage = lazy(() => import('./features/lesson-records/pages/LessonRecordsPage').then(m => ({ default: m.LessonRecordsPage })))
 const StudentDisciplinePage = lazy(() => import('./features/student-discipline/pages/StudentDisciplinePage').then(m => ({ default: m.StudentDisciplinePage })))
+const PedagogicalHubPage = lazy(() => import('./pages/PedagogicalHubPage').then(m => ({ default: m.PedagogicalHubPage })))
+const ActivitiesPage = lazy(() => import('./features/exams/pages/ActivitiesPage').then(m => ({ default: m.ActivitiesPage })))
+const ExamsPage = lazy(() => import('./features/exams/pages/ExamsPage').then(m => ({ default: m.ExamsPage })))
+const ExamFormPage = lazy(() => import('./features/exams/pages/ExamFormPage').then(m => ({ default: m.ExamFormPage })))
+const ExamLayout = lazy(() => import('./features/exams/pages/ExamLayout').then(m => ({ default: m.ExamLayout })))
+const ExamKeyPage = lazy(() => import('./features/exams/pages/ExamKeyPage').then(m => ({ default: m.ExamKeyPage })))
+const ExamMapPage = lazy(() => import('./features/exams/pages/ExamMapPage').then(m => ({ default: m.ExamMapPage })))
+const ExamAnswersPage = lazy(() => import('./features/exams/pages/ExamAnswersPage').then(m => ({ default: m.ExamAnswersPage })))
+const ExamResultsPage = lazy(() => import('./features/exams/pages/ExamResultsPage').then(m => ({ default: m.ExamResultsPage })))
+const StudentExamsPage = lazy(() => import('./features/exams/pages/StudentExamsPage').then(m => ({ default: m.StudentExamsPage })))
+const QuestionsPage = lazy(() => import('./features/questions/pages/QuestionsPage').then(m => ({ default: m.QuestionsPage })))
+const QuestionFormPage = lazy(() => import('./features/questions/pages/QuestionFormPage').then(m => ({ default: m.QuestionFormPage })))
 const GuardianStudentsPage = lazy(() => import('./features/guardians/pages/GuardianStudentsPage').then(m => ({ default: m.GuardianStudentsPage })))
 const GuardianStudentProfilePage = lazy(() => import('./features/guardians/pages/GuardianStudentProfilePage').then(m => ({ default: m.GuardianStudentProfilePage })))
 const GuardianAccountsPage = lazy(() => import('./features/guardians/pages/GuardianAccountsPage').then(m => ({ default: m.GuardianAccountsPage })))
@@ -156,11 +169,32 @@ export function App() {
 
                 <Route element={<PrivateRoute allowedRoles={['gestor', 'professor']} />}>
                   <Route path="/lesson-records" element={<Suspense fallback={<PageLoader />}><LessonRecordsPage /></Suspense>} />
+                  <Route path="/pedagogical" element={<Suspense fallback={<PageLoader />}><PedagogicalHubPage /></Suspense>} />
+                  <Route path="/activities" element={<Suspense fallback={<PageLoader />}><ActivitiesPage /></Suspense>} />
+                  <Route path="/activities/new" element={<Suspense fallback={<PageLoader />}><ExamFormPage /></Suspense>} />
+                  <Route path="/activities/:id" element={<Suspense fallback={<PageLoader />}><ExamLayout /></Suspense>}>
+                    <Route index element={<Navigate to="edit" replace />} />
+                    <Route path="edit" element={<Suspense fallback={<PageLoader />}><ExamKeyPage /></Suspense>} />
+                    <Route path="answers" element={<Suspense fallback={<PageLoader />}><ExamAnswersPage /></Suspense>} />
+                  </Route>
+                  <Route path="/exams" element={<Suspense fallback={<PageLoader />}><ExamsPage /></Suspense>} />
+                  <Route path="/exams/new" element={<ActivityRedirect to="new" />} />
+                  <Route path="/exams/:id/answers" element={<ActivityRedirect to="answers" />} />
+                  <Route path="/exams/:id/edit" element={<ActivityRedirect to="edit" />} />
+                  <Route path="/exams/:id" element={<Suspense fallback={<PageLoader />}><ExamLayout /></Suspense>}>
+                    <Route index element={<Navigate to="results" replace />} />
+                    <Route path="results" element={<Suspense fallback={<PageLoader />}><ExamResultsPage /></Suspense>} />
+                    <Route path="map" element={<Suspense fallback={<PageLoader />}><ExamMapPage /></Suspense>} />
+                  </Route>
+                  <Route path="/exams/students/:studentId" element={<Suspense fallback={<PageLoader />}><StudentExamsPage /></Suspense>} />
+                  <Route path="/questions" element={<Suspense fallback={<PageLoader />}><QuestionsPage /></Suspense>} />
                   <Route path="/student-discipline" element={<Suspense fallback={<PageLoader />}><StudentDisciplinePage /></Suspense>} />
                 </Route>
 
                 {/* Professor Dashboard */}
                 <Route element={<PrivateRoute allowedRoles={['professor']} />}>
+                  <Route path="/questions/new" element={<Suspense fallback={<PageLoader />}><QuestionFormPage /></Suspense>} />
+                  <Route path="/questions/:id/edit" element={<Suspense fallback={<PageLoader />}><QuestionFormPage /></Suspense>} />
                   <Route path="/professor" element={<Suspense fallback={<PageLoader />}><ProfessorDashboardPage /></Suspense>} />
                   <Route path="/professor/classes" element={<Suspense fallback={<PageLoader />}><MyClassesPage /></Suspense>} />
                   <Route path="/professor/grades" element={<Suspense fallback={<PageLoader />}><ProfessorGradesPage /></Suspense>} />

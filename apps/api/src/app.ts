@@ -30,6 +30,8 @@ import { demandsRoutes } from "./modules/demands/demands.routes";
 import { markOverdueTuitionsJob } from "./modules/financial/financial.jobs";
 import { lessonRecordsRoutes } from "./modules/lessonRecords/lessonRecords.routes";
 import { studentDisciplineRoutes } from "./modules/studentDiscipline/studentDiscipline.routes";
+import { questionsRoutes } from "./modules/questions/questions.routes";
+import { examsRoutes } from "./modules/exams/exams.routes";
 import { guardiansRoutes } from "./modules/guardians/guardians.routes";
 import { facialRoutes } from "./modules/facial/facial.routes";
 import { omrRoutes } from "./modules/omr/omr.routes";
@@ -74,6 +76,8 @@ export function buildApp() {
   app.register(demandsRoutes, apiOptions);
   app.register(lessonRecordsRoutes, apiOptions);
   app.register(studentDisciplineRoutes, apiOptions);
+  app.register(questionsRoutes, apiOptions);
+  app.register(examsRoutes, apiOptions);
   app.register(facialRoutes, apiOptions);
   app.register(omrRoutes, apiOptions);
 

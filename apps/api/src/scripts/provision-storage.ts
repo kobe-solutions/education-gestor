@@ -5,29 +5,26 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3'
 import { env } from '../env'
-
-const endpoint = env.DO_SPACES_ENDPOINT || env.MINIO_ENDPOINT
-const bucket = env.DO_SPACES_BUCKET || env.MINIO_BUCKET
-const region = env.DO_SPACES_REGION || env.MINIO_REGION
-const accessKeyId = env.DO_SPACES_KEY || env.MINIO_KEY
-const secretAccessKey = env.DO_SPACES_SECRET || env.MINIO_SECRET
+import { resolveStorageConfig } from '../lib/storageConfig'
 
 const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
 function createClient() {
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
-    return null
-  }
+  const config = resolveStorageConfig()
+  if (!config) return null
 
   return new S3Client({
-    endpoint,
-    region,
-    forcePathStyle: true,
-    credentials: { accessKeyId, secretAccessKey },
+    endpoint: config.endpoint,
+    region: config.region,
+    forcePathStyle: config.forcePathStyle,
+    credentials: {
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+    },
   })
 }
 
-async function ensureBucket(client: S3Client) {
+async function ensureBucket(client: S3Client, bucket: string) {
   try {
     await client.send(new HeadBucketCommand({ Bucket: bucket }))
   } catch (error) {
@@ -60,8 +57,9 @@ async function ensureBucket(client: S3Client) {
 }
 
 async function main() {
+  const config = resolveStorageConfig()
   const client = createClient()
-  if (!client) {
+  if (!client || !config) {
     console.log('Storage não configurado; inicialização ignorada.')
     return
   }
@@ -69,8 +67,8 @@ async function main() {
   let lastError: unknown
   for (let attempt = 1; attempt <= 60; attempt += 1) {
     try {
-      await ensureBucket(client)
-      console.log(`Bucket ${bucket} pronto.`)
+      await ensureBucket(client, config.bucket)
+      console.log(`Bucket ${config.bucket} pronto.`)
       return
     } catch (error) {
       lastError = error

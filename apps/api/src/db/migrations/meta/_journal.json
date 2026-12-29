@@ -271,22 +271,64 @@
     {
       "idx": 38,
       "version": "7",
-      "when": 1798405325451,
-      "tag": "0038_academic_year_activation",
+      "when": 1798310997585,
+      "tag": "0038_pedagogical_monitoring",
       "breakpoints": true
     },
     {
       "idx": 39,
       "version": "7",
-      "when": 1798408900000,
-      "tag": "0039_backfill_legacy_assessments",
+      "when": 1798311889595,
+      "tag": "0039_exam_kind",
       "breakpoints": true
     },
     {
       "idx": 40,
       "version": "7",
-      "when": 1798412200000,
-      "tag": "0040_repair_guardian_account_tables",
+      "when": 1798423352807,
+      "tag": "0040_complete_lightspeed",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798424678936,
+      "tag": "0041_flat_viper",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798424679000,
+      "tag": "0042_question_difficulty",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798424679500,
+      "tag": "0043_question_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798425000000,
+      "tag": "0044_academic_year_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798425001000,
+      "tag": "0045_backfill_legacy_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798425002000,
+      "tag": "0046_repair_guardian_account_tables",
       "breakpoints": true
     }
   ]
