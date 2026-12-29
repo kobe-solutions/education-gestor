@@ -16,6 +16,8 @@ const KIOSK_TOKEN_STORAGE_KEY = 'iris:facial-kiosk-token'
 const KIOSK_FRAME_COUNT = 5
 const KIOSK_FRAME_INTERVAL_MS = 160
 const CAMERA_WARMUP_MS = 300
+const KIOSK_SUCCESS_COOLDOWN_MS = 6000
+const KIOSK_PRESENCE_POLL_MS = 350
 
 interface RecognitionEntry {
   result: FacialRecognitionResult
@@ -93,7 +95,16 @@ function resultDetail(result: FacialRecognitionResult): string {
 export function FacialKioskPage() {
   const { payload } = useAuth()
   const camera = useCamera()
-  const { videoRef, active: cameraActive, error: cameraError, start: startCamera, stop: stopCamera, capture } = camera
+  const {
+    videoRef,
+    active: cameraActive,
+    error: cameraError,
+    start: startCamera,
+    stop: stopCamera,
+    capture,
+    hasPresence,
+    markProbe,
+  } = camera
 
   const [deviceToken, setDeviceToken] = useState(() => localStorage.getItem(KIOSK_TOKEN_STORAGE_KEY) ?? '')
   const [tokenInput, setTokenInput] = useState('')
@@ -103,6 +114,7 @@ export function FacialKioskPage() {
   const [history, setHistory] = useState<RecognitionEntry[]>([])
   const [alert, setAlert] = useState<KioskAlert | null>(null)
   const runningRef = useRef(false)
+  const forceProbeRef = useRef(false)
 
   useEffect(() => () => {
     runningRef.current = false
@@ -112,7 +124,19 @@ export function FacialKioskPage() {
   async function runLoop(token: string) {
     await wait(CAMERA_WARMUP_MS)
     while (runningRef.current) {
+      if (!forceProbeRef.current) {
+        const present = await hasPresence()
+        if (!runningRef.current) break
+        if (!present) {
+          setScanning(false)
+          setAlert((current) => (current?.tone === 'warning' ? null : current))
+          await wait(KIOSK_PRESENCE_POLL_MS)
+          continue
+        }
+      }
+      forceProbeRef.current = false
       try {
+        markProbe()
         setScanning(true)
         const frames: Blob[] = []
         for (let index = 0; index < KIOSK_FRAME_COUNT; index += 1) {
@@ -133,7 +157,7 @@ export function FacialKioskPage() {
         setHistory((previous) => [entry, ...previous].slice(0, 5))
         setAlert(null)
         setScanning(false)
-        await wait(1200)
+        await wait(KIOSK_SUCCESS_COOLDOWN_MS)
       } catch (err) {
         if (!runningRef.current) break
         setScanning(false)
@@ -143,6 +167,7 @@ export function FacialKioskPage() {
             ? err.message
             : 'Falha no reconhecimento facial. Tente novamente.'
         if (status === 422) {
+          forceProbeRef.current = !message.toLowerCase().includes('não detectado')
           setAlert({ message: recognitionRetryMessage(message), tone: 'warning' })
           await wait(1200)
           continue
@@ -166,6 +191,7 @@ export function FacialKioskPage() {
 
   async function handleStart() {
     if (!deviceToken) return
+    forceProbeRef.current = false
     setAlert(null)
     setLastEntry(null)
     setHistory([])
@@ -178,6 +204,7 @@ export function FacialKioskPage() {
 
   function handleStop() {
     runningRef.current = false
+    forceProbeRef.current = false
     setLoopActive(false)
     setScanning(false)
     stopCamera()

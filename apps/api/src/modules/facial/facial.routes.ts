@@ -214,6 +214,12 @@ export async function facialRoutes(app: FastifyInstance) {
       })
       return successHandler(reply, 'Imagens de cadastro facial processadas com sucesso.', 200, result)
     } catch (error) {
+      if (error instanceof FacialEngineError) {
+        request.log.warn(
+          { facialEngineStatus: error.statusCode, facialEngineReason: error.message },
+          'Motor facial recusou imagens de cadastro',
+        )
+      }
       return handleFacialRouteError(reply, error, 'Não foi possível enviar as imagens de cadastro facial.')
     }
   })
@@ -318,6 +324,12 @@ export async function facialRoutes(app: FastifyInstance) {
       })
       return successHandler(reply, 'Reconhecimento facial processado.', 200, result)
     } catch (error) {
+      if (error instanceof FacialEngineError) {
+        request.log.warn(
+          { facialEngineStatus: error.statusCode, facialEngineReason: error.message },
+          'Motor facial recusou reconhecimento',
+        )
+      }
       return handleFacialRouteError(reply, error, 'Não foi possível processar o reconhecimento facial.')
     }
   })
