@@ -78,7 +78,7 @@ export function QuestionFields({ idPrefix, value, onChange }: QuestionFieldsProp
                 />
                 <QuestionImageAttach
                   id={`${idPrefix}-alt-${index}-image`}
-                  label="Opcional: imagem nesta alternativa"
+                  label="Opcional: uma imagem por alternativa"
                   urls={alternativeImages[index] ? [alternativeImages[index]!] : []}
                   max={1}
                   compact

@@ -20,13 +20,16 @@ export function QuestionImageAttach({ id, label, urls, max = 8, onChange, compac
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
 
+  const canReplace = compact && max === 1 && urls.length === 1
+  const canAdd = urls.length < max
+
   async function pickFile(file: File | undefined) {
     if (!file || uploading) return
     setUploading(true)
     setError('')
     try {
       const { url } = await upload.mutateAsync(file)
-      onChange([...urls, url])
+      onChange(canReplace ? [url] : [...urls, url])
     } catch {
       setError('Não foi possível enviar a imagem. Verifique a conexão ou tente outro arquivo.')
       upload.reset()
@@ -53,7 +56,7 @@ export function QuestionImageAttach({ id, label, urls, max = 8, onChange, compac
             </Button>
           </div>
         ))}
-        {urls.length < max && (
+        {(canAdd || canReplace) && (
           <>
             <input
               ref={inputRef}
@@ -68,18 +71,29 @@ export function QuestionImageAttach({ id, label, urls, max = 8, onChange, compac
             />
             <Button
               type="button"
-              variant="outline"
-              size={compact ? 'sm' : 'default'}
+              variant={compact ? 'link' : 'outline'}
+              size={compact ? 'xs' : 'default'}
+              className={compact ? 'h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground' : undefined}
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
             >
-              {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-              {compact ? 'Imagem' : 'Adicionar imagem'}
+              {uploading
+                ? <Loader2 className={`animate-spin${compact ? ' size-3.5' : ''}`} />
+                : <ImagePlus className={compact ? 'size-3.5' : undefined} />}
+              {uploading
+                ? 'Enviando imagem…'
+                : compact
+                  ? (canReplace ? 'Trocar imagem da alternativa' : 'Adicionar imagem à alternativa (opcional)')
+                  : 'Adicionar imagem'}
             </Button>
           </>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{label}. JPEG, PNG ou WebP, até 10 MB.{urls.length > 0 && ` ${urls.length}/${max}.`}</p>
+      <p className="text-xs text-muted-foreground">
+        {compact
+          ? (label ? `${label}. ` : '') + 'JPEG, PNG ou WebP, até 10 MB.'
+          : `${label}. JPEG, PNG ou WebP, até 10 MB.${urls.length > 0 ? ` ${urls.length}/${max}.` : ''}`}
+      </p>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   )
