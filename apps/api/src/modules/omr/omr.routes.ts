@@ -4,9 +4,15 @@ import { injectTenant } from '../../middlewares/tenant'
 import { authorizeRoles } from '../../middlewares/authorize'
 import { getSchoolId } from '../../lib/routeHelpers'
 import { errorHandler, handleRouteError, successHandler } from '../../lib/responseHandlers'
-import { OmrEngineError, omrEnginePreflight, omrEngineRead, type OmrEngineFile } from '../../lib/omrClient'
+import {
+  OmrEngineError,
+  omrEnginePreflight,
+  omrEngineRead,
+  omrEngineTemplate,
+  type OmrEngineFile,
+} from '../../lib/omrClient'
 import { attachOmrContextService, OmrContextError } from './omr.service'
-import { omrPreflightFieldsSchema, omrReadFieldsSchema } from './omr.schema'
+import { omrPreflightFieldsSchema, omrReadFieldsSchema, omrTemplateQuerySchema } from './omr.schema'
 
 const MAX_OMR_FILE_BYTES = 20 * 1024 * 1024
 const MAX_OMR_PIXELS = 40_000_000
@@ -142,9 +148,12 @@ async function parseOmrMultipart(request: FastifyRequest): Promise<{
   return { fields, file }
 }
 
-function mapEngineError(error: OmrEngineError): { message: string; status: number } {
+function mapEngineError(
+  error: OmrEngineError,
+  timeoutMessage = 'Tempo esgotado ao ler a folha. Tente novamente.',
+): { message: string; status: number } {
   if (error.statusCode === 504) {
-    return { message: 'Tempo esgotado ao ler a folha. Tente novamente.', status: 504 }
+    return { message: timeoutMessage, status: 504 }
   }
   if (error.statusCode === 413) {
     return { message: 'A imagem excede o limite permitido pelo serviço de leitura.', status: 413 }
@@ -167,7 +176,12 @@ function mapEngineError(error: OmrEngineError): { message: string; status: numbe
   return { message: 'Não foi possível concluir a leitura da folha. Tente novamente.', status: 502 }
 }
 
-function handleOmrRouteError(reply: FastifyReply, error: unknown, invalidMessage: string) {
+function handleOmrRouteError(
+  reply: FastifyReply,
+  error: unknown,
+  invalidMessage: string,
+  timeoutMessage?: string,
+) {
   if (error instanceof OmrInputError) {
     return errorHandler(reply, error.message, error.statusCode)
   }
@@ -175,13 +189,32 @@ function handleOmrRouteError(reply: FastifyReply, error: unknown, invalidMessage
     return errorHandler(reply, error.message, error.statusCode)
   }
   if (error instanceof OmrEngineError) {
-    const mapped = mapEngineError(error)
+    const mapped = mapEngineError(error, timeoutMessage)
     return errorHandler(reply, mapped.message, mapped.status)
   }
   return handleRouteError(reply, error, invalidMessage)
 }
 
 export async function omrRoutes(app: FastifyInstance) {
+  app.get('/omr/template', { preHandler: omrAllowed }, async (request, reply) => {
+    try {
+      getSchoolId(request)
+      const input = omrTemplateQuerySchema.parse(request.query)
+      const file = await omrEngineTemplate(input)
+      reply.header('Content-Type', file.mimetype)
+      reply.header('Content-Disposition', `attachment; filename="${file.filename}"`)
+      reply.header('Cache-Control', 'no-store')
+      return reply.send(file.buffer)
+    } catch (error) {
+      return handleOmrRouteError(
+        reply,
+        error,
+        'Revise os dados do modelo de folha e tente novamente.',
+        'Tempo esgotado ao gerar o modelo da folha. Tente novamente.',
+      )
+    }
+  })
+
   app.post('/omr/preflight', { preHandler: omrAllowed }, async (request, reply) => {
     try {
       getSchoolId(request)

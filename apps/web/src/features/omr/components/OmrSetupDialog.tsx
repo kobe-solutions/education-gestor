@@ -21,12 +21,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../../components/ui/dialog'
+import { Label } from '../../../components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select'
 import { Skeleton } from '../../../components/ui/skeleton'
-import { useClassAssessments } from '../../academic/hooks/useAcademic'
-import { useAcademicPeriods, useClasses } from '../../classes/hooks/useClasses'
+import { AssessmentDialog } from '../../academic/components/AssessmentDialog'
+import { useClassAssessments, useCreateAssessment } from '../../academic/hooks/useAcademic'
+import { useAcademicPeriods, useClass, useClasses } from '../../classes/hooks/useClasses'
+import { useActiveAcademicYear } from '../../classes/hooks/useAcademicYears'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
+import { useAllTeachers } from '../../teachers/hooks/useTeachers'
 import { formatDateBR } from '../../../lib/format'
 import { formatShiftLabel, PERIOD_TYPE_LABELS } from '../../../lib/labels'
+import { toast } from '../../../lib/toast'
 import { cn } from '../../../lib/utils'
 
 export interface OmrReadingContext {
@@ -70,10 +82,12 @@ function StateMessage({
   icon,
   title,
   description,
+  action,
 }: {
   icon: ReactNode
   title: string
   description: ReactNode
+  action?: ReactNode
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-7 text-center">
@@ -82,6 +96,7 @@ function StateMessage({
       </div>
       <p className="text-sm font-semibold text-foreground">{title}</p>
       <p className="max-w-sm text-xs text-muted-foreground">{description}</p>
+      {action}
     </div>
   )
 }
@@ -143,29 +158,40 @@ export function OmrSetupDialog({
   onComplete,
 }: OmrSetupDialogProps) {
   const classesQuery = useClasses()
+  const activeYearQuery = useActiveAcademicYear()
   const periodsQuery = useAcademicPeriods()
   const subjectsQuery = useSubjects()
+  const allTeachersQuery = useAllTeachers()
+  const createAssessment = useCreateAssessment()
 
   const [step, setStep] = useState(0)
   const [classQuery, setClassQuery] = useState('')
   const [selectedClassId, setSelectedClassId] = useState('')
   const [selectedPeriodId, setSelectedPeriodId] = useState('')
   const [selectedAssessmentId, setSelectedAssessmentId] = useState('')
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createSubjectId, setCreateSubjectId] = useState('')
+  const [createTeacherId, setCreateTeacherId] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
+
+  const classQueryDetail = useClass(selectedClassId)
+  const assessmentsQuery = useClassAssessments(selectedClassId)
 
   useEffect(() => {
     if (!open) return
     setStep(0)
     setClassQuery('')
+    setCreateOpen(false)
     setSelectedClassId(initialContext?.classId ?? '')
     setSelectedPeriodId(initialContext?.periodId ?? '')
     setSelectedAssessmentId(initialContext?.assessmentId ?? '')
   }, [open, initialContext])
 
-  const assessmentsQuery = useClassAssessments(selectedClassId)
-
   const sortedClasses = useMemo(
-    () => [...(classesQuery.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
-    [classesQuery.data],
+    () => [...(classesQuery.data ?? [])]
+      .filter((item) => showHistory || !activeYearQuery.data || item.academicYearId === activeYearQuery.data.id)
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+    [classesQuery.data, activeYearQuery.data, showHistory],
   )
 
   const filteredClasses = useMemo(() => {
@@ -218,6 +244,80 @@ export function OmrSetupDialog({
     [subjectsQuery.data],
   )
 
+  const creationSubjects = useMemo(() => {
+    const classSubjects = classQueryDetail.data?.subjects
+    const source = classSubjects && classSubjects.length > 0 ? classSubjects : subjectsQuery.data ?? []
+    return [...source]
+      .map((subject) => ({ id: subject.id, name: subject.name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  }, [classQueryDetail.data?.subjects, subjectsQuery.data])
+
+  const creationTeachers = useMemo(() => {
+    const classTeachers = classQueryDetail.data?.teachers
+    const source = classTeachers && classTeachers.length > 0
+      ? classTeachers
+      : (allTeachersQuery.data ?? []).map((teacher) => ({ id: teacher.id, name: teacher.name }))
+    return [...source]
+      .map((teacher) => ({ id: teacher.id, name: teacher.name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  }, [classQueryDetail.data?.teachers, allTeachersQuery.data])
+
+  useEffect(() => {
+    if (!createOpen) return
+    if (creationSubjects.length > 0 && !creationSubjects.some((item) => item.id === createSubjectId)) {
+      setCreateSubjectId(creationSubjects[0].id)
+    }
+  }, [createOpen, creationSubjects, createSubjectId])
+
+  useEffect(() => {
+    if (!createOpen) return
+    if (creationTeachers.length > 0 && !creationTeachers.some((item) => item.id === createTeacherId)) {
+      setCreateTeacherId(creationTeachers[0].id)
+    }
+  }, [createOpen, creationTeachers, createTeacherId])
+
+  function openCreateDialog() {
+    const currentSubjectId = selectedAssessment?.subjectId
+    setCreateSubjectId(
+      currentSubjectId && creationSubjects.some((item) => item.id === currentSubjectId)
+        ? currentSubjectId
+        : '',
+    )
+    setCreateTeacherId('')
+    setCreateOpen(true)
+  }
+
+  function handleCreateAssessment(values: { name: string; weight: number }) {
+    if (!selectedClassId || !selectedPeriodId) return
+    createAssessment.mutate(
+      {
+        classId: selectedClassId,
+        subjectId: createSubjectId,
+        academicPeriodId: selectedPeriodId,
+        ...(createTeacherId ? { teacherId: createTeacherId } : {}),
+        name: values.name,
+        weight: values.weight,
+      },
+      {
+        onSuccess: (created) => {
+          if (created?.id) setSelectedAssessmentId(created.id)
+          setCreateOpen(false)
+          toast.success('Avaliação criada')
+        },
+      },
+    )
+  }
+
+  function validateCreateAssessment(): string | null {
+    if (creationSubjects.length > 0 && !createSubjectId) {
+      return 'Selecione a disciplina da avaliação.'
+    }
+    if (creationTeachers.length > 0 && !createTeacherId) {
+      return 'Selecione o professor responsável.'
+    }
+    return null
+  }
+
   function handleClassSelect(classId: string) {
     setSelectedClassId(classId)
     if (classId !== selectedClassId) {
@@ -253,8 +353,9 @@ export function OmrSetupDialog({
     : 'Configure os períodos letivos em Acadêmico → Anos letivos e períodos para continuar.'
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 sm:max-w-2xl">
+      <DialogContent className="!overflow-clip flex h-[min(42rem,calc(100dvh-2rem))] flex-col gap-5 sm:max-w-2xl">
         <DialogHeader className="space-y-3">
           <div className="flex items-start gap-3 pr-8">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -330,7 +431,7 @@ export function OmrSetupDialog({
         </DialogHeader>
 
         {step === 0 ? (
-          <section className="space-y-3" aria-labelledby="omr-step-class-title">
+          <section className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" aria-labelledby="omr-step-class-title">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h3 id="omr-step-class-title" className="text-sm font-semibold">
@@ -345,6 +446,9 @@ export function OmrSetupDialog({
                   {sortedClasses.length} {sortedClasses.length === 1 ? 'turma' : 'turmas'}
                 </span>
               )}
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowHistory((value) => !value)}>
+                {showHistory ? 'Ocultar anos anteriores' : 'Consultar anos anteriores'}
+              </Button>
             </div>
 
             {sortedClasses.length > 4 && (
@@ -376,7 +480,7 @@ export function OmrSetupDialog({
               <div
                 role="radiogroup"
                 aria-labelledby="omr-step-class-title"
-                className="grid max-h-[320px] gap-2 overflow-y-auto pr-1"
+                className="grid max-h-[260px] gap-2 overflow-y-auto pr-1"
               >
                 {filteredClasses.map((item) => {
                   const selected = selectedClassId === item.id
@@ -433,7 +537,7 @@ export function OmrSetupDialog({
             )}
           </section>
         ) : (
-          <section className="space-y-4">
+          <section className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
             {selectedClass && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/30 px-3 py-2.5 text-sm">
                 <span className="flex min-w-0 items-center gap-2">
@@ -481,7 +585,7 @@ export function OmrSetupDialog({
                 <div
                   role="radiogroup"
                   aria-labelledby="omr-step-period-title"
-                  className="grid max-h-[210px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
+                  className="grid max-h-[170px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
                 >
                   {availablePeriods.map((period) => {
                     const selected = selectedPeriodId === period.id
@@ -545,10 +649,21 @@ export function OmrSetupDialog({
                   </p>
                 </div>
                 {selectedPeriod && !assessmentsQuery.isLoading && !assessmentsQuery.isError && (
-                  <span className="text-xs text-muted-foreground">
-                    {periodAssessments.length}{' '}
-                    {periodAssessments.length === 1 ? 'avaliação' : 'avaliações'}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {periodAssessments.length}{' '}
+                      {periodAssessments.length === 1 ? 'avaliação' : 'avaliações'}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={openCreateDialog}
+                    >
+                      <ClipboardList className="size-3.5" aria-hidden="true" />
+                      Nova avaliação
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -568,13 +683,19 @@ export function OmrSetupDialog({
                 <StateMessage
                   icon={<ClipboardList className="size-5" />}
                   title="Nenhuma prova cadastrada neste período"
-                  description={`Cadastre uma avaliação para esta turma em ${selectedPeriod.name} (Acadêmico → Notas) e tente novamente.`}
+                  description={`Cadastre uma avaliação para esta turma em ${selectedPeriod.name} e tente novamente.`}
+                  action={
+                    <Button type="button" size="sm" className="mt-2" onClick={openCreateDialog}>
+                      <ClipboardList className="size-3.5" aria-hidden="true" />
+                      Criar avaliação
+                    </Button>
+                  }
                 />
               ) : (
                 <div
                   role="radiogroup"
                   aria-labelledby="omr-step-assessment-title"
-                  className="grid max-h-[210px] gap-2 overflow-y-auto pr-1"
+                  className="grid max-h-[170px] gap-2 overflow-y-auto pr-1"
                 >
                   {periodAssessments.map((assessment) => {
                     const selected = selectedAssessmentId === assessment.id
@@ -671,5 +792,70 @@ export function OmrSetupDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    {selectedPeriod && (
+      <AssessmentDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        periodName={selectedPeriod.name}
+        assessment={null}
+        calculationMethod="simple"
+        isPending={createAssessment.isPending}
+        onSubmit={handleCreateAssessment}
+        validate={validateCreateAssessment}
+        headerFields={
+          <div className="space-y-3">
+            {creationSubjects.length > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-assessment-subject">Disciplina</Label>
+                <Select
+                  value={createSubjectId}
+                  onValueChange={(value) => { if (value) setCreateSubjectId(value) }}
+                  items={creationSubjects.map((subject) => ({
+                    value: subject.id,
+                    label: subject.name,
+                  }))}
+                >
+                  <SelectTrigger id="quick-assessment-subject" className="w-full">
+                    <SelectValue placeholder="Selecione a disciplina" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {creationSubjects.map((subject) => (
+                      <SelectItem key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {creationTeachers.length > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-assessment-teacher">Professor responsável</Label>
+                <Select
+                  value={createTeacherId}
+                  onValueChange={(value) => { if (value) setCreateTeacherId(value) }}
+                  items={creationTeachers.map((teacher) => ({
+                    value: teacher.id,
+                    label: teacher.name,
+                  }))}
+                >
+                  <SelectTrigger id="quick-assessment-teacher" className="w-full">
+                    <SelectValue placeholder="Selecione o professor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {creationTeachers.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+        }
+      />
+    )}
+    </>
   )
 }

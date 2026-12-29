@@ -98,6 +98,7 @@ export async function omrEngineRead(input: {
   choices: number
   title?: string
   answerKey?: Array<string | null>
+  includeOverlay?: boolean
 }): Promise<OmrReadResult> {
   const form = new FormData()
   appendFile(form, input.file)
@@ -105,5 +106,79 @@ export async function omrEngineRead(input: {
   form.append('choices', String(input.choices))
   if (input.title) form.append('title', input.title)
   if (input.answerKey) form.append('answer_key', JSON.stringify(input.answerKey))
+  if (input.includeOverlay) form.append('include_overlay', 'true')
   return (await postOmr('/v1/read', form)) as OmrReadResult
+}
+
+export type OmrTemplateEngineInput = {
+  questions: number
+  choices: number
+  title?: string
+  format: 'pdf' | 'png'
+  printSize: 'A4' | 'A5' | 'A6' | 'A7'
+  copiesPerA4: number
+}
+
+export type OmrTemplateEngineFile = {
+  buffer: Buffer
+  mimetype: 'application/pdf' | 'image/png'
+  filename: string
+}
+
+function parseDownloadFilename(header: string | null, fallback: string) {
+  if (!header) return fallback
+  const match = /filename="?([^";]+)"?/i.exec(header)
+  return match?.[1]?.trim() || fallback
+}
+
+export async function omrEngineTemplate(
+  input: OmrTemplateEngineInput,
+): Promise<OmrTemplateEngineFile> {
+  const { baseUrl, apiKey } = requireConfig()
+  const params = new URLSearchParams({
+    questions: String(input.questions),
+    choices: String(input.choices),
+    format: input.format,
+    print_size: input.printSize,
+    copies_per_a4: String(input.copiesPerA4),
+  })
+  if (input.title) params.set('title', input.title)
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), env.OMR_ENGINE_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${baseUrl}/v1/template?${params.toString()}`, {
+      method: 'GET',
+      headers: { 'X-API-Key': apiKey },
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null)
+      const detail = parseEngineError(body)
+      throw new OmrEngineError(
+        detail.message ?? 'Não foi possível gerar o modelo da folha.',
+        response.status,
+        detail.code,
+      )
+    }
+    const mimetype =
+      response.headers.get('content-type')?.includes('image/png') ? 'image/png' : 'application/pdf'
+    const fallbackName = `template-q${input.questions}-c${input.choices}.${input.format}`
+    const filename = parseDownloadFilename(response.headers.get('content-disposition'), fallbackName)
+    return {
+      buffer: Buffer.from(await response.arrayBuffer()),
+      mimetype,
+      filename,
+    }
+  } catch (error) {
+    if (error instanceof OmrEngineError) throw error
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new OmrEngineError('Tempo esgotado ao gerar o modelo da folha. Tente novamente.', 504)
+    }
+    throw new OmrEngineError(
+      'Serviço de leitura de gabaritos indisponível. Tente novamente em instantes.',
+      502,
+    )
+  } finally {
+    clearTimeout(timeout)
+  }
 }

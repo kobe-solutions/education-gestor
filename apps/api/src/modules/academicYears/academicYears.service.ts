@@ -5,9 +5,14 @@ import {
   createAcademicYearRepository,
   updateAcademicYearRepository,
   updateAcademicYearStatusRepository,
+  activateAcademicYearRepository,
   deleteAcademicYearRepository,
 } from './academicYears.repository'
-import type { CreateAcademicYearBody, UpdateAcademicYearBody } from './academicYears.schema'
+import type {
+  ActivateAcademicYearBody,
+  CreateAcademicYearBody,
+  UpdateAcademicYearBody,
+} from './academicYears.schema'
 
 export async function listAcademicYearsService(schoolId: string) {
   return findAllAcademicYearsRepository(schoolId)
@@ -71,6 +76,29 @@ export async function updateAcademicYearStatusService(
   const updated = await updateAcademicYearStatusRepository(schoolId, id, status)
   if (!updated) throw new Error('Academic year not found')
   return updated
+}
+
+export async function activateAcademicYearService(
+  schoolId: string,
+  id: string,
+  body: ActivateAcademicYearBody,
+) {
+  const existing = await findAcademicYearByIdRepository(schoolId, id)
+  if (!existing) throw new Error('Academic year not found')
+
+  if (existing.status === 'active' && !body.copyClassesFromYearId) {
+    return { year: existing, copiedClasses: 0 }
+  }
+
+  const currentActive = await findActiveAcademicYearRepository(schoolId)
+  if (currentActive && currentActive.id !== id && !body.closeActiveYear) {
+    throw new Error('Já existe um ano letivo ativo nesta escola')
+  }
+
+  return activateAcademicYearRepository(schoolId, id, {
+    closeActiveYear: body.closeActiveYear,
+    copyClassesFromYearId: body.copyClassesFromYearId,
+  })
 }
 
 export async function deleteAcademicYearService(schoolId: string, id: string) {

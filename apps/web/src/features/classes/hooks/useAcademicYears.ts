@@ -1,7 +1,32 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import axios from 'axios'
 import { api, type ApiSuccessResponse } from '../../../lib/api'
 import { useSchoolKey } from '../../../lib/useSchoolKey'
 import type { AcademicYear, AcademicPeriod } from '@education-gestor/types'
+
+const ACADEMIC_CONTEXT_KEYS = [
+  'academic-years',
+  'academic-periods',
+  'classes',
+  'assessments',
+  'grades',
+  'grade-configs',
+  'dashboard',
+  'teacher-dashboard',
+  'timetable-slots',
+  'student-report',
+] as const
+
+export function invalidateAcademicContext(qc: QueryClient) {
+  for (const key of ACADEMIC_CONTEXT_KEYS) {
+    void qc.invalidateQueries({ queryKey: [key] })
+  }
+}
+
+export interface ActivateAcademicYearResult {
+  year: AcademicYear
+  copiedClasses: number
+}
 
 // ─── Anos letivos ─────────────────────────────────────────────────────────────
 
@@ -11,6 +36,23 @@ export function useAcademicYears() {
     queryKey: ['academic-years', schoolKey],
     queryFn: async () => (await api.get<ApiSuccessResponse<AcademicYear[]>>('/academic-years')).data.data,
     enabled,
+  })
+}
+
+export function useActiveAcademicYear() {
+  const { schoolKey, enabled } = useSchoolKey()
+  return useQuery({
+    queryKey: ['academic-years', 'active', schoolKey],
+    queryFn: async () => {
+      try {
+        return (await api.get<ApiSuccessResponse<AcademicYear>>('/academic-years/active')).data.data
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 404) return null
+        throw error
+      }
+    },
+    enabled,
+    retry: false,
   })
 }
 
@@ -25,7 +67,7 @@ export function useCreateAcademicYear() {
       registrationStart?: string
       registrationEnd?: string
     }) => (await api.post<ApiSuccessResponse<AcademicYear>>('/academic-years', data)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['academic-years'] }),
+    onSuccess: () => invalidateAcademicContext(qc),
   })
 }
 
@@ -45,7 +87,19 @@ export function useUpdateAcademicYearStatus() {
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: 'planning' | 'active' | 'closed' }) =>
       (await api.patch<ApiSuccessResponse<AcademicYear>>(`/academic-years/${id}/status`, { status })).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['academic-years'] }),
+    onSuccess: () => invalidateAcademicContext(qc),
+  })
+}
+
+export function useActivateAcademicYear() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, data }: {
+      id: string
+      data?: { closeActiveYear?: boolean; copyClassesFromYearId?: string }
+    }) =>
+      (await api.post<ApiSuccessResponse<ActivateAcademicYearResult>>(`/academic-years/${id}/activate`, data ?? {})).data,
+    onSuccess: () => invalidateAcademicContext(qc),
   })
 }
 
@@ -53,7 +107,7 @@ export function useDeleteAcademicYear() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => (await api.delete<ApiSuccessResponse<null>>(`/academic-years/${id}`)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['academic-years'] }),
+    onSuccess: () => invalidateAcademicContext(qc),
   })
 }
 

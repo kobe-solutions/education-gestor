@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Eye, Plus, Pencil, Trash2 } from 'lucide-react'
 import { useClasses, useDeleteClass } from '../hooks/useClasses'
+import { useActiveAcademicYear } from '../hooks/useAcademicYears'
 import { ClassDialog } from '../components/ClassDialog'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { Button } from '../../../components/ui/button'
@@ -15,6 +16,9 @@ import { formatShiftLabel } from '../../../lib/labels'
 export function ClassesPage() {
   const navigate = useNavigate()
   const { data: classes, isLoading } = useClasses()
+  const { data: activeYear } = useActiveAcademicYear()
+  const [showHistory, setShowHistory] = useState(false)
+  const visibleClasses = (classes ?? []).filter((item) => showHistory || !activeYear || item.academicYearId === activeYear.id)
   const deleteMutation = useDeleteClass()
 
   const deleteApiMutation = useApiMutation({
@@ -46,12 +50,15 @@ export function ClassesPage() {
           <Plus className="h-4 w-4" />
           Nova turma
         </Button>
+        <Button size="sm" variant="outline" onClick={() => setShowHistory((value) => !value)}>
+          {showHistory ? 'Ocultar anos anteriores' : 'Consultar anos anteriores'}
+        </Button>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            {classes?.length ?? 0} turmas
+            {visibleClasses.length} turmas
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -74,7 +81,7 @@ export function ClassesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {classes?.map((c) => (
+                {visibleClasses.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
                     <TableCell>{c.serie?.name ?? <span className="text-muted-foreground">—</span>}</TableCell>

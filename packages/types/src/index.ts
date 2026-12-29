@@ -237,6 +237,7 @@ export interface SchoolClass {
   serie: { id: string; name: string; educationLevel: { id: string; name: string; type: string } | null } | null
   academicYear: { id: string; name: string; year: number } | null
   teachers: { id: string; name: string; email: string; role: string }[]
+  subjects?: { id: string; name: string }[]
   students: { id: string; name: string; enrollmentCode: string; studentNumber: number }[]
   createdAt: string
   updatedAt: string

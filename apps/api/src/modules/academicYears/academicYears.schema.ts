@@ -21,6 +21,12 @@ export const updateAcademicYearStatusBodySchema = z.object({
   status: z.enum(['planning', 'active', 'closed']),
 })
 
+export const activateAcademicYearBodySchema = z.object({
+  closeActiveYear: z.boolean().optional().default(false),
+  copyClassesFromYearId: z.string().uuid().optional(),
+})
+
 export type CreateAcademicYearBody = z.infer<typeof createAcademicYearBodySchema>
+export type ActivateAcademicYearBody = z.infer<typeof activateAcademicYearBodySchema>
 export type UpdateAcademicYearBody = z.infer<typeof updateAcademicYearBodySchema>
 export type UpdateAcademicYearStatusBody = z.infer<typeof updateAcademicYearStatusBodySchema>

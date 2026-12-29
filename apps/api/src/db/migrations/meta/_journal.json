@@ -267,6 +267,27 @@
       "when": 1798306869667,
       "tag": "0037_facial_recognition",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798405325451,
+      "tag": "0038_academic_year_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798408900000,
+      "tag": "0039_backfill_legacy_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798412200000,
+      "tag": "0040_repair_guardian_account_tables",
+      "breakpoints": true
     }
   ]
 }

@@ -16,7 +16,7 @@ import { students, guardians } from '../db/schema/students'
 import { studentMedical } from '../db/schema/studentMedical'
 import { classStudents } from '../db/schema/classRelations'
 import { timetableSlots } from '../db/schema/timetableSlots'
-import { grades, attendances } from '../db/schema/academic'
+import { assessments, grades, attendances } from '../db/schema/academic'
 import { tuitions } from '../db/schema/financial'
 import { hashPassword } from '../lib/crypto'
 
@@ -727,8 +727,55 @@ async function main() {
     console.log(`    → ${fichasMedicasData.length} fichas médicas`)
 
     // -----------------------------------------------------------------------
-    // Notas — por período, por disciplina, por aluno/turma/professor
+    // Avaliações + Notas — por período, por disciplina, por aluno/turma/professor
     // -----------------------------------------------------------------------
+    const avaliacoesData: (typeof assessments.$inferInsert)[] = []
+    const professorPorTurmaDisciplina = new Map<string, string>()
+
+    for (const turma of turmasInseridas) {
+      for (const disciplina of disciplinasInseridas) {
+        const professoresDisciplina = subjectTeachersMap.get(disciplina.id) ?? []
+        const professorId = professoresDisciplina.length > 0
+          ? pick(professoresDisciplina)
+          : pick(professoresInseridos).id
+        professorPorTurmaDisciplina.set(`${turma.id}:${disciplina.id}`, professorId)
+
+        for (const periodo of periodosInseridos) {
+          avaliacoesData.push({
+            schoolId: escola.id,
+            classId: turma.id,
+            subjectId: disciplina.id,
+            academicPeriodId: periodo.id,
+            teacherId: professorId,
+            name: 'Avaliação 1',
+            weight: '1.00',
+            order: 1,
+          })
+        }
+      }
+    }
+
+    const avaliacoesInseridas: { id: string; classId: string; subjectId: string; academicPeriodId: string }[] = []
+    for (let i = 0; i < avaliacoesData.length; i += 500) {
+      const inserted = await db
+        .insert(assessments)
+        .values(avaliacoesData.slice(i, i + 500))
+        .returning({
+          id: assessments.id,
+          classId: assessments.classId,
+          subjectId: assessments.subjectId,
+          academicPeriodId: assessments.academicPeriodId,
+        })
+      avaliacoesInseridas.push(...inserted)
+    }
+    const avaliacaoPorChave = new Map(
+      avaliacoesInseridas.map((avaliacao) => [
+        `${avaliacao.classId}:${avaliacao.subjectId}:${avaliacao.academicPeriodId}`,
+        avaliacao.id,
+      ]),
+    )
+    console.log(`    → ${avaliacoesInseridas.length} avaliações`)
+
     const notasData: (typeof grades.$inferInsert)[] = []
 
     for (const periodo of periodosInseridos) {
@@ -739,14 +786,15 @@ async function main() {
         for (let i = 0; i < qtd; i++) {
           const aluno = alunosInseridos[alunoBase + i]
           for (const disciplina of disciplinasInseridas) {
-            const professor = pick(professoresInseridos)
+            const professorId = professorPorTurmaDisciplina.get(`${turma.id}:${disciplina.id}`)!
             notasData.push({
               schoolId: escola.id,
               classId: turma.id,
               studentId: aluno.id,
-              teacherId: professor.id,
+              teacherId: professorId,
               subjectId: disciplina.id,
               academicPeriodId: periodo.id,
+              assessmentId: avaliacaoPorChave.get(`${turma.id}:${disciplina.id}:${periodo.id}`) ?? null,
               value: String((Math.random() * 6 + 4).toFixed(1)), // entre 4.0 e 10.0
             })
           }

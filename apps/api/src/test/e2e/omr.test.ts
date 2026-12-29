@@ -15,6 +15,7 @@ vi.mock('../../lib/omrClient', async (importOriginal) => {
     ...actual,
     omrEnginePreflight: vi.fn(),
     omrEngineRead: vi.fn(),
+    omrEngineTemplate: vi.fn(),
   }
 })
 
@@ -92,7 +93,78 @@ describe('rotas OMR', () => {
   beforeEach(() => {
     vi.mocked(omrClient.omrEnginePreflight).mockReset()
     vi.mocked(omrClient.omrEngineRead).mockReset()
+    vi.mocked(omrClient.omrEngineTemplate).mockReset()
     vi.mocked(omrService.attachOmrContextService).mockReset()
+  })
+
+  it('gera o modelo da folha com validação e apenas para papéis permitidos', async () => {
+    vi.mocked(omrClient.omrEngineTemplate).mockResolvedValue({
+      buffer: Buffer.from('%PDF-1.4'),
+      mimetype: 'application/pdf',
+      filename: 'template-q10-c5-A4.pdf',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/omr/template?questions=10&choices=5&title=Avalia%C3%A7%C3%A3o&format=pdf&printSize=A4&copiesPerA4=1',
+      headers: authHeaders(gestorToken),
+    })
+    expect(response.statusCode, response.body).toBe(200)
+    expect(response.headers['content-type']).toContain('application/pdf')
+    expect(response.headers['content-disposition']).toContain('template-q10-c5-A4.pdf')
+    expect(response.body).toBe('%PDF-1.4')
+    expect(omrClient.omrEngineTemplate).toHaveBeenCalledWith({
+      questions: 10,
+      choices: 5,
+      title: 'Avaliação',
+      format: 'pdf',
+      printSize: 'A4',
+      copiesPerA4: 1,
+    })
+
+    const defaults = await app.inject({
+      method: 'GET',
+      url: '/omr/template?questions=3&choices=4',
+      headers: authHeaders(professorToken),
+    })
+    expect(defaults.statusCode, defaults.body).toBe(200)
+    expect(omrClient.omrEngineTemplate).toHaveBeenLastCalledWith({
+      questions: 3,
+      choices: 4,
+      title: undefined,
+      format: 'pdf',
+      printSize: 'A4',
+      copiesPerA4: 1,
+    })
+
+    const unauthorizedRole = await app.inject({
+      method: 'GET',
+      url: '/omr/template?questions=3&choices=4',
+      headers: authHeaders(adminToken),
+    })
+    expect(unauthorizedRole.statusCode).toBe(403)
+
+    const secretariaWithoutSchool = await app.inject({
+      method: 'GET',
+      url: '/omr/template?questions=3&choices=4',
+      headers: authHeaders(secretariaToken),
+    })
+    expect(secretariaWithoutSchool.statusCode).toBe(400)
+
+    const invalidLayout = await app.inject({
+      method: 'GET',
+      url: '/omr/template?questions=101&choices=5',
+      headers: authHeaders(gestorToken),
+    })
+    expect(invalidLayout.statusCode).toBe(400)
+
+    const invalidCopies = await app.inject({
+      method: 'GET',
+      url: '/omr/template?questions=3&choices=5&format=png&copiesPerA4=2',
+      headers: authHeaders(gestorToken),
+    })
+    expect(invalidCopies.statusCode).toBe(400)
+    expect(omrClient.omrEngineTemplate).toHaveBeenCalledTimes(2)
   })
 
   it('exige sessão, papel permitido e escola ativa para secretaria', async () => {
@@ -193,6 +265,7 @@ describe('rotas OMR', () => {
       choices: 5,
       title: 'Avaliação',
       answerKey: ['B', 'D', null],
+      includeOverlay: false,
     })
   })
 
@@ -348,6 +421,7 @@ describe('rotas OMR', () => {
       file: expect.objectContaining({ mimetype: 'image/png' }),
       questions: 3,
       choices: 5,
+      includeOverlay: false,
     })
   })
 

@@ -3,13 +3,14 @@ import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '../../../lib/api'
 import { toast } from '../../../lib/toast'
-import { useOmrPreflight, useOmrRead } from '../../../features/omr/hooks/useOmr'
+import { useOmrPreflight, useOmrRead, useOmrTemplate } from '../../../features/omr/hooks/useOmr'
 
 vi.mock('../../../lib/toast', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
 const mockPost = vi.mocked(api.post)
+const mockGet = vi.mocked(api.get)
 
 function axiosRes(data: unknown) {
   return { data: { message: 'ok', status: 200, data } }
@@ -112,5 +113,66 @@ describe('useOmrRead', () => {
     expect(form.get('answer_key')).toBeNull()
     expect(form.get('class_id')).toBeNull()
     expect(form.get('assessment_id')).toBeNull()
+  })
+})
+
+describe('useOmrTemplate', () => {
+  it('solicita o modelo com parâmetros e faz o download com o nome do servidor', async () => {
+    const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
+    mockGet.mockResolvedValue({
+      data: blob,
+      headers: { 'content-disposition': 'attachment; filename="template-q3-c4-A4.pdf"' },
+    } as never)
+    const createObjectURL = vi.fn().mockReturnValue('blob:modelo')
+    const revokeObjectURL = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const { result } = renderHook(() => useOmrTemplate(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      const filename = await result.current.mutateAsync({
+        questions: 3,
+        choices: 4,
+        title: 'Avaliação',
+        format: 'pdf',
+        printSize: 'A4',
+        copiesPerA4: 1,
+      })
+      expect(filename).toBe('template-q3-c4-A4.pdf')
+    })
+
+    expect(mockGet).toHaveBeenCalledWith('/omr/template', {
+      params: {
+        questions: 3,
+        choices: 4,
+        title: 'Avaliação',
+        format: 'pdf',
+        printSize: 'A4',
+        copiesPerA4: 1,
+      },
+      responseType: 'blob',
+    })
+    expect(createObjectURL).toHaveBeenCalledWith(blob)
+    expect(clickSpy).toHaveBeenCalled()
+    clickSpy.mockRestore()
+  })
+
+  it('extrai a mensagem de erro quando a API responde em blob', async () => {
+    const errorBlob = new Blob([JSON.stringify({ error: 'Modelo inválido.' })], { type: 'application/json' })
+    mockGet.mockRejectedValue({ response: { data: errorBlob } })
+    const { result } = renderHook(() => useOmrTemplate(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          questions: 3,
+          choices: 4,
+          format: 'png',
+          printSize: 'A4',
+          copiesPerA4: 1,
+        }),
+      ).rejects.toThrow('Modelo inválido.')
+    })
   })
 })

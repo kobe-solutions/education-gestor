@@ -5,12 +5,12 @@ import {
   CalendarDays,
   Camera,
   CameraOff,
-  ChevronDown,
-  ChevronUp,
   ClipboardList,
+  Download,
   FileText,
   GraduationCap,
   Pencil,
+  Printer,
   RefreshCw,
   ScanLine,
   Upload,
@@ -23,11 +23,25 @@ import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select'
 import { Skeleton } from '../../../components/ui/skeleton'
 import { cn } from '../../../lib/utils'
 import { OmrSetupDialog, type OmrReadingContext } from '../components/OmrSetupDialog'
 import { useOmrCamera } from '../hooks/useOmrCamera'
-import { getOmrErrorMessage, useOmrPreflight, useOmrRead } from '../hooks/useOmr'
+import {
+  getOmrErrorMessage,
+  useOmrPreflight,
+  useOmrRead,
+  useOmrTemplate,
+  type OmrTemplateFormat,
+  type OmrTemplatePrintSize,
+} from '../hooks/useOmr'
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 const SHARP_LAPLACIAN_MIN = 30
@@ -276,7 +290,9 @@ export function OmrCameraPage() {
   const { videoRef, active: cameraActive, error: cameraError, start: startCamera, stop: stopCamera, capture } = camera
   const preflightMutation = useOmrPreflight()
   const readMutation = useOmrRead()
+  const templateMutation = useOmrTemplate()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const filePickerScrollTopRef = useRef<number | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -286,19 +302,36 @@ export function OmrCameraPage() {
   const [choices, setChoices] = useState('5')
   const [title, setTitle] = useState('')
   const [answerKey, setAnswerKey] = useState('')
+  const [templateFormat, setTemplateFormat] = useState<OmrTemplateFormat>('pdf')
+  const [copiesPerA4, setCopiesPerA4] = useState('1')
+  const [templateError, setTemplateError] = useState<string | null>(null)
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof preflightMutation.mutateAsync>> | null>(null)
   const [result, setResult] = useState<OmrReadResult | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [cameraExpanded, setCameraExpanded] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: number } | null>(null)
+  const resultSectionRef = useRef<HTMLDivElement>(null)
 
   const pending = preflightMutation.isPending || readMutation.isPending
+  const templatePending = templateMutation.isPending
   const insecureContext = typeof window !== 'undefined' && window.isSecureContext === false
 
   useEffect(() => {
     setPreview(null)
   }, [questions, choices])
+
+  useEffect(() => {
+    if (!result) return
+    const frame = requestAnimationFrame(() => {
+      const section = resultSectionRef.current
+      const scroller = section?.closest('main')
+      if (section && scroller instanceof HTMLElement) {
+        const sectionTop = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+        scroller.scrollTo({ top: Math.max(0, sectionTop - 24), behavior: 'smooth' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [result])
 
   useEffect(() => {
     const state = location.state as { openOmrSetup?: boolean } | null
@@ -373,13 +406,29 @@ export function OmrCameraPage() {
     stopCamera()
   }
 
-  function handleToggleCamera() {
-    if (cameraExpanded) {
-      stopCamera()
-      setCameraExpanded(false)
+  async function handleDownloadTemplate() {
+    const layout = parseLayout()
+    if (!layout) {
+      setTemplateError('Revise a quantidade de questões e alternativas antes de gerar o modelo.')
       return
     }
-    setCameraExpanded(true)
+    setActionError(null)
+    setTemplateError(null)
+    try {
+      await templateMutation.mutateAsync({
+        ...layout,
+        ...(title.trim() ? { title: title.trim() } : {}),
+        format: templateFormat,
+        printSize: 'A4',
+        copiesPerA4: Number(copiesPerA4),
+      })
+    } catch (error) {
+      const message =
+        error instanceof Error && !('response' in error)
+          ? error.message
+          : getOmrErrorMessage(error, 'Não foi possível gerar o modelo da folha.')
+      setTemplateError(message)
+    }
   }
 
   async function handlePreview() {
@@ -409,6 +458,7 @@ export function OmrCameraPage() {
         ...layout,
         ...(title.trim() ? { title: title.trim() } : {}),
         ...(key ? { answerKey: key } : {}),
+        includeOverlay: true,
         ...(readingContext ? { classId: readingContext.classId, assessmentId: readingContext.assessmentId } : {}),
       })
       setResult(data)
@@ -455,7 +505,25 @@ export function OmrCameraPage() {
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
+    event.target.blur()
+    restoreFilePickerScroll()
     if (file) await handleFileSelected(file)
+  }
+
+  function restoreFilePickerScroll() {
+    const scrollTop = filePickerScrollTopRef.current
+    filePickerScrollTopRef.current = null
+    if (scrollTop === null) return
+    requestAnimationFrame(() => {
+      const scroller = document.querySelector('main')
+      if (scroller instanceof HTMLElement) scroller.scrollTo({ top: scrollTop, behavior: 'auto' })
+    })
+  }
+
+  function handleFilePickerOpen() {
+    const scroller = document.querySelector('main')
+    filePickerScrollTopRef.current = scroller instanceof HTMLElement ? scroller.scrollTop : null
+    window.addEventListener('focus', restoreFilePickerScroll, { once: true })
   }
 
   function handleDrop(event: DragEvent<HTMLLabelElement>) {
@@ -475,11 +543,16 @@ export function OmrCameraPage() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  const copiesLabel = Number(copiesPerA4) > 1
+    ? `${copiesPerA4} folhas por A4`
+    : '1 folha A4'
+  const templateFormatLabel = templateFormat === 'pdf' ? 'PDF' : 'PNG'
+
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-5">
       <PageHead
         title="Leitura de gabarito"
-        subtitle="Envie uma foto ou use a câmera para ler uma folha do CorretorGabarito e conferir as respostas reconhecidas. A imagem não é salva."
+        subtitle="Gere o modelo da folha, capture ou envie a imagem e confira as respostas reconhecidas. O fluxo é guiado em três etapas e a imagem não é salva."
       />
 
       {insecureContext && (
@@ -532,13 +605,19 @@ export function OmrCameraPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <ScanLine className="size-4 text-primary" aria-hidden="true" />
-                Modelo da folha
-              </CardTitle>
-              <CardDescription>
-                Escolha a quantidade de questões e alternativas impressa no modelo. O gabarito é opcional e serve apenas para contar acertos.
-              </CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1.5">
+                  <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                    <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
+                    <Printer className="size-4 text-primary" aria-hidden="true" />
+                    Modelo da folha
+                  </CardTitle>
+                  <CardDescription>
+                    Configure o modelo, baixe o PDF ou PNG para imprimir em tamanho real e use a mesma configuração na leitura. O gabarito é opcional e serve apenas para contar acertos.
+                  </CardDescription>
+                </div>
+                <Badge variant="outline">Etapa 1</Badge>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -595,11 +674,91 @@ export function OmrCameraPage() {
                   </p>
                 </div>
               </div>
-              {actionError && (
-                <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {actionError}
-                </p>
-              )}
+
+              <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold">Gerar e baixar modelo de gabarito</p>
+                    <p className="text-xs text-muted-foreground">
+                      O arquivo é gerado pelo mesmo motor que lê as folhas, com os quatro marcadores e o QR do modelo.
+                    </p>
+                  </div>
+                  <Badge variant="outline">Impressão</Badge>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="omr-template-format" className="text-xs text-muted-foreground">Formato do arquivo</Label>
+                    <Select
+                      value={templateFormat}
+                      onValueChange={(value) => {
+                        if (value !== 'pdf' && value !== 'png') return
+                        setTemplateFormat(value)
+                        if (value === 'png') setCopiesPerA4('1')
+                      }}
+                      items={[
+                        { value: 'pdf', label: 'PDF — pronto para imprimir' },
+                        { value: 'png', label: 'PNG — imagem de uma folha' },
+                      ]}
+                    >
+                      <SelectTrigger id="omr-template-format" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pdf">PDF — pronto para imprimir</SelectItem>
+                        <SelectItem value="png">PNG — imagem de uma folha</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="omr-template-layout" className="text-xs text-muted-foreground">Formato de impressão</Label>
+                    <Select
+                      value={copiesPerA4}
+                      onValueChange={(value) => { if (value) setCopiesPerA4(value) }}
+                      items={[
+                        { value: '1', label: '1 folha A4 (tamanho real)' },
+                        { value: '2', label: '2 folhas A5 na mesma A4' },
+                        { value: '4', label: '4 folhas A6 na mesma A4' },
+                        { value: '8', label: '8 folhas A7 na mesma A4' },
+                        { value: '12', label: '12 folhas pequenas na mesma A4' },
+                      ]}
+                    >
+                      <SelectTrigger id="omr-template-layout" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">1 folha A4 (tamanho real)</SelectItem>
+                        <SelectItem value="2" disabled={templateFormat === 'png'}>2 folhas A5 na mesma A4</SelectItem>
+                        <SelectItem value="4" disabled={templateFormat === 'png'}>4 folhas A6 na mesma A4</SelectItem>
+                        <SelectItem value="8" disabled={templateFormat === 'png'}>8 folhas A7 na mesma A4</SelectItem>
+                        <SelectItem value="12" disabled={templateFormat === 'png'}>12 folhas pequenas na mesma A4</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="max-w-md text-[11px] text-muted-foreground">
+                    {Number(copiesPerA4) > 1
+                      ? `${copiesLabel}: o sistema organiza as folhas para recorte. Imprima em 100%, sem “ajustar à página”. Para repetir folhas, use PDF.`
+                      : 'Imprima em tamanho real (100%). Não ajuste a página no programa de impressão.'}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void handleDownloadTemplate()}
+                    disabled={templatePending}
+                  >
+                    <Download className="size-4" aria-hidden="true" />
+                    {templatePending
+                      ? 'Gerando modelo...'
+                      : `Baixar modelo ${templateFormatLabel} (${Number(copiesPerA4) > 1 ? `${copiesPerA4} por A4` : 'A4'})`}
+                  </Button>
+                </div>
+                {templateError && (
+                  <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    {templateError}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
 
@@ -608,192 +767,202 @@ export function OmrCameraPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1.5">
                   <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                    <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
                     <Camera className="size-4 text-primary" aria-hidden="true" />
-                    Câmera da folha
-                    <Badge variant="outline">Opcional</Badge>
+                    Capturar ou enviar a folha
+                    <Badge variant="outline">Câmera opcional</Badge>
                   </CardTitle>
                   <CardDescription>
-                    Use a câmera deste dispositivo se quiser capturar a folha na hora. Você também pode enviar uma foto JPG ou PNG abaixo.
+                    Com a câmera ativa, enquadre a folha inteira incluindo os quatro marcadores e capture. Se preferir, envie uma foto JPG ou PNG abaixo.
                   </CardDescription>
                 </div>
+                <Badge variant="outline">Etapa 2</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="relative overflow-hidden rounded-lg border bg-black">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  aria-label="Prévia da câmera para leitura de gabarito"
+                  className="aspect-video w-full object-contain"
+                />
+                {cameraActive && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-4 rounded-lg border-2 border-dashed border-white/40"
+                  />
+                )}
+                {!cameraActive && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center text-sm text-muted-foreground">
+                    <CameraOff className="size-8" aria-hidden="true" />
+                    <span>Enquadre a folha inteira, incluindo os quatro marcadores.</span>
+                  </div>
+                )}
+              </div>
+
+              {cameraError && (
+                <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {cameraError}
+                </p>
+              )}
+
+              {actionError && (
+                <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {actionError}
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {cameraActive ? (
+                  <Button type="button" variant="outline" onClick={handleStopCamera} disabled={pending}>
+                    <CameraOff className="size-4" />
+                    Desligar câmera
+                  </Button>
+                ) : (
+                  <Button type="button" onClick={() => void handleStartCamera()} disabled={pending}>
+                    <Camera className="size-4" />
+                    Ativar câmera
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  onClick={handleToggleCamera}
-                  aria-expanded={cameraExpanded}
-                  aria-controls="omr-camera-panel"
+                  onClick={() => void handlePreview()}
+                  disabled={!cameraActive || pending}
                 >
-                  {cameraExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-                  {cameraExpanded ? 'Recolher câmera' : 'Abrir câmera'}
+                  <ScanLine className="size-4" />
+                  {preflightMutation.isPending ? 'Verificando...' : 'Verificar enquadramento'}
                 </Button>
-              </div>
-            </CardHeader>
-            {cameraExpanded && (
-              <CardContent id="omr-camera-panel" className="space-y-4 border-t pt-4">
-                <div className="relative overflow-hidden rounded-lg border bg-black">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    muted
-                    playsInline
-                    aria-label="Prévia da câmera para leitura de gabarito"
-                    className="aspect-video w-full object-contain"
-                  />
-                  {!cameraActive && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center text-sm text-muted-foreground">
-                      <CameraOff className="size-8" aria-hidden="true" />
-                      <span>Enquadre a folha inteira, incluindo os quatro marcadores.</span>
-                    </div>
-                  )}
-                </div>
-
-                {cameraError && (
-                  <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                    {cameraError}
-                  </p>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  {cameraActive ? (
-                    <Button type="button" variant="outline" onClick={handleStopCamera} disabled={pending}>
-                      <CameraOff className="size-4" />
-                      Desligar câmera
-                    </Button>
-                  ) : (
-                    <Button type="button" onClick={() => void handleStartCamera()} disabled={pending}>
-                      <Camera className="size-4" />
-                      Ativar câmera
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void handlePreview()}
-                    disabled={!cameraActive || pending}
-                  >
-                    <ScanLine className="size-4" />
-                    {preflightMutation.isPending ? 'Verificando...' : 'Verificar enquadramento'}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => void handleCaptureAndRead()}
-                    disabled={!cameraActive || pending}
-                  >
-                    <Camera className="size-4" />
-                    {readMutation.isPending ? 'Lendo folha...' : 'Capturar e ler'}
-                  </Button>
-                </div>
-
-                {preview && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm" aria-live="polite">
-                    <Badge variant={preview.all_markers_visible ? 'success' : 'warning'}>
-                      Marcadores {preview.markers.filter((id) => preview.expected_markers.includes(id)).length}/{preview.expected_markers.length}
-                    </Badge>
-                    <Badge variant={preview.laplacian_variance >= SHARP_LAPLACIAN_MIN ? 'success' : 'warning'}>
-                      {preview.laplacian_variance >= SHARP_LAPLACIAN_MIN ? 'Imagem parece nítida' : 'Imagem instável'}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {preview.all_markers_visible
-                        ? 'Os quatro marcadores estão visíveis.'
-                        : 'Enquadre a folha inteira para aparecerem os quatro marcadores.'}
-                    </span>
-                  </div>
-                )}
-              </CardContent>
-            )}
-
-            <CardContent className={cameraExpanded ? 'space-y-3 border-t pt-4' : 'space-y-3'}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="omr-file">Envie uma imagem da folha (JPG ou PNG)</Label>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleReset}
-                  disabled={pending || (!result && !preview && !selectedFile)}
+                  onClick={() => void handleCaptureAndRead()}
+                  disabled={!cameraActive || pending}
                 >
-                  <X className="size-3.5" />
-                  Limpar leitura
+                  <Camera className="size-4" />
+                  {readMutation.isPending ? 'Lendo folha...' : 'Capturar e ler'}
                 </Button>
               </div>
-              <label
-                htmlFor="omr-file"
-                aria-describedby="omr-file-hint"
-                onDragOver={(event) => {
-                  event.preventDefault()
-                  if (!pending) setDragOver(true)
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={handleDrop}
-                className={cn(
-                  'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-[background-color,border-color,box-shadow] sm:py-8',
-                  pending
-                    ? 'cursor-wait border-border bg-muted/30 opacity-80'
-                    : dragOver
-                      ? 'cursor-pointer border-primary bg-primary/5 shadow-sm'
-                      : 'cursor-pointer border-border bg-muted/20 hover:border-primary/50 hover:bg-primary/5 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30',
-                )}
-              >
-                <input
-                  ref={fileInputRef}
-                  id="omr-file"
-                  type="file"
-                  accept="image/jpeg,image/png"
-                  className="sr-only"
-                  disabled={pending}
-                  onChange={(event) => void handleFileChange(event)}
-                />
-                <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  {pending ? (
-                    <RefreshCw className="size-5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Upload className="size-5" aria-hidden="true" />
+
+              {preview && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm" aria-live="polite">
+                  <Badge variant={preview.all_markers_visible ? 'success' : 'warning'}>
+                    Marcadores {preview.markers.filter((id) => preview.expected_markers.includes(id)).length}/{preview.expected_markers.length}
+                  </Badge>
+                  <Badge variant={preview.laplacian_variance >= SHARP_LAPLACIAN_MIN ? 'success' : 'warning'}>
+                    {preview.laplacian_variance >= SHARP_LAPLACIAN_MIN ? 'Imagem parece nítida' : 'Imagem instável'}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {preview.all_markers_visible
+                      ? 'Os quatro marcadores estão visíveis.'
+                      : 'Enquadre a folha inteira para aparecerem os quatro marcadores.'}
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-3 border-t pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="omr-file">Envie uma imagem da folha (JPG ou PNG)</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleReset}
+                    disabled={pending || (!result && !preview && !selectedFile)}
+                  >
+                    <X className="size-3.5" />
+                    Limpar leitura
+                  </Button>
+                </div>
+                <label
+                  htmlFor="omr-file"
+                  aria-describedby="omr-file-hint"
+                  onDragOver={(event) => {
+                    event.preventDefault()
+                    if (!pending) setDragOver(true)
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleDrop}
+                  className={cn(
+                    'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-[background-color,border-color,box-shadow] sm:py-8',
+                    pending
+                      ? 'cursor-wait border-border bg-muted/30 opacity-80'
+                      : dragOver
+                        ? 'cursor-pointer border-primary bg-primary/5 shadow-sm'
+                        : 'cursor-pointer border-border bg-muted/20 hover:border-primary/50 hover:bg-primary/5 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30',
                   )}
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-foreground">
-                    {pending
-                      ? 'Lendo a folha...'
-                      : selectedFile
-                        ? 'Enviar outra imagem da folha'
-                        : 'Arraste a imagem aqui ou clique para selecionar'}
-                  </p>
-                  <p id="omr-file-hint" className="text-xs text-muted-foreground">
-                    JPG ou PNG · até 20 MB e 40 megapixels · a imagem não é gravada
-                  </p>
-                </div>
-                {selectedFile && !pending && (
-                  <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground">
-                    <FileText className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate font-medium text-foreground">{selectedFile.name}</span>
-                    <span className="shrink-0">{formatFileSize(selectedFile.size)}</span>
-                  </span>
-                )}
-                {!pending && !selectedFile && (
-                  <span className="inline-flex h-8 items-center gap-1 rounded-sm border border-border bg-background px-3 text-sm font-medium">
-                    <Upload className="size-3.5" aria-hidden="true" />
-                    Selecionar imagem
-                  </span>
-                )}
-              </label>
+                >
+                  <input
+                    ref={fileInputRef}
+                    id="omr-file"
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    className="sr-only"
+                    disabled={pending}
+                    onClick={handleFilePickerOpen}
+                    onChange={(event) => void handleFileChange(event)}
+                  />
+                  <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    {pending ? (
+                      <RefreshCw className="size-5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload className="size-5" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      {pending
+                        ? 'Lendo a folha...'
+                        : selectedFile
+                          ? 'Enviar outra imagem da folha'
+                          : 'Arraste a imagem aqui ou clique para selecionar'}
+                    </p>
+                    <p id="omr-file-hint" className="text-xs text-muted-foreground">
+                      JPG ou PNG · até 20 MB e 40 megapixels · a imagem não é gravada
+                    </p>
+                  </div>
+                  {selectedFile && !pending && (
+                    <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground">
+                      <FileText className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate font-medium text-foreground">{selectedFile.name}</span>
+                      <span className="shrink-0">{formatFileSize(selectedFile.size)}</span>
+                    </span>
+                  )}
+                  {!pending && !selectedFile && (
+                    <span className="inline-flex h-8 items-center gap-1 rounded-sm border border-border bg-background px-3 text-sm font-medium">
+                      <Upload className="size-3.5" aria-hidden="true" />
+                      Selecionar imagem
+                    </span>
+                  )}
+                </label>
+              </div>
             </CardContent>
           </Card>
 
+          <div ref={resultSectionRef}>
           <Card aria-live="polite">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <ScanLine className="size-4 text-primary" aria-hidden="true" />
-                Resultado da leitura
-              </CardTitle>
-              <CardDescription>
-                Respostas, número do aluno, QR, avisos e assimilação da nota. Sempre confira antes de usar.
-              </CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1.5">
+                  <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                    <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">3</span>
+                    <ScanLine className="size-4 text-primary" aria-hidden="true" />
+                    Resultado da leitura
+                  </CardTitle>
+                  <CardDescription>
+                    Respostas, número do aluno, QR, avisos e assimilação da nota. Sempre confira antes de usar.
+                  </CardDescription>
+                </div>
+                <Badge variant="outline">Etapa 3</Badge>
+              </div>
             </CardHeader>
             <CardContent>
               <ResultContent result={result} onReset={handleReset} pending={readMutation.isPending} />
             </CardContent>
           </Card>
+          </div>
         </>
       ) : (
         <Card>

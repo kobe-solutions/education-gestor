@@ -30,6 +30,10 @@ vi.mock('../../modules/students/students.service')
 vi.mock('../../modules/classes/schoolClasses.service')
 vi.mock('../../modules/classes/schoolClasses.repository')
 vi.mock('../../modules/timetable/timetable.repository')
+vi.mock('../../modules/subjects/subjects.repository', () => ({ findSubjectByIdRepository: vi.fn() }))
+vi.mock('../../modules/academicPeriods/academicPeriods.repository', () => ({ findAllAcademicPeriodsRepository: vi.fn() }))
+import * as subjectsRepo from '../../modules/subjects/subjects.repository'
+import * as periodsRepo from '../../modules/academicPeriods/academicPeriods.repository'
 
 const mockStudent = {
   id: 'student-id',
@@ -49,6 +53,7 @@ const mockClass = {
   grade: '1',
   shift: 'manhã',
   termTime: '2025',
+  academicYearId: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 }
@@ -81,6 +86,7 @@ beforeEach(() => vi.clearAllMocks())
 describe('registerGradeService', () => {
   it('registra nota quando turma e aluno existem', async () => {
     vi.mocked(classService.getSchoolClassService).mockResolvedValue(mockClass as any)
+    vi.mocked(periodsRepo.findAllAcademicPeriodsRepository).mockResolvedValue([{ id: 'period-id' }] as any)
     vi.mocked(studentService.getStudentService).mockResolvedValue(mockStudent as any)
     vi.mocked(repo.upsertGradeRepository).mockResolvedValue(mockGrade as any)
 
@@ -149,6 +155,8 @@ describe('registerBulkGradesService', () => {
 
   it('registra notas em lote para turma existente', async () => {
     vi.mocked(classService.getSchoolClassService).mockResolvedValue(mockClass as any)
+    vi.mocked(subjectsRepo.findSubjectByIdRepository).mockResolvedValue({ id: 'subject-id' } as any)
+    vi.mocked(periodsRepo.findAllAcademicPeriodsRepository).mockResolvedValue([{ id: 'period-id' }] as any)
     vi.mocked(repo.upsertBulkGradesRepository).mockResolvedValue([mockGrade as any, mockGrade as any])
 
     const result = await registerBulkGradesService(bulkInput)
@@ -172,6 +180,7 @@ describe('registerBulkGradesService', () => {
 
   it('lança erro se alguma nota estiver fora do range', async () => {
     vi.mocked(classService.getSchoolClassService).mockResolvedValue(mockClass as any)
+    vi.mocked(subjectsRepo.findSubjectByIdRepository).mockResolvedValue({ id: 'subject-id' } as any)
 
     await expect(
       registerBulkGradesService({
@@ -479,6 +488,8 @@ describe('getStudentReportService', () => {
 describe('assessments e periodGradeConfigs', () => {
   it('cria avaliação quando turma existe e peso é válido', async () => {
     vi.mocked(classService.getSchoolClassService).mockResolvedValue(mockClass as any)
+    vi.mocked(subjectsRepo.findSubjectByIdRepository).mockResolvedValue({ id: 'subject-id' } as any)
+    vi.mocked(periodsRepo.findAllAcademicPeriodsRepository).mockResolvedValue([{ id: 'p1-id' }] as any)
     vi.mocked(repo.createAssessmentRepository).mockResolvedValue({
       id: 'a1',
       name: 'Prova 1',
@@ -514,6 +525,18 @@ describe('assessments e periodGradeConfigs', () => {
         weight: 0,
       }),
     ).rejects.toThrow('Assessment weight must be positive')
+  })
+
+  it('rejeita avaliação com período fora do ano da turma', async () => {
+    vi.mocked(classService.getSchoolClassService).mockResolvedValue({ ...mockClass, academicYearId: 'year-a' } as any)
+    vi.mocked(subjectsRepo.findSubjectByIdRepository).mockResolvedValue({ id: 'subject-id' } as any)
+    vi.mocked(periodsRepo.findAllAcademicPeriodsRepository).mockResolvedValue([{ id: 'period-other' }] as any)
+
+    await expect(createAssessmentService({
+      schoolId: 'school-id', classId: 'class-id', subjectId: 'subject-id',
+      academicPeriodId: 'period-id', teacherId: 'teacher-id', name: 'Prova', weight: 1,
+    })).rejects.toThrow('Academic period does not belong to class academic year')
+    expect(repo.createAssessmentRepository).not.toHaveBeenCalled()
   })
 
   it('atualiza e exclui avaliação existente', async () => {

@@ -34,7 +34,7 @@ as tabelas `biometric_consents`, `facial_enrollments`, `facial_devices` e
    ser rotacionado ou revogado a qualquer momento.
 4. Na aba **Cadastro facial**, busque e selecione o aluno. A lista é paginada e
    a busca filtra por nome ou matrícula no servidor.
-5. Envie 5 fotos (webcam guiada ou seleção de arquivos). O envio é progressivo
+5. Envie 5 fotos (webcam guiada ou seleção de arquivos). Na captura guiada, use tela cheia quando necessário e siga os passos: frente neutra, leve giro à esquerda, leve giro à direita, frente com sorriso discreto e frente com variação de luz/óculos. O envio é progressivo
    (`begin=true` na primeira e `finalize=true` na última). Recapturar substitui
    apenas os modelos faciais atuais do aluno. A foto comum do aluno
    (`students.photoUrl`) nunca é usada como modelo biométrico.

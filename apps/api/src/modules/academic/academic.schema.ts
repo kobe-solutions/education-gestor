@@ -31,7 +31,7 @@ export const bulkAttendanceBodySchema = z.object({
 export const bulkGradeBodySchema = z.object({
   classId: z.string().uuid(),
   subjectId: z.string().uuid(),
-  teacherId: z.string().uuid(),
+  teacherId: z.string().uuid().optional(),
   grades: z.array(
     z.object({
       studentId: z.string().uuid(),
@@ -47,7 +47,7 @@ export const createAssessmentBodySchema = z.object({
   classId: z.string().uuid(),
   subjectId: z.string().uuid(),
   academicPeriodId: z.string().uuid(),
-  teacherId: z.string().uuid(),
+  teacherId: z.string().uuid().optional(),
   name: z.string().trim().min(1, 'Nome da avaliação é obrigatório').max(80),
   weight: z.number().positive('Peso deve ser maior que zero').max(100).optional().default(1),
 })
