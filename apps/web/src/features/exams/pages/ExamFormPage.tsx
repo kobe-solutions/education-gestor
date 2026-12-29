@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Library, Pencil, Plus, X } from 'lucide-react'
-import type { Exam, ExamKind, QuestionDifficulty } from '@education-gestor/types'
+import { Library, Plus, X } from 'lucide-react'
+import type { Exam, ExamKind, Question, QuestionDifficulty } from '@education-gestor/types'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { PageHead } from '../../../components/PageHead'
 import { Badge } from '../../../components/ui/badge'
@@ -12,30 +12,25 @@ import { DateInput } from '../../../components/ui/date-input'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
-import { useAuth } from '../../../contexts/AuthContext'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
+import { useAuth } from '../../../contexts/AuthContext'
 import { DifficultyBadge } from '../../questions/components/DifficultyBadge'
 import { DifficultyField } from '../../questions/components/DifficultyField'
-import { FilterSelect } from '../../questions/components/FilterSelect'
-import { NewTopicDialog } from '../../questions/components/NewTopicDialog'
-import { useTopics, useTopicSeries } from '../../questions/hooks/useQuestions'
+import { QuickQuestionDialog } from '../../questions/components/QuickQuestionDialog'
+import { useTopics } from '../../questions/hooks/useQuestions'
 import { alternativeLetter, describeQuestionCounts, topicLabel } from '../../questions/labels'
-import { AddToBankDialog } from '../components/AddToBankDialog'
 import { BankQuestionsDialog } from '../components/BankQuestionsDialog'
-import { StandaloneQuestionDialog, type StandaloneQuestion } from '../components/StandaloneQuestionDialog'
-import { useAddExamQuestionsToBank, useExamOptions, useSaveExam } from '../hooks/useExams'
+import { useExamOptions, useSaveExam } from '../hooks/useExams'
 import { getKind, KIND_OPTIONS } from '../labels'
 
 const MAX_QUESTIONS = 100
-const ALTERNATIVE_COUNTS = [2, 3, 4, 5]
-
 interface QuestionRow {
   key: string
   id?: string
   topicId: string
   alternativeCount: number
-  correctIndex: number | null
+  correctIndex: number
   questionId: string | null
   statement: string | null
   statementImages: string[]
@@ -80,7 +75,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   const [kind, setKind] = useState<ExamKind>(exam?.kind ?? initialKind ?? 'mock_exam')
   const [title, setTitle] = useState(exam?.title ?? '')
   const [subjectId, setSubjectId] = useState(exam?.subjectId ?? '')
-  const [serieId, setSerieId] = useState(exam?.serieId ?? '')
   const [date, setDate] = useState(exam?.date ?? '')
   const [levels, setLevels] = useState({
     criticalMin: String(exam?.criticalMin ?? 25),
@@ -89,23 +83,14 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   })
   const [classIds, setClassIds] = useState(exam?.classes.map((item) => item.id) ?? [])
   const [rows, setRows] = useState<QuestionRow[]>(exam?.questions.map((question) => ({ ...question, key: question.id })) ?? [])
-  const [addCount, setAddCount] = useState('10')
-  const [addAlternatives, setAddAlternatives] = useState(4)
-  const [creatingTopic, setCreatingTopic] = useState(false)
-  const [correctingKey, setCorrectingKey] = useState<string | null>(null)
   const [pickingQuestions, setPickingQuestions] = useState(false)
-  const [editing, setEditing] = useState<QuestionRow | 'new' | null>(null)
+  const [creatingQuestion, setCreatingQuestion] = useState(false)
+  const [correctingKey, setCorrectingKey] = useState<string | null>(null)
   const [pendingSubject, setPendingSubject] = useState<string | null>(null)
-  const [banking, setBanking] = useState<QuestionRow[] | null>(null)
   const [dirty, setDirty] = useState(false)
   const words = getKind(kind)
   const { payload } = useAuth()
-  const canBank = !!exam && payload?.role === 'professor' && exam.authorId === payload.userId
-  const bankable = rows.filter((row) => row.id && !row.questionId && row.statement && row.alternatives)
-  const bankMutation = useAddExamQuestionsToBank(exam?.id ?? '', (saved) => { setBanking(null); onSaved?.(saved) })
-
   const { subjects, getClasses } = useExamOptions()
-  const { data: series = [] } = useTopicSeries()
   const { data: topics = [] } = useTopics(subjectId)
   const saveMutation = useSaveExam(exam?.id, (saved) => {
     if (exam) onSaved?.(saved)
@@ -127,7 +112,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
     && criticalMin < intermediateMin && intermediateMin < adequateMin
 
   const withoutTopic = rows.flatMap((row, index) => (row.topicId ? [] : [index + 1]))
-  const withoutKey = rows.flatMap((row, index) => (row.correctIndex === null ? [index + 1] : []))
   const pending = [
     title.trim().length < 2 && 'o título',
     !subjectId && 'a disciplina',
@@ -135,7 +119,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
     classIds.length === 0 && 'ao menos uma turma',
     rows.length === 0 && 'as questões',
     withoutTopic.length > 0 && `o assunto (${describeQuestions(withoutTopic)})`,
-    withoutKey.length > 0 && `o gabarito (${describeQuestions(withoutKey)})`,
     !validLevels && 'os níveis em ordem crescente, de 1 a 100',
   ].filter(Boolean)
 
@@ -162,31 +145,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
     setDirty(true)
   }
 
-  function addBlankRows() {
-    const amount = Math.min(MAX_QUESTIONS, Math.max(1, Math.floor(Number(addCount)) || 1))
-    addRows(Array.from({ length: amount }, () => ({
-      topicId: '', alternativeCount: addAlternatives, correctIndex: null, questionId: null, statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null, difficulty: null,
-    })))
-  }
-
-  function saveStandalone(question: StandaloneQuestion) {
-    const fields = {
-      topicId: question.topicId,
-      alternativeCount: question.alternatives.length,
-      correctIndex: question.correctIndex,
-      questionId: null,
-      statement: question.statement,
-      statementImages: question.statementImages,
-      alternatives: question.alternatives,
-      alternativeImages: question.alternativeImages,
-      explanation: question.explanation,
-      difficulty: question.difficulty,
-    }
-    if (editing && editing !== 'new') updateRow(editing.key, fields)
-    else addRows([fields])
-    setEditing(null)
-  }
-
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending.length > 0) return
@@ -194,7 +152,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
       kind,
       title: title.trim(),
       subjectId,
-      serieId: serieId || null,
       date,
       criticalMin,
       intermediateMin,
@@ -206,9 +163,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
         ...(id && { id }),
         topicId,
         alternativeCount,
-        correctIndex: correctIndex ?? 0,
+        correctIndex,
         questionId,
-        // O texto do banco é copiado pela API; o da avulsa vai no envio.
+        // O texto do banco é copiado pela API; textos antigos são enviados para preservar o formulário.
         statement: questionId ? null : statement,
         statementImages: questionId ? null : statementImages,
         alternatives: questionId ? null : alternatives,
@@ -223,7 +180,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
     <>
       {locked && (
         <p className="rounded-xl border bg-accent p-4 text-sm">
-          {words.this[0].toUpperCase() + words.this.slice(1)} já tem resultados. Corrigir uma letra aqui refaz notas, níveis e percentuais sem registrar de novo. Também dá para corrigir tipo, título, data, série, níveis, assuntos e dificuldade. O texto das questões avulsas não muda mais.
+          {words.this[0].toUpperCase() + words.this.slice(1)} já tem resultados. Corrigir uma letra aqui refaz notas, níveis e percentuais sem registrar de novo. Também dá para corrigir tipo, título, data, níveis, assuntos e dificuldade. O texto das questões não muda mais.
         </p>
       )}
 
@@ -266,14 +223,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
               <Label htmlFor="exam-date">Data</Label>
               <DateInput id="exam-date" value={date} onValueChange={(value) => { setDate(value); setDirty(true) }} />
             </div>
-            <FilterSelect
-              id="exam-serie"
-              label="Série (opcional)"
-              allLabel="Sem série definida"
-              value={serieId}
-              options={series.map((serie) => ({ value: serie.id, label: `${serie.name} · ${serie.educationLevelName}` }))}
-              onChange={(value) => { setSerieId(value); setDirty(true) }}
-            />
           </CardContent>
         </Card>
 
@@ -313,7 +262,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
         <Card className="overflow-visible">
           <CardHeader>
             <CardTitle>Questões e gabarito</CardTitle>
-            <CardDescription>Misture questões do banco, avulsas e só gabarito. Toda questão precisa de assunto.</CardDescription>
+            <CardDescription>Escolha questões do banco ou crie uma nova. As alternativas e o gabarito vêm da questão cadastrada.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {!subjectId ? (
@@ -323,40 +272,12 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                 {!locked && (
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={() => setPickingQuestions(true)}><Library />Escolher do banco</Button>
-                    <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={() => setEditing('new')}><Pencil />Escrever questão</Button>
-                  </div>
-                )}
-                {!locked && (
-                  <div className="flex flex-wrap items-end gap-3 rounded-lg bg-muted p-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="exam-add-count">Quantidade</Label>
-                      <Input id="exam-add-count" type="number" min={1} max={MAX_QUESTIONS} value={addCount} onChange={(event) => setAddCount(event.target.value)} className="w-24" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="exam-add-alternatives">Alternativas</Label>
-                      <Select value={addAlternatives} onValueChange={(value) => setAddAlternatives(value ?? 4)} items={ALTERNATIVE_COUNTS.map((value) => ({ value, label: String(value) }))}>
-                        <SelectTrigger id="exam-add-alternatives" className="w-24"><SelectValue /></SelectTrigger>
-                        <SelectContent>{ALTERNATIVE_COUNTS.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
-                    <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={addBlankRows}><Plus />Adicionar só gabarito</Button>
-                    {rows.some((row) => !row.questionId && !row.statement) && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
-                    )}
+                    {payload?.role === 'professor' && <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={() => setCreatingQuestion(true)}><Plus />Criar questão</Button>}
                   </div>
                 )}
                 {rows.length > 0 && (
                   <p className="text-sm text-muted-foreground">{describeExamDifficulties(rows)}</p>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
-                  {canBank && bankable.length >= 2 && (
-                    <Button type="button" variant="outline" size="sm" disabled={dirty || bankMutation.isPending} onClick={() => setBanking(bankable)}>
-                      Adicionar avulsas ao banco ({bankable.length})
-                    </Button>
-                  )}
-                  {canBank && bankable.length > 0 && dirty && <p className="text-sm text-muted-foreground">Salve as alterações antes</p>}
-                </div>
-
                 <ol className="space-y-3">
                   {rows.map((row, index) => (
                     <li key={row.key} className="space-y-2.5 rounded-lg border p-3">
@@ -379,6 +300,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                             </Button>
                           ))}
                         </fieldset>
+                        <Badge variant="secondary">Gabarito: {alternativeLetter(row.correctIndex)}</Badge>
                         {!locked && (
                           <Button
                             type="button"
@@ -394,8 +316,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                       </div>
                       <p className="break-words text-sm">{row.statement ?? 'Sem enunciado'}</p>
                       {(() => {
-                        const keyOnly = !row.questionId && !row.statement
-                        const openFields = keyOnly || !row.topicId || correctingKey === row.key
+                        const openFields = !row.topicId || correctingKey === row.key
                         const topic = topics.find((item) => item.id === row.topicId)
                         if (!openFields) {
                           return (
@@ -408,7 +329,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                         }
                         return (
                           <div className="space-y-2">
-                            {!keyOnly && <p className="text-sm text-muted-foreground">Muda só nesta avaliação. O banco continua igual.</p>}
+                            {row.questionId && <p className="text-sm text-muted-foreground">Muda só nesta avaliação. O banco continua igual.</p>}
                             <Select
                               value={row.topicId || null}
                               onValueChange={(value) => updateRow(row.key, { topicId: value ?? '' })}
@@ -424,21 +345,12 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                             </Select>
                             <DifficultyField
                               value={row.difficulty}
-                              optional={keyOnly}
+                              optional={!row.questionId}
                               onChange={(value) => updateRow(row.key, { difficulty: value })}
                             />
                           </div>
                         )
                       })()}
-                      {!row.questionId && row.statement && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {!locked && <Button type="button" variant="outline" size="sm" onClick={() => setEditing(row)}>Editar</Button>}
-                          {canBank && row.id && (
-                            <Button type="button" variant="outline" size="sm" disabled={dirty || bankMutation.isPending} onClick={() => setBanking([row])}>Adicionar ao banco</Button>
-                          )}
-                          {canBank && !row.id && <p className="text-sm text-muted-foreground">Salve para poder adicionar ao banco.</p>}
-                        </div>
-                      )}
                     </li>
                   ))}
                   {rows.length === 0 && <li className="text-sm text-muted-foreground">Nenhuma questão incluída.</li>}
@@ -482,14 +394,6 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
         }}
       />
 
-      {creatingTopic && (
-        <NewTopicDialog
-          subjectId={subjectId}
-          subjectName={subjectOptions.find((subject) => subject.id === subjectId)?.name ?? 'esta disciplina'}
-          onClose={() => setCreatingTopic(false)}
-          onCreated={() => setCreatingTopic(false)}
-        />
-      )}
       {pickingQuestions && (
         <BankQuestionsDialog
           subjectId={subjectId}
@@ -512,34 +416,26 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
           }}
         />
       )}
-      {banking && exam && (
-        <AddToBankDialog
-          questions={banking.flatMap((row) => {
-            const question = exam.questions.find((item) => item.id === row.id)
-            return question ? [question] : []
-          })}
-          pending={bankMutation.isPending}
-          onClose={() => setBanking(null)}
-          onConfirm={(examQuestionIds, shared) => bankMutation.mutate({ examQuestionIds, shared })}
-        />
-      )}
-      {editing && (
-        <StandaloneQuestionDialog
+      {creatingQuestion && (
+        <QuickQuestionDialog
           subjectId={subjectId}
           subjectName={subjectOptions.find((subject) => subject.id === subjectId)?.name ?? 'esta disciplina'}
-          topics={topics}
-          initial={editing === 'new' || !editing.statement || !editing.alternatives || editing.correctIndex === null ? undefined : {
-            topicId: editing.topicId,
-            statement: editing.statement,
-            statementImages: editing.statementImages,
-            alternatives: editing.alternatives,
-            alternativeImages: editing.alternativeImages,
-            correctIndex: editing.correctIndex,
-            explanation: editing.explanation,
-            difficulty: editing.difficulty,
+          onClose={() => setCreatingQuestion(false)}
+          onCreated={(question: Question) => {
+            addRows([{
+              topicId: question.topicId,
+              alternativeCount: question.alternatives.length,
+              correctIndex: question.correctIndex,
+              questionId: question.id,
+              statement: question.statement,
+              statementImages: question.statementImages,
+              alternatives: question.alternatives,
+              alternativeImages: question.alternativeImages,
+              explanation: question.explanation,
+              difficulty: question.difficulty,
+            }])
+            setCreatingQuestion(false)
           }}
-          onClose={() => setEditing(null)}
-          onSave={saveStandalone}
         />
       )}
     </>

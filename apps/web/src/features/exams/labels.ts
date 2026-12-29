@@ -83,8 +83,9 @@ export function shortTopic(topic: { topicCode: string | null; topicName: string 
   return topic.topicCode ? `${topic.topicCode} · ${topic.topicName}` : topic.topicName
 }
 
-export function describeExam(exam: { subjectName: string; serieName: string | null }, questionCount: number, date: string) {
-  return [exam.subjectName, exam.serieName, countOf(questionCount, 'questão', 'questões'), date].filter(Boolean).join(' · ')
+export function describeExam(exam: { subjectName: string; classes: { name: string }[] }, questionCount: number, date: string) {
+  const classes = exam.classes.map((item) => item.name).join(', ')
+  return [exam.subjectName, classes, countOf(questionCount, 'questão', 'questões'), date].filter(Boolean).join(' · ')
 }
 
 /** Compara acertos ou, quando as provas têm tamanhos diferentes, o percentual. */

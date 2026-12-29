@@ -125,8 +125,6 @@ export interface Topic {
   schoolId: string
   subjectId: string
   subjectName: string
-  serieId: string | null
-  serieName: string | null
   code: string | null
   name: string
 }
@@ -139,7 +137,6 @@ export interface Question {
   topicName: string
   subjectId: string
   subjectName: string
-  serieName: string | null
   authorId: string
   authorName: string
   statement: string
@@ -211,8 +208,6 @@ export interface ExamBase {
   title: string
   subjectId: string
   subjectName: string
-  serieId: string | null
-  serieName: string | null
   /** AAAA-MM-DD */
   date: string
   authorId: string | null

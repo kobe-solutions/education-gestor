@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../components/ui/dialog'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
-import { useCreateTopic, useTopicSeries } from '../hooks/useQuestions'
+import { useCreateTopic } from '../hooks/useQuestions'
 import { FilterSelect } from './FilterSelect'
 
 interface NewTopicDialogProps {
@@ -19,8 +19,6 @@ export function NewTopicDialog({ subjectId, subjectName, subjects = [], onClose,
   const [chosenSubjectId, setChosenSubjectId] = useState(subjectId ?? '')
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
-  const [serieId, setSerieId] = useState('')
-  const { data: series = [] } = useTopicSeries()
   const createMutation = useCreateTopic(onCreated)
   const selectedName = subjectName ?? subjects.find((subject) => subject.id === chosenSubjectId)?.name
 
@@ -29,7 +27,7 @@ export function NewTopicDialog({ subjectId, subjectName, subjects = [], onClose,
     // O diálogo pode estar em portal dentro de outro formulário; sem isto o envio sobe e grava a questão.
     event.stopPropagation()
     if (!chosenSubjectId) return
-    createMutation.mutate({ subjectId: chosenSubjectId, serieId: serieId || null, code: code.trim() || null, name: name.trim() })
+    createMutation.mutate({ subjectId: chosenSubjectId, code: code.trim() || null, name: name.trim() })
   }
 
   return (
@@ -62,14 +60,6 @@ export function NewTopicDialog({ subjectId, subjectName, subjects = [], onClose,
             <Label htmlFor="topic-code">Código do descritor (opcional)</Label>
             <Input id="topic-code" value={code} onChange={(event) => setCode(event.target.value)} maxLength={20} placeholder="Ex.: D01" />
           </div>
-          <FilterSelect
-            id="topic-serie"
-            label="Série (opcional)"
-            allLabel="Todas as séries"
-            value={serieId}
-            options={series.map((serie) => ({ value: serie.id, label: `${serie.name} · ${serie.educationLevelName}` }))}
-            onChange={setSerieId}
-          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
             <Button type="submit" disabled={createMutation.isPending || !chosenSubjectId || name.trim().length < 2}>{createMutation.isPending ? 'Criando…' : 'Criar assunto'}</Button>

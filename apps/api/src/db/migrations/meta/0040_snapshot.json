@@ -1,5 +1,5 @@
 {
-  "id": "46a88a25-ce51-4b2f-906e-0f812168fc9e",
+  "id": "f72c2306-8242-47d7-b9fc-6a91f28a4f65",
   "prevId": "1fec9248-82f5-4184-81cc-53c8fda026bd",
   "version": "7",
   "dialect": "postgresql",
@@ -2244,12 +2244,6 @@
         },
         "explanation": {
           "name": "explanation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "difficulty": {
-          "name": "difficulty",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5786,12 +5780,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "serie_id": {
-          "name": "serie_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "code": {
           "name": "code",
           "type": "text",
@@ -5840,6 +5828,61 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "topics_school_subject_name_unique": {
+          "name": "topics_school_subject_name_unique",
+          "columns": [
+            {
+              "expression": "school_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "topics_school_subject_code_unique": {
+          "name": "topics_school_subject_code_unique",
+          "columns": [
+            {
+              "expression": "school_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"code\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"topics\".\"code\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5867,19 +5910,6 @@
             "id"
           ],
           "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "topics_serie_id_series_id_fk": {
-          "name": "topics_serie_id_series_id_fk",
-          "tableFrom": "topics",
-          "tableTo": "series",
-          "columnsFrom": [
-            "serie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -5938,12 +5968,6 @@
         },
         "explanation": {
           "name": "explanation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "difficulty": {
-          "name": "difficulty",
           "type": "text",
           "primaryKey": false,
           "notNull": false

@@ -7,7 +7,7 @@ import { QuestionsPage } from '../../../features/questions/pages/QuestionsPage'
 function makeQuestion(overrides: Partial<Question>): Question {
   return {
     id: 'q-1', schoolId: 'school-1', topicId: 't-1', topicCode: 'D01', topicName: 'Inferência',
-    subjectId: 's-1', subjectName: 'Português', serieName: null, authorId: 'teacher-1', authorName: 'Ana',
+    subjectId: 's-1', subjectName: 'Português', authorId: 'teacher-1', authorName: 'Ana',
     statement: 'Enunciado', statementImages: [], alternatives: ['Um', 'Dois'], alternativeImages: [null, null], correctIndex: 0, explanation: null, difficulty: null, shared: true,
     createdAt: '2026-12-25T12:00:00Z', updatedAt: '2026-12-25T12:00:00Z', ...overrides,
   }

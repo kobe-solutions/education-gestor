@@ -8,16 +8,14 @@ export const PAGE_SIZE = 20
 export function useExamList(options: { hasResults?: true } = {}) {
   const [kind, setKind] = useState<ExamKind | ''>('')
   const [subjectId, setSubjectId] = useState('')
-  const [serieId, setSerieId] = useState('')
   const [classId, setClassId] = useState('')
   const [page, setPage] = useState(1)
-  useEffect(() => setPage(1), [kind, subjectId, serieId, classId])
+  useEffect(() => setPage(1), [kind, subjectId, classId])
 
   const query = useExams({
     ...options,
     kind: kind || undefined,
     subjectId: subjectId || undefined,
-    serieId: serieId || undefined,
     classId: classId || undefined,
     page,
     limit: PAGE_SIZE,
@@ -35,8 +33,8 @@ export function useExamList(options: { hasResults?: true } = {}) {
     total: data?.total ?? 0,
     page,
     setPage,
-    hasFilters: !!(kind || subjectId || serieId || classId),
-    filters: { kind, setKind, subjectId, setSubjectId, serieId, setSerieId, classId, setClassId },
+    hasFilters: !!(kind || subjectId || classId),
+    filters: { kind, setKind, subjectId, setSubjectId, classId, setClassId },
   }
 }
 

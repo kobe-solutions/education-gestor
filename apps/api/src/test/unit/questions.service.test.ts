@@ -30,7 +30,8 @@ beforeEach(() => vi.resetAllMocks())
 
 describe('questions services', () => {
   it('cria a questão em nome do professor e da escola', async () => {
-    vi.mocked(repository.findTopicRepository).mockResolvedValue({ id: 'topic-id' } as never)
+    vi.mocked(repository.findTopicRepository).mockResolvedValue({ id: 'topic-id', subjectId: 'subject-id' } as never)
+    vi.mocked(repository.teacherTeachesSubjectRepository).mockResolvedValue(true)
     vi.mocked(repository.createQuestionRepository).mockResolvedValue({ id: 'question-id' })
     vi.mocked(repository.findQuestionRepository).mockResolvedValue({ id: 'question-id' } as never)
 
@@ -72,18 +73,28 @@ describe('questions services', () => {
   })
 
   it('valida disciplina, série e duplicidade ao criar assunto', async () => {
-    const topic = { subjectId: 'subject-id', serieId: 'serie-id', code: 'D01', name: 'Inferência' }
+    const topic = { subjectId: 'subject-id', code: 'D01', name: 'Inferência' }
 
     vi.mocked(repository.subjectExistsRepository).mockResolvedValue(false)
     await expect(createTopicService(schoolId, topic)).rejects.toThrow('Subject not found')
 
     vi.mocked(repository.subjectExistsRepository).mockResolvedValue(true)
-    vi.mocked(repository.serieExistsRepository).mockResolvedValue(false)
-    await expect(createTopicService(schoolId, topic)).rejects.toThrow('Serie not found')
-
-    vi.mocked(repository.serieExistsRepository).mockResolvedValue(true)
     vi.mocked(repository.findDuplicateTopicRepository).mockResolvedValue({ id: 'other' })
     await expect(createTopicService(schoolId, topic)).rejects.toThrow('Topic already exists')
     expect(repository.createTopicRepository).not.toHaveBeenCalled()
   })
+
+  it.each(['topics_school_subject_name_unique', 'topics_school_subject_code_unique'])(
+    'converte colisão concorrente no índice %s em conflito de assunto', async (constraint) => {
+    vi.mocked(repository.subjectExistsRepository).mockResolvedValue(true)
+    vi.mocked(repository.findDuplicateTopicRepository).mockResolvedValue(undefined as never)
+    vi.mocked(repository.createTopicRepository).mockRejectedValue({
+      code: '23505',
+      constraint,
+    })
+
+    await expect(createTopicService(schoolId, { subjectId: 'subject-id', name: 'Inferência' }))
+      .rejects.toThrow('Topic already exists')
+    },
+  )
 })

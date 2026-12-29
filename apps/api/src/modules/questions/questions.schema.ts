@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 export const createTopicSchema = z.object({
   subjectId: z.string().uuid('Disciplina inválida'),
-  serieId: z.string().uuid('Série inválida').nullable().optional(),
   code: z.string().trim().max(20).nullable().optional(),
   name: z.string().trim().min(2, 'Informe o assunto').max(160),
 })

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type ApiSuccessResponse } from '../../../lib/api'
+import { useSchoolKey } from '../../../lib/useSchoolKey'
 import type { EducationLevel } from '../../educationLevels/hooks/useEducationLevels'
 
 export interface Serie {
@@ -31,6 +32,15 @@ export function useSeries(educationLevelId?: string) {
       const res = await api.get<ApiSuccessResponse<Serie[]>>(`/series${params}`)
       return res.data.data
     },
+  })
+}
+
+export function useSeriesOptions() {
+  const { schoolKey, enabled } = useSchoolKey()
+  return useQuery({
+    queryKey: ['series', schoolKey, 'options'],
+    queryFn: async () => (await api.get<ApiSuccessResponse<{ id: string; name: string; educationLevelName: string }[]>>('/series/options')).data.data,
+    enabled,
   })
 }
 

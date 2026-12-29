@@ -45,7 +45,6 @@ describe('banco de questões', () => {
     expect(service.createQuestionService).toHaveBeenCalledWith('school-id', 'professor-id', {
       ...body,
       statementImages: [],
-      alternativeImages: [null, null],
       shared: false,
     })
   })

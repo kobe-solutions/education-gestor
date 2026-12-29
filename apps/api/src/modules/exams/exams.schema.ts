@@ -13,7 +13,7 @@ const examQuestionSchema = z
     alternativeCount: z.number().int().min(2).max(5),
     correctIndex: z.number().int().min(0),
     questionId: z.string().uuid().nullable().default(null),
-    // Texto das questões avulsas; o das questões do banco é copiado de lá.
+    // Mantido para avaliações antigas; questões novas completas vêm do banco.
     statement: z.string().trim().min(3, 'Informe o enunciado').max(8000).nullable().default(null),
     statementImages: z.array(questionImageUrl).max(8).nullable().default(null),
     alternatives: z.array(z.string().trim().min(1, 'Preencha a alternativa').max(1000)).min(2).max(5).nullable().default(null),
@@ -49,7 +49,6 @@ export const saveExamSchema = z
     kind: examKind,
     title: z.string().trim().min(2, 'Informe o título').max(160),
     subjectId: z.string().uuid('Disciplina inválida'),
-    serieId: z.string().uuid('Série inválida').nullable().default(null),
     date: z.string().date('Data inválida'),
     criticalMin: percentage.default(25),
     intermediateMin: percentage.default(50),
@@ -94,12 +93,6 @@ export const saveExamAnswersSchema = z.object({
     .refine((students) => isUnique(students.map((student) => student.studentId)), { message: 'Aluno repetido' }),
 })
 
-export const addToBankSchema = z.object({
-  examQuestionIds: z.array(z.string().uuid()).min(1, 'Escolha ao menos uma questão').max(100)
-    .refine(isUnique, { message: 'Questão repetida' }),
-  shared: z.boolean().default(false),
-})
-
 export const examParamsSchema = z.object({ id: z.string().uuid('Prova inválida') })
 export const examClassParamsSchema = examParamsSchema.extend({ classId: z.string().uuid('Turma inválida') })
 export const examStudentParamsSchema = z.object({ studentId: z.string().uuid('Aluno inválido') })
@@ -121,7 +114,6 @@ export const listExamsQuerySchema = z.object({
   /** Só avaliações com lançamento em turma que a pessoa pode ver */
   hasResults: z.literal('true').optional(),
   subjectId: z.string().uuid().optional(),
-  serieId: z.string().uuid().optional(),
   classId: z.string().uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -129,7 +121,6 @@ export const listExamsQuerySchema = z.object({
 
 export type SaveExamInput = z.infer<typeof saveExamSchema>
 export type SaveExamQuestionInput = SaveExamInput['questions'][number]
-export type AddToBankInput = z.infer<typeof addToBankSchema>
 export type SaveExamAnswersInput = z.infer<typeof saveExamAnswersSchema>
 export type ListExamsQuery = z.infer<typeof listExamsQuerySchema>
 export type CompareExamsQuery = z.infer<typeof compareExamsQuerySchema>

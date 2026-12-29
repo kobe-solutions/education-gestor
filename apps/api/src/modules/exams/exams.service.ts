@@ -1,6 +1,6 @@
 import type { Exam, ExamQuestion, ExamSummary } from '@education-gestor/types'
 import { assertQuestionImageUrls } from '../questions/questions.images'
-import { createQuestionRepository, serieExistsRepository, subjectExistsRepository } from '../questions/questions.repository'
+import { subjectExistsRepository } from '../questions/questions.repository'
 import {
   correctExamQuestionRepository,
   countExamQuestionsRepository,
@@ -10,7 +10,6 @@ import {
   findExamRepository,
   findSchoolClassIdsRepository,
   findSubjectTopicIdsRepository,
-  linkExamQuestionRepository,
   listEnrolledStudentsRepository,
   listExamClassesRepository,
   listExamQuestionsRepository,
@@ -24,7 +23,7 @@ import {
   type ExamQuestionData,
 } from './exams.repository'
 import { summarizeLevels } from './exams.calculations'
-import type { AddToBankInput, ListExamsQuery, SaveExamInput, SaveExamQuestionInput } from './exams.schema'
+import type { ListExamsQuery, SaveExamInput, SaveExamQuestionInput } from './exams.schema'
 
 type CanTeach = (classId: string, subjectId: string) => boolean
 
@@ -113,7 +112,6 @@ function toExamData(input: SaveExamInput): ExamData {
 async function ensureReferences(schoolId: string, input: SaveExamInput) {
   const topicIds = [...new Set(input.questions.map((question) => question.topicId))]
   if (!(await subjectExistsRepository(schoolId, input.subjectId))) throw new Error('Subject not found')
-  if (input.serieId && !(await serieExistsRepository(schoolId, input.serieId))) throw new Error('Serie not found')
   if ((await findSchoolClassIdsRepository(schoolId, input.classIds)).length !== input.classIds.length) {
     throw new Error('Class not found')
   }
@@ -122,7 +120,7 @@ async function ensureReferences(schoolId: string, input: SaveExamInput) {
   }
 }
 
-/** Questões do banco são copiadas ao entrar na avaliação e mantêm a cópia; as outras usam o texto enviado. */
+/** Questões do banco são copiadas para a avaliação; textos antigos são preservados ao editar. */
 async function buildQuestions(
   schoolId: string,
   inputs: SaveExamQuestionInput[],
@@ -131,6 +129,9 @@ async function buildQuestions(
 ): Promise<ExamQuestionData[]> {
   const current = new Map(existing.map((question) => [question.id, question]))
   if (inputs.some((input) => input.id && !current.has(input.id))) throw new Error('Question not found')
+  if (inputs.some((input) => !input.questionId && !input.id && (input.statement !== null || input.alternatives !== null))) {
+    throw new Error('Question must come from the bank')
+  }
 
   const keepsCopy = (input: SaveExamQuestionInput) =>
     !!input.id && !!input.questionId && current.get(input.id)?.questionId === input.questionId
@@ -139,7 +140,9 @@ async function buildQuestions(
   if (bankIds.some((id) => !bank.has(id))) throw new Error('Question not found')
 
   return inputs.map((input, index) => {
-    const source = !input.questionId ? input : keepsCopy(input) ? current.get(input.id!) : bank.get(input.questionId)
+    const source = !input.questionId
+      ? input.id ? current.get(input.id) : input
+      : keepsCopy(input) ? current.get(input.id!) : bank.get(input.questionId)
     const alternatives = source?.alternatives ?? null
     if (alternatives && alternatives.length !== input.alternativeCount) throw new Error('Invalid alternative count')
     const rawAlternativeImages = source?.alternativeImages ?? []
@@ -150,8 +153,8 @@ async function buildQuestions(
       ...(input.id && { id: input.id }),
       number: index + 1,
       topicId: input.topicId,
-      alternativeCount: input.alternativeCount,
-      correctIndex: input.correctIndex,
+      alternativeCount: alternatives?.length ?? input.alternativeCount,
+      correctIndex: source?.correctIndex ?? input.correctIndex,
       questionId: input.questionId,
       statement: source?.statement ?? null,
       statementImages: source?.statementImages ?? [],
@@ -246,51 +249,6 @@ export async function updateExamService(schoolId: string, id: string, input: Sav
     await replaceExamQuestionsRepository(tx, schoolId, id, questions)
   })
   return getExamService(schoolId, id, viewerTeacherId)
-}
-
-/** Cria no banco as questões avulsas já salvas. Só o professor autor pode, porque o banco exige um professor. */
-export async function addExamQuestionsToBankService(
-  schoolId: string,
-  id: string,
-  input: AddToBankInput,
-  viewerTeacherId?: string,
-) {
-  const visible = await getExamService(schoolId, id, viewerTeacherId)
-  if (!viewerTeacherId || visible.authorId !== viewerTeacherId) throw new Error('Only the author can add to bank')
-
-  const questionIds = await withLockedExamRepository(schoolId, id, async (tx) => {
-    const existing = new Map((await listExamQuestionsRepository(schoolId, [id], tx)).map((question) => [question.id, question]))
-    const created: string[] = []
-    for (const examQuestionId of input.examQuestionIds) {
-      const question = existing.get(examQuestionId)
-      if (!question) throw new Error('Question not found')
-      if (question.questionId) throw new Error('Question already in bank')
-      if (!question.statement || !question.alternatives) throw new Error('Question has no text')
-      const {
-        topicId, statement, statementImages, alternatives, alternativeImages, correctIndex, explanation, difficulty,
-      } = question
-      const bankQuestion = await createQuestionRepository(
-        {
-          schoolId,
-          authorId: viewerTeacherId,
-          topicId,
-          statement,
-          statementImages: statementImages ?? [],
-          alternatives,
-          alternativeImages: alternativeImages ?? [],
-          correctIndex,
-          explanation,
-          difficulty,
-          shared: input.shared,
-        },
-        tx,
-      )
-      await linkExamQuestionRepository(tx, schoolId, examQuestionId, bankQuestion.id)
-      created.push(bankQuestion.id)
-    }
-    return created
-  })
-  return { exam: await getExamService(schoolId, id, viewerTeacherId), questionIds }
 }
 
 export async function deleteExamService(schoolId: string, id: string, viewerTeacherId?: string) {
