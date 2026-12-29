@@ -233,6 +233,20 @@
   --badge-info-fg: hsl(217 91% 40%);
   --badge-info-bg: hsl(217 91% 95%);
 
+  /* Níveis das provas: barra (com texto branco), fundo claro e texto sobre ele */
+  --level-very-critical: #b42323;
+  --level-very-critical-bg: #fde8e8;
+  --level-very-critical-fg: #991b1b;
+  --level-critical: #a85f00;
+  --level-critical-bg: #fef3c7;
+  --level-critical-fg: #8a4300;
+  --level-intermediate: #2a8a4e;
+  --level-intermediate-bg: #e1f7e8;
+  --level-intermediate-fg: #14652f;
+  --level-adequate: #185fa5;
+  --level-adequate-bg: #e4f0fb;
+  --level-adequate-fg: #0c447c;
+
   /* Sidebar */
   --sidebar-background: 0 0% 100%;
   --sidebar-foreground: 210 28% 18%;
@@ -285,6 +299,19 @@
   --badge-danger-bg: hsl(0 84% 18%);
   --badge-info-fg: hsl(217 91% 65%);
   --badge-info-bg: hsl(217 91% 18%);
+
+  --level-very-critical: #c93a3a;
+  --level-very-critical-bg: #4a1d1d;
+  --level-very-critical-fg: #fbb4b4;
+  --level-critical: #a85f00;
+  --level-critical-bg: #45300c;
+  --level-critical-fg: #fbd38d;
+  --level-intermediate: #2a8a4e;
+  --level-intermediate-bg: #143a24;
+  --level-intermediate-fg: #9ae6b4;
+  --level-adequate: #2f78c0;
+  --level-adequate-bg: #173a5c;
+  --level-adequate-fg: #a9d2f7;
 
   --gradient-hero: linear-gradient(180deg, hsl(210, 26%, 14%) 0%, hsl(210, 30%, 9%) 100%);
   --gradient-card: hsl(210, 26%, 13%);

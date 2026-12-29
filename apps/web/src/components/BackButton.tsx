@@ -39,6 +39,11 @@ function resolveFallback(pathname: string, role?: string) {
   if (pathname.startsWith('/scheduling')) return '/scheduling'
   if (pathname === '/grades' || pathname === '/attendance') return '/academic'
   if (pathname === '/lesson-records') return role === 'professor' ? '/professor' : '/academic'
+  if (pathname === '/pedagogical') return role === 'professor' ? '/professor' : '/'
+  if (pathname === '/questions' || pathname === '/activities' || pathname === '/exams') return '/pedagogical'
+  if (pathname.startsWith('/questions')) return '/questions'
+  if (pathname.startsWith('/activities')) return '/activities'
+  if (pathname.startsWith('/exams')) return '/exams'
   if (pathname === '/school-events') return '/'
   if (pathname.startsWith('/dashboard')) return '/'
 
@@ -68,6 +73,7 @@ export function BackButton({ fallback, label = 'Voltar', className, role }: Back
     <Button
       variant="ghost"
       size="icon"
+      data-leaves-page
       aria-label={label}
       title={label}
       className={cn('size-10 shrink-0', className)}

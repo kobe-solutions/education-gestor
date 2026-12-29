@@ -24,6 +24,13 @@ import { schools } from '../db/schema/schools'
 import { admins } from '../db/schema/admins'
 import { demands } from '../db/schema/demands'
 import { lessonRecords } from '../db/schema/lessonRecords'
+import { examAnswers } from '../db/schema/examAnswers'
+import { examParticipations } from '../db/schema/examParticipations'
+import { examQuestions } from '../db/schema/examQuestions'
+import { examClasses } from '../db/schema/examClasses'
+import { exams } from '../db/schema/exams'
+import { questions } from '../db/schema/questions'
+import { topics } from '../db/schema/topics'
 import { secretariaSchools, secretarias } from '../db/schema/secretarias'
 
 // Ordem respeitando FKs (filhos antes dos pais)
@@ -32,6 +39,13 @@ const TABELAS = [
   { nome: 'attendances', tabela: attendances },
   { nome: 'grades', tabela: grades },
   { nome: 'lesson_records', tabela: lessonRecords },
+  { nome: 'exam_answers', tabela: examAnswers },
+  { nome: 'exam_participations', tabela: examParticipations },
+  { nome: 'exam_questions', tabela: examQuestions },
+  { nome: 'exam_classes', tabela: examClasses },
+  { nome: 'exams', tabela: exams },
+  { nome: 'questions', tabela: questions },
+  { nome: 'topics', tabela: topics },
   { nome: 'assessments', tabela: assessments },
   { nome: 'period_grade_configs', tabela: periodGradeConfigs },
   { nome: 'timetable_slots', tabela: timetableSlots },

@@ -58,6 +58,9 @@ function handleSchoolClassError(
         : 'O aluno já está matriculado em uma turma.'
       return errorHandler(reply, message, 409)
     }
+    if (error.message.includes('violates foreign key constraint')) {
+      return errorHandler(reply, 'Esta turma tem registros vinculados, como provas e resultados, e não pode ser excluída.', 409)
+    }
   }
 
   return errorHandler(reply, 'Erro interno no servidor.', 500)

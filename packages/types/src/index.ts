@@ -120,6 +120,298 @@ export interface StudentWarning {
   createdAt: string
 }
 
+export interface Topic {
+  id: string
+  schoolId: string
+  subjectId: string
+  subjectName: string
+  serieId: string | null
+  serieName: string | null
+  code: string | null
+  name: string
+}
+
+export interface Question {
+  id: string
+  schoolId: string
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  subjectId: string
+  subjectName: string
+  serieName: string | null
+  authorId: string
+  authorName: string
+  statement: string
+  statementImages: string[]
+  alternatives: string[]
+  alternativeImages: (string | null)[]
+  /** Posição da alternativa correta em `alternatives` (0 = A) */
+  correctIndex: number
+  explanation: string | null
+  /** Nulo = não informada */
+  difficulty: QuestionDifficulty | null
+  shared: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
+
+export interface TopicSummary extends Topic {
+  questionCounts: Record<QuestionDifficulty | 'unset', number>
+}
+
+export interface ExamDifficultyResult {
+  /** Nulo reúne as questões sem dificuldade informada */
+  difficulty: QuestionDifficulty | null
+  questionCount: number
+  correct: number
+  total: number
+  percent: number | null
+}
+
+export type ExamLevel = 'very_critical' | 'critical' | 'intermediate' | 'adequate'
+/** `mock_exam`: simulado; `activity`: atividade */
+export type ExamKind = 'mock_exam' | 'activity'
+export type ExamAnswerStatus = 'answered' | 'blank' | 'invalid'
+/** `pending`: aluno da turma ainda sem lançamento */
+export type ExamStudentStatus = 'present' | 'absent' | 'pending'
+
+export interface ExamClass {
+  id: string
+  name: string
+  /** Falso quando o professor não leciona a disciplina da prova nesta turma */
+  canAccess: boolean
+  hasAnswers: boolean
+}
+
+export interface ExamQuestion {
+  id: string
+  number: number
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  alternativeCount: number
+  /** Posição da alternativa correta (0 = A) */
+  correctIndex: number
+  questionId: string | null
+  statement: string | null
+  statementImages: string[]
+  alternatives: string[] | null
+  alternativeImages: (string | null)[]
+  explanation: string | null
+  /** Nulo = não informada */
+  difficulty: QuestionDifficulty | null
+}
+
+export interface ExamBase {
+  id: string
+  kind: ExamKind
+  title: string
+  subjectId: string
+  subjectName: string
+  serieId: string | null
+  serieName: string | null
+  /** AAAA-MM-DD */
+  date: string
+  authorId: string | null
+  authorName: string | null
+  criticalMin: number
+  intermediateMin: number
+  adequateMin: number
+}
+
+export interface ExamLevelSummary {
+  present: number
+  levels: Record<ExamLevel, number>
+  /** Média do percentual de acertos dos presentes; nulo sem respostas */
+  percent: number | null
+}
+
+export interface ExamClassSummary extends ExamLevelSummary {
+  id: string
+  name: string
+  /** Alunos da turma, com ou sem lançamento */
+  total: number
+  absent: number
+}
+
+export interface ExamSummary extends ExamBase {
+  classes: ExamClassSummary[]
+  questionCount: number
+  canEdit: boolean
+}
+
+export interface Exam extends ExamBase {
+  classes: ExamClass[]
+  questions: ExamQuestion[]
+  hasAnswers: boolean
+  canEdit: boolean
+}
+
+export interface ExamAnswer {
+  examQuestionId: string
+  status: ExamAnswerStatus
+  selectedIndex: number | null
+}
+
+export interface ExamStudentAnswers {
+  studentId: string
+  studentName: string
+  status: ExamStudentStatus
+  answers: ExamAnswer[]
+}
+
+export interface ExamScore {
+  correct: number
+  total: number
+  blank: number
+  invalid: number
+  percent: number
+  grade: number
+  level: ExamLevel
+}
+
+export interface ExamTopicResult {
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  questionCount: number
+  correct: number
+  total: number
+  /** Nulo quando nenhum aluno presente tem respostas */
+  percent: number | null
+}
+
+export interface ExamStudentResult extends ExamStudentAnswers {
+  classId: string
+  className: string
+  /** Nulo para ausentes e alunos sem lançamento */
+  score: ExamScore | null
+  /** Resultado na prova anterior da turma; nulo se o aluno não a fez */
+  previous: { correct: number; total: number } | null
+}
+
+export interface ExamQuestionResult extends ExamQuestion {
+  correct: number
+  percent: number | null
+  /** Quantos alunos marcaram cada alternativa, na ordem das letras */
+  optionCounts: number[]
+  blank: number
+  invalid: number
+}
+
+export interface ExamHistoryItem extends ExamLevelSummary {
+  id: string
+  title: string
+  date: string
+}
+
+export interface ExamEvolutionExamSnapshot {
+  id: string
+  title: string
+  date: string
+  kind: ExamKind
+  subjectName: string
+  questionCount: number
+  summary: ExamResults['summary']
+  topics: ExamTopicResult[]
+  difficulties: ExamDifficultyResult[]
+}
+
+export interface ExamEvolutionStudentPoint {
+  examId: string
+  status: ExamStudentStatus
+  correct: number | null
+  total: number | null
+  percent: number | null
+  grade: number | null
+  level: ExamLevel | null
+}
+
+export interface ExamEvolutionStudentRow {
+  studentId: string
+  studentName: string
+  exams: ExamEvolutionStudentPoint[]
+  /** Diferença em pontos percentuais entre o primeiro e o último simulado com presença */
+  deltaPercent: number | null
+}
+
+export interface ExamEvolutionTopicPoint {
+  examId: string
+  percent: number | null
+  correct: number
+  total: number
+}
+
+export interface ExamEvolutionTopicRow {
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  exams: ExamEvolutionTopicPoint[]
+}
+
+export interface ExamEvolutionComparison {
+  classId: string
+  className: string
+  exams: ExamEvolutionExamSnapshot[]
+  students: ExamEvolutionStudentRow[]
+  topics: ExamEvolutionTopicRow[]
+}
+
+export interface ExamResults {
+  classId: string
+  summary: {
+    present: number
+    absent: number
+    pending: number
+    /** Alunos com menos de 50% de acertos, sejam quais forem as faixas da prova */
+    belowHalf: number
+    blankAnswers: number
+    averageGrade: number | null
+    averagePercent: number | null
+    levels: Record<ExamLevel, number>
+  }
+  /** Avaliações do mesmo tipo, turma, disciplina e série, da mais antiga até esta */
+  history: ExamHistoryItem[]
+  questions: ExamQuestionResult[]
+  topics: ExamTopicResult[]
+  difficulties: ExamDifficultyResult[]
+  students: ExamStudentResult[]
+}
+
+/** `wrong` e `correct` só aparecem quando o aluno fez uma única prova */
+export type TopicProgressGroup = 'relearn' | 'regressed' | 'recovered' | 'mastered' | 'not_compared' | 'wrong' | 'correct'
+
+export interface StudentTopicComparison {
+  /** Os dois últimos simulados feitos, do mais antigo para o mais recente; vazio em atividades */
+  examIds: string[]
+  singleQuestionPerTopic: boolean
+  topics: { topicId: string; topicCode: string | null; topicName: string; group: TopicProgressGroup }[]
+}
+
+export interface StudentExamHistory {
+  student: { id: string; name: string }
+  /** Prova e turma de onde vêm a disciplina e a ordem dos alunos; nulo sem nenhuma prova */
+  context: { examId: string; kind: ExamKind; subjectId: string; subjectName: string; classId: string | null; className: string | null } | null
+  previousStudentId: string | null
+  nextStudentId: string | null
+  /** Disciplinas em que o aluno tem provas, com a prova mais recente de cada uma */
+  subjects: { id: string; name: string; examId: string }[]
+  /** Tipos que o aluno tem na disciplina, com a avaliação mais recente de cada um */
+  kinds: { kind: ExamKind; examId: string }[]
+  /** Avaliações da disciplina e do tipo do contexto, da mais antiga para a mais recente */
+  exams: (ExamBase & {
+    className: string
+    status: 'present' | 'absent'
+    score: ExamScore | null
+    questions: ExamQuestion[]
+    answers: ExamAnswer[]
+  })[]
+  comparison: StudentTopicComparison
+}
+
 export interface StudentOccurrence {
   id: string
   schoolId: string

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  Activity, BookOpen, Building2, CalendarCheck, CalendarClock, CalendarDays, ChartNoAxesColumn, ClipboardList, Keyboard, ScanFace, ShieldAlert,
+  Activity, BookOpen, Building2, CalendarCheck, CalendarClock, CalendarDays, ChartNoAxesColumn, ClipboardList, Keyboard, Library, ScanFace, ShieldAlert,
   DollarSign, GraduationCap, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, School,
   ScanLine, Sun, TrendingUp, Users, X,
 } from 'lucide-react'
@@ -38,9 +38,11 @@ const navItems: NavItem[] = [
   { to: '/facial', label: 'Reconhecimento facial', icon: ScanFace, roles: ['gestor'], matchPaths: ['/facial'] },
   { to: '/omr', label: 'Leitura de gabarito', icon: ScanLine, roles: ['gestor', 'secretaria', 'professor'], matchPaths: ['/omr'] },
   { to: '/academic', label: 'Acadêmico', icon: BookOpen, roles: ['gestor', 'secretaria'], matchPaths: ['/academic', '/classes', '/structure', '/education-levels', '/series', '/scheduling', '/academic-years', '/academic-periods', '/class-periods', '/subjects', '/grades', '/attendance', '/lesson-records', '/dashboard/registration-status', '/student-discipline'] },
+  { to: '/pedagogical', label: 'Acompanhamento pedagógico', icon: Library, roles: ['gestor'], matchPaths: ['/pedagogical', '/questions', '/activities', '/exams'] },
   { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['gestor'], matchPaths: ['/school-events'] },
   { to: '/professor/classes', label: 'Minhas turmas', icon: GraduationCap, roles: ['professor'], matchPaths: ['/professor/classes', '/classes'] },
   { to: '/lesson-records', label: 'Registro de aulas', icon: ClipboardList, roles: ['professor'], matchPaths: ['/lesson-records'] },
+  { to: '/pedagogical', label: 'Acompanhamento pedagógico', icon: Library, roles: ['professor'], matchPaths: ['/pedagogical', '/questions', '/activities', '/exams'] },
   { to: '/professor/grades', label: 'Notas', icon: ChartNoAxesColumn, roles: ['professor'], matchPaths: ['/professor/grades'] },
   { to: '/professor/performance', label: 'Desempenho', icon: TrendingUp, roles: ['professor'], matchPaths: ['/professor/performance'] },
   { to: '/professor/attendance', label: 'Frequência', icon: CalendarCheck, roles: ['professor'], matchPaths: ['/professor/attendance'] },
