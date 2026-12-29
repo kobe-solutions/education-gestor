@@ -140,10 +140,10 @@ function visibleTo(viewerTeacherId?: string) {
 /** Escopo na listagem: `all` = minhas questões ∪ compartilhadas de outros professores. */
 export function teacherQuestionScopeCondition(scope: ListQuestionsQuery['scope'], viewerTeacherId: string): SQL {
   const mine = eq(questions.authorId, viewerTeacherId)
-  const sharedFromColleagues = and(ne(questions.authorId, viewerTeacherId), eq(questions.shared, true))
+  const sharedFromColleagues = and(ne(questions.authorId, viewerTeacherId), eq(questions.shared, true))!
   if (scope === 'mine') return mine
   if (scope === 'shared') return sharedFromColleagues
-  return or(mine, sharedFromColleagues)
+  return or(mine, sharedFromColleagues)!
 }
 
 export async function listQuestionsRepository(
@@ -163,7 +163,7 @@ export async function listQuestionsRepository(
   else if (query.difficulty) conditions.push(eq(questions.difficulty, query.difficulty))
   if (query.search) {
     const term = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`
-    conditions.push(or(ilike(questions.statement, term), ilike(topics.name, term), ilike(topics.code, term)))
+    conditions.push(or(ilike(questions.statement, term), ilike(topics.name, term), ilike(topics.code, term))!)
   }
   const where = and(...conditions)
 

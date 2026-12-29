@@ -28,7 +28,7 @@ export function assertQuestionImageUrls(urls: (string | null | undefined)[], sch
   }
 }
 
-export function prepareQuestionImages(input: SaveQuestionInput): Pick<SaveQuestionInput, 'statementImages' | 'alternativeImages'> {
+export function prepareQuestionImages(input: SaveQuestionInput): { statementImages: string[]; alternativeImages: (string | null)[] } {
   const statementImages = input.statementImages ?? []
   const alternativeImages = input.alternatives.map((_, index) => input.alternativeImages?.[index] ?? null)
   return { statementImages, alternativeImages }

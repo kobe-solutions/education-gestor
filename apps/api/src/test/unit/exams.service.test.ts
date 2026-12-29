@@ -25,7 +25,7 @@ const question = {
   examId: 'exam-id', id: 'eq-1', number: 1, topicId: 'topic-1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 2,
   correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: null, difficulty: null,
 }
-const noText = { statement: null, statementImages: null, alternatives: null, alternativeImages: null, explanation: null }
+const noText = { statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null }
 const ownText = { statement: 'Quanto é 1 + 1?', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: 'Some.' }
 const input = {
   kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', serieId: null, date: '2026-12-01',
@@ -233,7 +233,14 @@ describe('levar questões avulsas para o banco', () => {
 describe('edição da prova', () => {
   it('mantém a cópia da questão mesmo que a original tenha mudado', async () => {
     vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
-      { id: 'bank-1', statement: 'Texto novo no banco', alternatives: ['1', '2'], explanation: null },
+      {
+        id: 'bank-1',
+        statement: 'Texto novo no banco',
+        statementImages: [],
+        alternatives: ['1', '2'],
+        alternativeImages: [],
+        explanation: null,
+      },
     ])
     await updateExamService(schoolId, 'exam-id', input, teacherId)
     expect(repository.findBankQuestionsRepository).toHaveBeenCalledWith(schoolId, [], teacherId)
