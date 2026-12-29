@@ -529,7 +529,7 @@ export interface SchoolClass {
   serie: { id: string; name: string; educationLevel: { id: string; name: string; type: string } | null } | null
   academicYear: { id: string; name: string; year: number } | null
   teachers: { id: string; name: string; email: string; role: string }[]
-  students: { id: string; name: string; enrollmentCode: string }[]
+  students: { id: string; name: string; enrollmentCode: string; studentNumber: number }[]
   createdAt: string
   updatedAt: string
 }
@@ -826,4 +826,87 @@ export interface FacialRecognitionResult {
   localDate?: string
   distance?: number | null
   margin?: number | null
+}
+
+export type OmrAnswerState = 'marcada' | 'branco' | 'multipla' | 'duvidosa'
+
+export interface OmrAnswer {
+  question: number
+  state: OmrAnswerState
+  choice: string | null
+  candidates: string[]
+  scores: Record<string, number>
+  score: number
+  margin: number
+}
+
+export interface OmrAttendanceDigit {
+  position: number
+  state: OmrAnswerState
+  choice: string | null
+  candidates: string[]
+  scores: Record<string, number>
+  score: number
+  margin: number
+}
+
+export interface OmrQrResult {
+  state: string
+  payload: Record<string, unknown> | null
+}
+
+export interface OmrPreflightResult {
+  markers: number[]
+  expected_markers: number[]
+  all_markers_visible: boolean
+  laplacian_variance: number
+}
+
+export interface OmrStudentMatch {
+  status: 'matched' | 'attendance_unreadable' | 'student_not_found'
+  student_number: number | null
+  student: {
+    id: string
+    name: string
+    student_number: number
+    enrollment_code: string | null
+  } | null
+}
+
+export type OmrGradeStatus =
+  | 'saved'
+  | 'missing_answer_key'
+  | 'student_not_matched'
+  | 'layout_mismatch'
+  | 'error'
+
+export interface OmrGradeAssimilation {
+  status: OmrGradeStatus
+  value: number | null
+  assessment_id: string
+  student_id: string | null
+}
+
+export interface OmrReadResult {
+  status: string
+  review_reasons: string[]
+  layout_id: string
+  markers: number[]
+  quality: Record<string, unknown>
+  qr: OmrQrResult
+  attendance: {
+    value: number | null
+    digits: OmrAttendanceDigit[]
+  }
+  answers: OmrAnswer[]
+  audit?: Record<string, unknown>
+  score?: {
+    value: number | null
+    max: number
+    provisional: boolean
+  }
+  correct_count?: number
+  overlay_png_base64?: string
+  student_match?: OmrStudentMatch
+  grade?: OmrGradeAssimilation
 }

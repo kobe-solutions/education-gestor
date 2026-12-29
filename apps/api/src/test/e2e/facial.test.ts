@@ -189,6 +189,32 @@ describe('cadastro facial de alunos', () => {
     expect(response.json().error).not.toContain('Secret engine')
     expect(response.json().error).toMatch(/Motor de reconhecimento facial/)
   })
+
+  it('repassa o motivo de validação recusado pelo motor facial', async () => {
+    vi.mocked(facialService.captureEnrollmentService).mockRejectedValue(
+      new FacialEngineError('ANTI_SPOOF: A verificação anti-fraude rejeitou a captura', 422),
+    )
+    const boundary = '----irisfacialtestboundary'
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="frame-1.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`,
+      ),
+      Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ])
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/students/${STUDENT_ID}/facial-enrollment/capture?begin=true`,
+      headers: {
+        authorization: `Bearer ${gestorToken}`,
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+      },
+      payload,
+    })
+    expect(response.statusCode).toBe(422)
+    expect(response.json().error).toContain('anti-fraude')
+  })
 })
 
 describe('biometric consent', () => {
