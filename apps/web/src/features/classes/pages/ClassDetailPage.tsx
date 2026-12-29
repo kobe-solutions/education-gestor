@@ -91,7 +91,7 @@ export function ClassDetailPage() {
         <CardHeader>
           <CardTitle className="text-sm">Alunos da turma</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {students.length} {students.length === 1 ? 'aluno matriculado' : 'alunos matriculados'}
+            {students.length} {students.length === 1 ? 'aluno matriculado' : 'alunos matriculados'} · numerados por ordem alfabética
           </p>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -103,6 +103,7 @@ export function ClassDetailPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-16 text-center">Nº</TableHead>
                       <TableHead>Aluno</TableHead>
                       <TableHead>Código de matrícula</TableHead>
                     </TableRow>
@@ -110,6 +111,9 @@ export function ClassDetailPage() {
                   <TableBody>
                     {pageStudents.map((student) => (
                       <TableRow key={student.id}>
+                        <TableCell className="text-center font-mono text-sm tabular-nums text-muted-foreground">
+                          {String(student.studentNumber).padStart(2, '0')}
+                        </TableCell>
                         <TableCell className="font-medium">{student.name}</TableCell>
                         <TableCell>{student.enrollmentCode || '—'}</TableCell>
                       </TableRow>

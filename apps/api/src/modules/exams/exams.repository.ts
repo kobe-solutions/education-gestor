@@ -151,8 +151,11 @@ export async function listExamQuestionsRepository(schoolId: string, examIds: str
     correctIndex: examQuestions.correctIndex,
     questionId: examQuestions.questionId,
     statement: examQuestions.statement,
+    statementImages: examQuestions.statementImages,
     alternatives: examQuestions.alternatives,
+    alternativeImages: examQuestions.alternativeImages,
     explanation: examQuestions.explanation,
+    difficulty: examQuestions.difficulty,
   }).from(examQuestions)
     .innerJoin(topics, eq(examQuestions.topicId, topics.id))
     .where(and(eq(examQuestions.schoolId, schoolId), inArray(examQuestions.examId, examIds)))
@@ -177,8 +180,10 @@ export async function findBankQuestionsRepository(schoolId: string, ids: string[
   return db.select({
     id: questions.id,
     statement: questions.statement,
+    statementImages: questions.statementImages,
     alternatives: questions.alternatives,
     correctIndex: questions.correctIndex,
+    alternativeImages: questions.alternativeImages,
     explanation: questions.explanation,
   }).from(questions)
     .where(and(
@@ -235,12 +240,12 @@ export async function replaceExamQuestionsRepository(tx: Executor, schoolId: str
   await insertExamQuestions(tx, schoolId, examId, data)
 }
 
-/** Correção em prova com respostas: muda só gabarito e assunto, sem trocar as questões de lugar. */
+/** Correção em prova com respostas: muda só gabarito, assunto e dificuldade, sem trocar as questões de lugar. */
 export async function correctExamQuestionRepository(
   tx: Executor,
   schoolId: string,
   id: string,
-  data: { topicId: string; correctIndex: number },
+  data: { topicId: string; correctIndex: number; difficulty: 'easy' | 'medium' | 'hard' | null },
 ) {
   await tx.update(examQuestions).set(data)
     .where(and(eq(examQuestions.schoolId, schoolId), eq(examQuestions.id, id)))

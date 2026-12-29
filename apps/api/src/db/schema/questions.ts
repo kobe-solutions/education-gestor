@@ -11,10 +11,14 @@ export const questions = pgTable(
     topicId: uuid('topic_id').notNull().references(() => topics.id),
     authorId: uuid('author_id').notNull().references(() => teachers.id),
     statement: text('statement').notNull(),
+    statementImages: jsonb('statement_images').$type<string[]>().notNull().default([]),
     alternatives: jsonb('alternatives').$type<string[]>().notNull(),
+    alternativeImages: jsonb('alternative_images').$type<(string | null)[]>().notNull().default([]),
     // Posição da alternativa correta em `alternatives` (0 = A)
     correctIndex: integer('correct_index').notNull(),
     explanation: text('explanation'),
+    // Nulo = não informada
+    difficulty: text('difficulty').$type<'easy' | 'medium' | 'hard'>(),
     shared: boolean('shared').notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),

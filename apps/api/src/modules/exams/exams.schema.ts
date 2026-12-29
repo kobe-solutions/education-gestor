@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+const questionImageUrl = z.string().url('URL de imagem inválida').max(2048)
+
 const examKind = z.enum(['mock_exam', 'activity'])
 const percentage = z.number().int().min(1).max(100)
 
@@ -13,8 +15,12 @@ const examQuestionSchema = z
     questionId: z.string().uuid().nullable().default(null),
     // Mantido para avaliações antigas; questões novas completas vêm do banco.
     statement: z.string().trim().min(3, 'Informe o enunciado').max(8000).nullable().default(null),
+    statementImages: z.array(questionImageUrl).max(8).nullable().default(null),
     alternatives: z.array(z.string().trim().min(1, 'Preencha a alternativa').max(1000)).min(2).max(5).nullable().default(null),
+    alternativeImages: z.array(questionImageUrl.nullable()).nullable().default(null),
     explanation: z.string().trim().max(4000).nullable().default(null).transform((value) => value || null),
+    // Avaliações antigas podem ficar sem dificuldade; o banco é que a exige.
+    difficulty: z.enum(['easy', 'medium', 'hard']).nullable().default(null),
   })
   .refine((data) => data.correctIndex < data.alternativeCount, {
     message: 'Marque a alternativa correta',
@@ -94,6 +100,15 @@ export const examResultsQuerySchema = z.object({ classId: z.string().uuid().opti
 
 export const studentExamsQuerySchema = z.object({ examId: z.string().uuid().optional() })
 
+export const compareExamsQuerySchema = z.object({
+  classId: z.string().uuid('Turma inválida'),
+  examIds: z.preprocess((value) => {
+    if (Array.isArray(value)) return value
+    if (typeof value === 'string') return value.split(',').map((item) => item.trim()).filter(Boolean)
+    return value
+  }, z.array(z.string().uuid('Prova inválida')).min(2, 'Escolha ao menos dois simulados').max(10, 'Escolha até dez simulados')),
+})
+
 export const listExamsQuerySchema = z.object({
   kind: examKind.optional(),
   /** Só avaliações com lançamento em turma que a pessoa pode ver */
@@ -108,3 +123,4 @@ export type SaveExamInput = z.infer<typeof saveExamSchema>
 export type SaveExamQuestionInput = SaveExamInput['questions'][number]
 export type SaveExamAnswersInput = z.infer<typeof saveExamAnswersSchema>
 export type ListExamsQuery = z.infer<typeof listExamsQuerySchema>
+export type CompareExamsQuery = z.infer<typeof compareExamsQuerySchema>

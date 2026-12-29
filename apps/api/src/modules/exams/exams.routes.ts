@@ -8,6 +8,7 @@ import { logAudit } from '../../lib/audit'
 import {
   examClassParamsSchema,
   examParamsSchema,
+  compareExamsQuerySchema,
   examResultsQuerySchema,
   examStudentParamsSchema,
   listExamsQuerySchema,
@@ -16,6 +17,7 @@ import {
   studentExamsQuerySchema,
 } from './exams.schema'
 import {
+  compareExamsService,
   getClassAnswersService,
   getExamResultsService,
   getStudentExamsService,
@@ -42,10 +44,11 @@ const EXAM_ERRORS: RouteErrorMapping[] = [
   { message: 'Invalid alternative count', status: 400, responseMessage: 'O número de alternativas não confere com a questão do banco.' },
   { message: 'Class not taught by teacher', status: 403, responseMessage: 'Você só pode incluir turmas em que leciona esta disciplina.' },
   { message: 'Exam belongs to another author', status: 403, responseMessage: 'Só quem criou a prova ou o gestor pode alterá-la.' },
-  { message: 'Only the author can add to bank', status: 403, responseMessage: 'Só o professor que criou a avaliação pode adicionar as questões ao banco.' },
   { message: 'Question must come from the bank', status: 400, responseMessage: 'Inclua questões completas pelo banco de questões.' },
   { message: 'Class has answers', status: 409, responseMessage: 'Uma turma com respostas lançadas não pode ser retirada da prova.' },
-  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, níveis, gabarito e assunto das questões.' },
+  { message: 'Exam has answers', status: 409, responseMessage: 'Esta prova já tem respostas. Enunciado, alternativas e resolução não podem mais mudar; só é possível corrigir tipo, título, data, níveis, gabarito, assunto e dificuldade das questões.' },
+  { message: 'Invalid compare selection', status: 400, responseMessage: 'Escolha de dois a dez simulados diferentes.' },
+  { message: 'Exams not comparable', status: 400, responseMessage: 'Compare somente avaliações do mesmo tipo e disciplina aplicadas à turma.' },
 ]
 
 function getViewerTeacherId(request: FastifyRequest) {
@@ -59,6 +62,16 @@ function getAuditContext(request: FastifyRequest) {
 }
 
 export async function examsRoutes(app: FastifyInstance) {
+  app.get('/exams/compare', { preHandler }, async (request, reply) => {
+    try {
+      const { classId, examIds } = compareExamsQuerySchema.parse(request.query)
+      const comparison = await compareExamsService(getSchoolId(request), classId, examIds, getViewerTeacherId(request))
+      return successHandler(reply, 'Comparativo carregado com sucesso.', 200, comparison)
+    } catch (error) {
+      return handleRouteError(reply, error, 'O comparativo é inválido.', EXAM_ERRORS)
+    }
+  })
+
   app.get('/exams', { preHandler }, async (request, reply) => {
     try {
       const query = listExamsQuerySchema.parse(request.query)

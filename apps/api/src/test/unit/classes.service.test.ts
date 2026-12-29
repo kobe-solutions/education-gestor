@@ -111,9 +111,27 @@ describe('listSchoolClassesService', () => {
     const result = await listSchoolClassesService('school-id')
 
     expect(result[0].students).toEqual([
-      { id: 'student-id', name: 'João Silva', enrollmentCode: '20250001' },
+      { id: 'student-id', name: 'João Silva', enrollmentCode: '20250001', studentNumber: 1 },
     ])
     expect(repo.findStudentsByClassesRepository).toHaveBeenCalledWith(['class-id'])
+  })
+
+  it('ordena alunos alfabeticamente e atribui o número pela colocação na turma', async () => {
+    vi.mocked(repo.findAllSchoolClassesRepository).mockResolvedValue([mockClass] as any)
+    vi.mocked(repo.countStudentsByClassesRepository).mockResolvedValue({ 'class-id': 3 })
+    vi.mocked(repo.findStudentsByClassesRepository).mockResolvedValue([
+      { classId: 'class-id', id: 'student-c', name: 'Carlos Souza', enrollmentCode: '3' },
+      { classId: 'class-id', id: 'student-a', name: 'Ana Lima', enrollmentCode: '1' },
+      { classId: 'class-id', id: 'student-b', name: 'Bruno Alves', enrollmentCode: '2' },
+    ])
+
+    const result = await listSchoolClassesService('school-id')
+
+    expect(result[0].students).toEqual([
+      { id: 'student-a', name: 'Ana Lima', enrollmentCode: '1', studentNumber: 1 },
+      { id: 'student-b', name: 'Bruno Alves', enrollmentCode: '2', studentNumber: 2 },
+      { id: 'student-c', name: 'Carlos Souza', enrollmentCode: '3', studentNumber: 3 },
+    ])
   })
 
   it('retorna students vazio quando turma não tem alunos', async () => {
@@ -136,7 +154,35 @@ describe('getSchoolClassService', () => {
     const result = await getSchoolClassService('school-id', 'class-id') as any
 
     expect(result.id).toBe('class-id')
-    expect(result.students).toHaveLength(1)
+    expect(result.students).toEqual([
+      expect.objectContaining({
+        id: 'student-id',
+        name: 'João Silva',
+        enrollmentCode: '20250001',
+        studentNumber: 1,
+      }),
+    ])
+  })
+
+  it('ordena alunos alfabeticamente e numera pela colocação', async () => {
+    vi.mocked(repo.findSchoolClassByIdRepository).mockResolvedValue(mockClass as any)
+    vi.mocked(timetableRepo.findDistinctTeachersByClassRepository).mockResolvedValue([])
+    vi.mocked(repo.findStudentsByClassRepository).mockResolvedValue([
+      { id: 'student-z', name: 'Zélia Martins', enrollmentCode: '3' },
+      { id: 'student-a', name: 'Álvaro Costa', enrollmentCode: '1' },
+      { id: 'student-b', name: 'Beatriz Rocha', enrollmentCode: '2' },
+    ])
+
+    const result = await getSchoolClassService('school-id', 'class-id') as any
+
+    expect(result.students.map((student: { name: string; studentNumber: number }) => [
+      student.name,
+      student.studentNumber,
+    ])).toEqual([
+      ['Álvaro Costa', 1],
+      ['Beatriz Rocha', 2],
+      ['Zélia Martins', 3],
+    ])
   })
 
   it('lança erro se turma não existe', async () => {

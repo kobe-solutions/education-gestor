@@ -1,6 +1,10 @@
 import type {
   Exam,
   ExamAnswer,
+  ExamEvolutionComparison,
+  ExamEvolutionStudentPoint,
+  ExamEvolutionStudentRow,
+  ExamEvolutionTopicRow,
   ExamResults,
   ExamStudentAnswers,
   ExamStudentResult,
@@ -153,6 +157,118 @@ async function loadHistory(schoolId: string, exam: Exam, classId: string) {
     history: items.slice(-HISTORY_LIMIT).map(({ total: _total, scores: _scores, ...item }) => item),
     previousScores: new Map(previous?.scores.map(({ studentId, correct }) => [studentId, { correct, total: previous.total }])),
   }
+}
+
+function examsComparable(a: Exam, b: Exam) {
+  return a.kind === b.kind && a.subjectId === b.subjectId
+}
+
+/** Compara várias avaliações da mesma turma, disciplina e tipo. */
+export async function compareExamsService(
+  schoolId: string,
+  classId: string,
+  examIds: string[],
+  viewerTeacherId?: string,
+): Promise<ExamEvolutionComparison> {
+  const uniqueIds = [...new Set(examIds)]
+  if (uniqueIds.length !== examIds.length || uniqueIds.length < 2) throw new Error('Invalid compare selection')
+
+  const loaded = await Promise.all(uniqueIds.map((id) => getExamService(schoolId, id, viewerTeacherId)))
+  const reference = loaded[0]
+  if (!loaded.every((exam) => examsComparable(exam, reference))) throw new Error('Exams not comparable')
+
+  const sorted = [...loaded].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'pt-BR'))
+  let className = ''
+  const snapshots: ExamEvolutionComparison['exams'] = []
+  const studentMap = new Map<string, ExamEvolutionStudentRow>()
+  const topicMap = new Map<string, ExamEvolutionTopicRow>()
+
+  for (const exam of sorted) {
+    const examClass = getAccessibleClass(exam, classId)
+    className = examClass.name
+    const roster = await loadRoster(schoolId, exam.id, [examClass])
+    const calculated = calculateResults(
+      exam.questions,
+      roster.map((student) => ({ ...student, previous: null })),
+      exam,
+    )
+    snapshots.push({
+      id: exam.id,
+      title: exam.title,
+      date: exam.date,
+      kind: exam.kind,
+      subjectName: exam.subjectName,
+      questionCount: exam.questions.length,
+      summary: calculated.summary,
+      topics: calculated.topics,
+      difficulties: calculated.difficulties,
+    })
+
+    for (const student of calculated.students) {
+      const point: ExamEvolutionStudentPoint = {
+        examId: exam.id,
+        status: student.status,
+        correct: student.score?.correct ?? null,
+        total: student.score?.total ?? null,
+        percent: student.score && student.score.total > 0
+          ? Math.round((student.score.correct / student.score.total) * 1000) / 10
+          : null,
+        grade: student.score?.grade ?? null,
+        level: student.score?.level ?? null,
+      }
+      const row = studentMap.get(student.studentId) ?? {
+        studentId: student.studentId,
+        studentName: student.studentName,
+        exams: [],
+        deltaPercent: null,
+      }
+      row.exams.push(point)
+      studentMap.set(student.studentId, row)
+    }
+
+    for (const topic of calculated.topics) {
+      const row = topicMap.get(topic.topicId) ?? {
+        topicId: topic.topicId,
+        topicCode: topic.topicCode,
+        topicName: topic.topicName,
+        exams: [],
+      }
+      row.exams.push({
+        examId: exam.id,
+        percent: topic.percent,
+        correct: topic.correct,
+        total: topic.total,
+      })
+      topicMap.set(topic.topicId, row)
+    }
+  }
+
+  const examOrder = sorted.map((exam) => exam.id)
+  const students = [...studentMap.values()].map((row) => {
+    const byExam = new Map(row.exams.map((item) => [item.examId, item]))
+    const exams = examOrder.map((id) => byExam.get(id) ?? {
+      examId: id,
+      status: 'pending' as const,
+      correct: null,
+      total: null,
+      percent: null,
+      grade: null,
+      level: null,
+    })
+    const percents = exams.map((item) => item.percent).filter((value): value is number => value !== null)
+    const deltaPercent = percents.length >= 2 ? Math.round((percents.at(-1)! - percents[0]!) * 10) / 10 : null
+    return { ...row, exams, deltaPercent }
+  }).sort((a, b) => a.studentName.localeCompare(b.studentName, 'pt-BR'))
+
+  const topics = [...topicMap.values()].map((row) => {
+    const byExam = new Map(row.exams.map((item) => [item.examId, item]))
+    return {
+      ...row,
+      exams: examOrder.map((id) => byExam.get(id) ?? { examId: id, percent: null, correct: 0, total: 0 }),
+    }
+  }).sort((a, b) => `${a.topicCode ?? ''} ${a.topicName}`.localeCompare(`${b.topicCode ?? ''} ${b.topicName}`, 'pt-BR', { numeric: true }))
+
+  return { classId, className, exams: snapshots, students, topics }
 }
 
 /** Sem `classId`, usa a primeira turma que a pessoa pode ver. */

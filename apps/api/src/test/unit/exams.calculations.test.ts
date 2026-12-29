@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExamAnswer, ExamQuestion } from '@education-gestor/types'
 import {
+  calculateDifficulties,
   calculateGrade,
   calculateLevel,
   calculateResults,
@@ -14,7 +15,7 @@ const thresholds = { criticalMin: 25, intermediateMin: 50, adequateMin: 75 }
 function makeQuestion(number: number, overrides: Partial<ExamQuestion> = {}): ExamQuestion {
   return {
     id: `q${number}`, number, topicId: 't1', topicCode: 'D01', topicName: 'Inferência', alternativeCount: 4,
-    correctIndex: 0, questionId: null, statement: null, alternatives: null, explanation: null, ...overrides,
+    correctIndex: 0, questionId: null, statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null, difficulty: null, ...overrides,
   }
 }
 
@@ -68,6 +69,40 @@ describe('calculateTopics', () => {
       { topicId: 't2', correct: 1, total: 2, percent: 50 },
       { topicId: 't1', correct: 3, total: 4, percent: 75 },
     ])
+  })
+})
+
+describe('calculateDifficulties', () => {
+  it('divide pelos presentes e devolve só as dificuldades que existem', () => {
+    const questions = [
+      makeQuestion(1, { difficulty: 'easy' }),
+      makeQuestion(2, { difficulty: 'easy' }),
+      makeQuestion(3, { difficulty: 'hard' }),
+    ]
+    const difficulties = calculateDifficulties(questions, [
+      [answer(1, 0), answer(2, 0), answer(3, 1)],
+      [answer(1, 0), blank(2), invalid(3)],
+    ])
+    expect(difficulties).toEqual([
+      { difficulty: 'easy', questionCount: 2, correct: 3, total: 4, percent: 75 },
+      { difficulty: 'hard', questionCount: 1, correct: 0, total: 2, percent: 0 },
+    ])
+  })
+
+  it('não inventa percentual sem alunos presentes', () => {
+    expect(calculateDifficulties([makeQuestion(1, { difficulty: 'medium' })], [])).toEqual([
+      { difficulty: 'medium', questionCount: 1, correct: 0, total: 0, percent: null },
+    ])
+  })
+
+  it('deixa as questões sem dificuldade por último', () => {
+    const questions = [
+      makeQuestion(1, { difficulty: null }),
+      makeQuestion(2, { difficulty: 'hard' }),
+      makeQuestion(3, { difficulty: 'easy' }),
+    ]
+    expect(calculateDifficulties(questions, [[answer(1, 0), answer(2, 0), answer(3, 0)]]).map((item) => item.difficulty))
+      .toEqual(['easy', 'hard', null])
   })
 })
 

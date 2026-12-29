@@ -1,5 +1,5 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { Question, Topic } from '@education-gestor/types'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import type { Question, Topic, TopicSummary } from '@education-gestor/types'
 import { api, type ApiSuccessResponse } from '../../../lib/api'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { useSchoolKey } from '../../../lib/useSchoolKey'
@@ -12,6 +12,7 @@ export interface QuestionFilters {
   topicId?: string
   authorId?: string
   search?: string
+  difficulty?: 'easy' | 'medium' | 'hard' | 'unset'
   page: number
   limit: number
 }
@@ -19,9 +20,12 @@ export interface QuestionFilters {
 export interface QuestionInput {
   topicId: string
   statement: string
+  statementImages: string[]
   alternatives: string[]
+  alternativeImages: (string | null)[]
   correctIndex: number
   explanation: string | null
+  difficulty: 'easy' | 'medium' | 'hard'
   shared: boolean
 }
 
@@ -73,13 +77,40 @@ export function useTopics(subjectId: string) {
   })
 }
 
+export function useTopicSummaries(subjectId: string) {
+  const { schoolKey, enabled } = useSchoolKey()
+  return useQuery({
+    queryKey: ['topics-summary', schoolKey, subjectId],
+    queryFn: async () => (await api.get<ApiSuccessResponse<TopicSummary[]>>('/topics/summary', {
+      params: subjectId ? { subjectId } : undefined,
+    })).data.data,
+    enabled,
+  })
+}
+
 export function useCreateTopic(onSuccess: (topic: Topic) => void) {
   return useApiMutation({
     mutationFn: async (input: TopicInput) =>
       (await api.post<ApiSuccessResponse<Topic>>('/topics', input, skipErrorToast)).data,
-    invalidate: [['topics']],
+    invalidate: [['topics'], ['topics-summary']],
     onSuccess: ({ data }) => onSuccess(data),
     errorMessage: 'Não foi possível criar o assunto.',
+  })
+}
+
+const UPLOAD_IMAGE_TIMEOUT_MS = 45_000
+
+export function useUploadQuestionImage() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      const { data } = await api.post<ApiSuccessResponse<{ url: string; key: string }>>('/questions/images', form, {
+        headers: { 'X-Skip-Error-Toast': 'true' },
+        timeout: UPLOAD_IMAGE_TIMEOUT_MS,
+      })
+      return data.data
+    },
   })
 }
 
@@ -88,7 +119,7 @@ export function useSaveQuestion(id: string | undefined, onSuccess: (question: Qu
     mutationFn: async (input: QuestionInput) => (id
       ? await api.put<ApiSuccessResponse<Question>>(`/questions/${id}`, input, skipErrorToast)
       : await api.post<ApiSuccessResponse<Question>>('/questions', input, skipErrorToast)).data,
-    invalidate: [['questions'], ['question']],
+    invalidate: [['questions'], ['question'], ['topics-summary']],
     onSuccess: ({ data }) => onSuccess(data),
     errorMessage: 'Não foi possível salvar a questão.',
   })
@@ -98,7 +129,7 @@ export function useShareQuestion() {
   return useApiMutation({
     mutationFn: async ({ id, shared }: { id: string; shared: boolean }) =>
       (await api.patch<ApiSuccessResponse<Question>>(`/questions/${id}/sharing`, { shared }, skipErrorToast)).data,
-    invalidate: [['questions'], ['question']],
+    invalidate: [['questions'], ['question'], ['topics-summary']],
     errorMessage: 'Não foi possível alterar o compartilhamento.',
   })
 }
@@ -107,7 +138,7 @@ export function useDeleteQuestion() {
   return useApiMutation({
     mutationFn: async (id: string) =>
       (await api.delete<ApiSuccessResponse<null>>(`/questions/${id}`, skipErrorToast)).data,
-    invalidate: [['questions']],
+    invalidate: [['questions'], ['topics-summary']],
     errorMessage: 'Não foi possível excluir a questão.',
   })
 }

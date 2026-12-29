@@ -7,7 +7,7 @@ vi.mock('../../modules/questions/questions.service')
 import * as service from '../../modules/questions/questions.service'
 
 const ID = 'c22120e8-c336-4f7d-8d8c-09c24947f001'
-const body = { topicId: ID, statement: 'Quanto é 2 + 2?', alternatives: ['3', '4'], correctIndex: 1 }
+const body = { topicId: ID, statement: 'Quanto é 2 + 2?', alternatives: ['3', '4'], correctIndex: 1, difficulty: 'easy' as const }
 
 let app: FastifyInstance
 let tokens: Record<'gestor' | 'professor' | 'admin' | 'secretaria', string>
@@ -42,7 +42,11 @@ describe('banco de questões', () => {
     vi.mocked(service.createQuestionService).mockResolvedValue({ id: ID } as never)
     const response = await send('professor', 'POST', '/questions', body)
     expect(response.statusCode).toBe(201)
-    expect(service.createQuestionService).toHaveBeenCalledWith('school-id', 'professor-id', { ...body, shared: false })
+    expect(service.createQuestionService).toHaveBeenCalledWith('school-id', 'professor-id', {
+      ...body,
+      statementImages: [],
+      shared: false,
+    })
   })
 
   it.each(['gestor', 'admin', 'secretaria'] as const)('nega criação, edição e exclusão para %s', async (role) => {
@@ -61,13 +65,34 @@ describe('banco de questões', () => {
     ['uma única alternativa', { alternatives: ['4'], correctIndex: 0 }],
     ['alternativa vazia', { alternatives: ['3', ' '] }],
     ['enunciado vazio', { statement: '' }],
+    ['dificuldade ausente', { difficulty: undefined }],
   ])('rejeita %s', async (_case, change) => {
     expect((await send('professor', 'POST', '/questions', { ...body, ...change })).statusCode).toBe(400)
+  })
+
+  it('repassa o filtro de dificuldade não informada', async () => {
+    vi.mocked(service.listQuestionsService).mockResolvedValue({ data: [], total: 0 })
+    expect((await send('professor', 'GET', '/questions?difficulty=unset')).statusCode).toBe(200)
+    expect(service.listQuestionsService).toHaveBeenCalledWith('school-id', expect.objectContaining({ difficulty: 'unset' }), 'professor-id')
   })
 
   it('responde 404 quando a questão não é do professor', async () => {
     vi.mocked(service.updateQuestionService).mockRejectedValue(new Error('Question not found'))
     expect((await send('professor', 'PUT', `/questions/${ID}`, body)).statusCode).toBe(404)
+  })
+
+  it('limita o resumo dos assuntos ao que o professor pode ver', async () => {
+    vi.mocked(service.listTopicSummariesService).mockResolvedValue([])
+    expect((await send('professor', 'GET', '/topics/summary?subjectId=' + ID)).statusCode).toBe(200)
+    expect((await send('gestor', 'GET', '/topics/summary')).statusCode).toBe(200)
+    expect(vi.mocked(service.listTopicSummariesService).mock.calls).toEqual([
+      ['school-id', ID, 'professor-id'],
+      ['school-id', undefined, undefined],
+    ])
+  })
+
+  it.each(['admin', 'secretaria'] as const)('nega o resumo dos assuntos para %s', async (role) => {
+    expect((await send(role, 'GET', '/topics/summary')).statusCode).toBe(403)
   })
 
   it('responde 409 para assunto repetido', async () => {

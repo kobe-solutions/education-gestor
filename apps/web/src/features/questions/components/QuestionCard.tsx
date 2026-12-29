@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Check, ChevronDown, ChevronUp, Lock, Pencil, Trash2, Users } from 'lucide-react'
+import { ChevronDown, ChevronUp, Lock, Pencil, Trash2, Users } from 'lucide-react'
 import type { Question } from '@education-gestor/types'
 import { Badge } from '../../../components/ui/badge'
 import { Button, buttonVariants } from '../../../components/ui/button'
-import { cn } from '../../../lib/utils'
-import { alternativeLetter, topicLabel } from '../labels'
+import { QuestionContent } from './QuestionContent'
+import { topicLabel } from '../labels'
+import { DifficultyBadge } from './DifficultyBadge'
 
 interface QuestionCardProps {
   question: Question
@@ -24,28 +25,37 @@ export function QuestionCard({ question, isOwner, isSharing, onShare, onDelete }
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="info">{question.subjectName}</Badge>
         <Badge variant="outline" className="max-w-full"><span className="truncate">{topicLabel({ code: question.topicCode, name: question.topicName })}</span></Badge>
+        <DifficultyBadge difficulty={question.difficulty} />
         <Badge variant={question.shared ? 'success' : 'secondary'}>
           {question.shared ? <Users aria-hidden /> : <Lock aria-hidden />}
           {question.shared ? 'Compartilhada' : 'Não compartilhada'}
         </Badge>
       </div>
 
-      <p className={cn('mt-3 whitespace-pre-wrap break-words text-sm', !open && 'line-clamp-3')}>{question.statement}</p>
-
-      {open && (
+      {!open ? (
+        <div className="mt-3 space-y-2">
+          <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{question.statement}</p>
+          {question.statementImages.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {question.statementImages.slice(0, 2).map((url) => (
+                <img key={url} src={url} alt="" className="h-14 w-14 rounded-md border object-cover" />
+              ))}
+              {question.statementImages.length > 2 && (
+                <span className="self-center text-xs text-muted-foreground">+{question.statementImages.length - 2} imagens</span>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
         <div id={detailsId} className="mt-3 space-y-3">
-          <ol className="space-y-1.5">
-            {question.alternatives.map((alternative, index) => {
-              const correct = index === question.correctIndex
-              return (
-                <li key={index} className={cn('flex items-start gap-2 rounded-lg border px-3 py-2 text-sm', correct && 'border-primary bg-accent font-medium')}>
-                  <span className="font-semibold">{alternativeLetter(index)})</span>
-                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{alternative}</span>
-                  {correct && <span className="flex shrink-0 items-center gap-1 text-xs text-primary"><Check className="size-3.5" aria-hidden />Correta</span>}
-                </li>
-              )
-            })}
-          </ol>
+          <QuestionContent
+            statement={question.statement}
+            statementImages={question.statementImages}
+            alternatives={question.alternatives}
+            alternativeImages={question.alternativeImages}
+            correctIndex={question.correctIndex}
+            showCorrect
+          />
           {question.explanation && (
             <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><span className="font-semibold text-foreground">Resolução: </span>{question.explanation}</p>
           )}

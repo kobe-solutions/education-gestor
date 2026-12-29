@@ -52,8 +52,12 @@ function handleFacialEngineError(error: FacialEngineError): { message: string; s
     return { message: 'Tempo esgotado ao comunicar com o motor facial. Tente novamente.', status: 504 }
   }
   if ([400, 404, 409, 413, 415, 422].includes(error.statusCode)) {
+    const detail = error.message.trim()
+    const isUsefulDetail = detail.length > 0 && !/^HTTP \d+$/.test(detail)
     return {
-      message: 'O motor facial não aceitou a solicitação. Verifique os dados do aluno e as imagens enviadas.',
+      message: isUsefulDetail
+        ? detail.slice(0, 300)
+        : 'O motor facial não aceitou a solicitação. Verifique os dados do aluno e as imagens enviadas.',
       status: 422,
     }
   }

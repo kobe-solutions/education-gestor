@@ -6,15 +6,27 @@ import {
   findTopicRepository,
   listQuestionAuthorsRepository,
   listQuestionsRepository,
+  listTopicSummariesRepository,
   listTopicsRepository,
   subjectExistsRepository,
   teacherTeachesSubjectRepository,
   updateOwnQuestionRepository,
 } from './questions.repository'
 import type { CreateTopicInput, ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
+import { assertQuestionImageUrls, prepareQuestionImages } from './questions.images'
+
+function normalizeQuestionInput(schoolId: string, authorId: string, input: SaveQuestionInput) {
+  const images = prepareQuestionImages(input)
+  assertQuestionImageUrls([...images.statementImages, ...images.alternativeImages], schoolId, authorId)
+  return { ...input, explanation: input.explanation || null, ...images }
+}
 
 export async function listTopicsService(schoolId: string, subjectId?: string) {
   return listTopicsRepository(schoolId, subjectId)
+}
+
+export async function listTopicSummariesService(schoolId: string, subjectId?: string, viewerTeacherId?: string) {
+  return listTopicSummariesRepository(schoolId, subjectId, viewerTeacherId)
 }
 
 export async function createTopicService(schoolId: string, input: CreateTopicInput) {
@@ -76,12 +88,8 @@ async function ensureTeacherTeachesTopic(schoolId: string, teacherId: string, to
 
 export async function createQuestionService(schoolId: string, authorId: string, input: SaveQuestionInput) {
   await ensureTeacherTeachesTopic(schoolId, authorId, input.topicId)
-  const { id } = await createQuestionRepository({
-    ...input,
-    explanation: input.explanation || null,
-    schoolId,
-    authorId,
-  })
+  const data = normalizeQuestionInput(schoolId, authorId, input)
+  const { id } = await createQuestionRepository({ ...data, schoolId, authorId })
   return getQuestionService(schoolId, id)
 }
 
@@ -92,10 +100,8 @@ export async function updateQuestionService(schoolId: string, id: string, author
   if (currentQuestion.subjectId !== nextTopic.subjectId) {
     await ensureTeacherTeachesTopic(schoolId, authorId, input.topicId)
   }
-  const updated = await updateOwnQuestionRepository(schoolId, id, authorId, {
-    ...input,
-    explanation: input.explanation || null,
-  })
+  const data = normalizeQuestionInput(schoolId, authorId, input)
+  const updated = await updateOwnQuestionRepository(schoolId, id, authorId, data)
   if (!updated) throw new Error('Question not found')
   return getQuestionService(schoolId, id)
 }

@@ -22,14 +22,14 @@ const exam = {
 }
 const question = {
   examId: 'exam-id', id: 'eq-1', number: 1, topicId: 'topic-1', topicCode: 'D01', topicName: 'Frações', alternativeCount: 2,
-  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', alternatives: ['1', '2'], explanation: null,
+  correctIndex: 0, questionId: 'bank-1', statement: 'Texto antigo', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: null, difficulty: null,
 }
-const noText = { statement: null, alternatives: null, explanation: null }
-const ownText = { statement: 'Quanto é 1 + 1?', alternatives: ['1', '2'], explanation: 'Some.' }
+const noText = { statement: null, statementImages: [], alternatives: null, alternativeImages: [], explanation: null }
+const ownText = { statement: 'Quanto é 1 + 1?', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: 'Some.' }
 const input = {
   kind: 'mock_exam' as const, title: 'Diagnóstica', subjectId: 'math', date: '2026-12-01',
   criticalMin: 25, intermediateMin: 50, adequateMin: 75, classIds: ['class-a'],
-  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1', ...noText }],
+  questions: [{ id: 'eq-1', topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1', difficulty: null, ...noText }],
 }
 
 function makeClass(id: string, participationCount = 0) {
@@ -113,13 +113,19 @@ describe('referências da prova', () => {
     await expect(createExamService(schoolId, newExam, teacherId)).rejects.toThrow('Question not found')
 
     vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
-      { id: 'bank-1', statement: 'Quanto é?', alternatives: ['1', '2'], correctIndex: 0, explanation: 'Some.' },
+      { id: 'bank-1', statement: 'Quanto é?', statementImages: [], alternatives: ['1', '2'], correctIndex: 0, alternativeImages: [null, null], explanation: 'Some.' },
     ])
     await createExamService(schoolId, newExam, teacherId)
     expect(vi.mocked(repository.createExamRepository).mock.calls[0][4]).toEqual([{
-      number: 1, topicId: 'topic-1', alternativeCount: 2, correctIndex: 1, questionId: 'bank-1',
-      statement: 'Quanto é?', alternatives: ['1', '2'], explanation: 'Some.',
+      number: 1, topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: 'bank-1',
+      statement: 'Quanto é?', statementImages: [], alternatives: ['1', '2'], alternativeImages: [null, null], explanation: 'Some.', difficulty: null,
     }])
+  })
+
+  it('salva a avaliação com questões sem dificuldade', async () => {
+    const newExam = { ...input, questions: [{ ...input.questions[0], id: undefined, questionId: null }] }
+    await createExamService(schoolId, newExam, teacherId)
+    expect(vi.mocked(repository.createExamRepository).mock.calls[0][4][0]).toMatchObject({ difficulty: null })
   })
 })
 
@@ -136,27 +142,48 @@ describe('questões de avaliação', () => {
       id: 'eq-1', statement: ownText.statement, alternatives: ownText.alternatives,
     })
   })
+
+  it('com respostas, corrige a dificuldade sem mudar as notas', async () => {
+    vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
+    await updateExamService(schoolId, 'exam-id', {
+      ...input,
+      questions: [{ ...input.questions[0], difficulty: 'hard' }],
+    }, teacherId)
+    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1, difficulty: 'hard' })
+    expect(repository.replaceExamQuestionsRepository).not.toHaveBeenCalled()
+  })
 })
 
 describe('edição da prova', () => {
   it('mantém a cópia da questão mesmo que a original tenha mudado', async () => {
+    vi.mocked(repository.findBankQuestionsRepository).mockResolvedValue([
+      {
+        id: 'bank-1',
+        statement: 'Texto novo no banco',
+        statementImages: [],
+        alternatives: ['1', '2'],
+        correctIndex: 0,
+        alternativeImages: [null, null],
+        explanation: null,
+      },
+    ])
     await updateExamService(schoolId, 'exam-id', input, teacherId)
     expect(repository.findBankQuestionsRepository).toHaveBeenCalledWith(schoolId, [], teacherId)
     expect(vi.mocked(repository.replaceExamQuestionsRepository).mock.calls[0][3][0]).toMatchObject({
-      id: 'eq-1', statement: 'Texto antigo', correctIndex: 1,
+      id: 'eq-1', statement: 'Texto antigo', correctIndex: 0, difficulty: null,
     })
   })
 
   it('com respostas, corrige o gabarito sem recriar as questões', async () => {
     vi.mocked(repository.listExamClassesRepository).mockResolvedValue([makeClass('class-a', 2)])
     await updateExamService(schoolId, 'exam-id', input, teacherId)
-    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1 })
+    expect(repository.correctExamQuestionRepository).toHaveBeenCalledWith({}, schoolId, 'eq-1', { topicId: 'topic-1', correctIndex: 1, difficulty: null })
     expect(repository.replaceExamQuestionsRepository).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null, ...noText }] }, 'Exam has answers'],
-    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null, ...noText }] }, 'Exam has answers'],
+    ['incluir questão', { questions: [...input.questions, { topicId: 'topic-1', alternativeCount: 4, correctIndex: 0, questionId: null, difficulty: null, ...noText }] }, 'Exam has answers'],
+    ['trocar questão', { questions: [{ topicId: 'topic-1', alternativeCount: 2, correctIndex: 0, questionId: null, difficulty: null, ...noText }] }, 'Exam has answers'],
     ['mudar o número de alternativas', { questions: [{ ...input.questions[0], alternativeCount: 4 }] }, 'Exam has answers'],
     ['retirar turma com respostas', { classIds: ['class-b'] }, 'Class has answers'],
   ])('com respostas, bloqueia %s', async (_case, change, message) => {

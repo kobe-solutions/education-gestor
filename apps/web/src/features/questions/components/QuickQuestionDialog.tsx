@@ -3,9 +3,10 @@ import { Button } from '../../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../components/ui/dialog'
 import { Label } from '../../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
-import type { Question } from '@education-gestor/types'
+import type { Question, QuestionDifficulty } from '@education-gestor/types'
+import { DifficultyField } from './DifficultyField'
 import { NewTopicDialog } from './NewTopicDialog'
-import { QuestionFields, questionDraftPending, type QuestionDraft } from './QuestionFields'
+import { emptyAlternativeImages, QuestionFields, questionDraftPending, type QuestionDraft } from './QuestionFields'
 import { useSaveQuestion, useTopics } from '../hooks/useQuestions'
 import { topicLabel } from '../labels'
 
@@ -19,25 +20,35 @@ interface QuickQuestionDialogProps {
 export function QuickQuestionDialog({ subjectId, subjectName, onClose, onCreated }: QuickQuestionDialogProps) {
   const [topicId, setTopicId] = useState('')
   const [creatingTopic, setCreatingTopic] = useState(false)
+  const [difficulty, setDifficulty] = useState<QuestionDifficulty | null>(null)
   const [draft, setDraft] = useState<QuestionDraft>({
     statement: '',
+    statementImages: [],
     alternatives: ['', '', '', ''],
+    alternativeImages: emptyAlternativeImages(4),
     correctIndex: null,
     explanation: '',
   })
   const { data: topics = [] } = useTopics(subjectId)
-  const pending = [!topicId && 'o assunto', ...questionDraftPending(draft)].filter((item): item is string => !!item)
+  const pending = [
+    !topicId && 'o assunto',
+    !difficulty && 'a dificuldade',
+    ...questionDraftPending(draft),
+  ].filter((item): item is string => !!item)
   const saveMutation = useSaveQuestion(undefined, onCreated)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.length > 0 || draft.correctIndex === null) return
+    if (pending.length > 0 || draft.correctIndex === null || !difficulty) return
     saveMutation.mutate({
       topicId,
       statement: draft.statement.trim(),
+      statementImages: draft.statementImages,
       alternatives: draft.alternatives.map((alternative) => alternative.trim()),
+      alternativeImages: draft.alternativeImages,
       correctIndex: draft.correctIndex,
       explanation: draft.explanation.trim() || null,
+      difficulty,
       shared: false,
     })
   }
@@ -70,6 +81,7 @@ export function QuickQuestionDialog({ subjectId, subjectName, onClose, onCreated
               </Button>
             </div>
             <QuestionFields idPrefix="quick-question" value={draft} onChange={setDraft} />
+            <DifficultyField value={difficulty} onChange={setDifficulty} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
               <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>

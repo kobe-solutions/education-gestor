@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '../../db'
 import { questions, subjects, teachers, timetableSlots, topics } from '../../db/schema'
 import type { ListQuestionsQuery, SaveQuestionInput } from './questions.schema'
@@ -23,9 +23,12 @@ const questionFields = {
   authorId: questions.authorId,
   authorName: teachers.name,
   statement: questions.statement,
+  statementImages: questions.statementImages,
   alternatives: questions.alternatives,
+  alternativeImages: questions.alternativeImages,
   correctIndex: questions.correctIndex,
   explanation: questions.explanation,
+  difficulty: questions.difficulty,
   shared: questions.shared,
   createdAt: questions.createdAt,
   updatedAt: questions.updatedAt,
@@ -57,6 +60,39 @@ export async function listTopicsRepository(schoolId: string, subjectId?: string)
     .orderBy(asc(subjects.name), asc(topics.code), asc(topics.name))
 }
 
+/** Assuntos com a contagem visível, inclusive os que ainda não têm questão. */
+export function listTopicSummariesQuery(schoolId: string, subjectId?: string, viewerTeacherId?: string) {
+  const conditions = [eq(topics.schoolId, schoolId)]
+  if (subjectId) conditions.push(eq(topics.subjectId, subjectId))
+  const countOf = (condition: SQL) => sql<number>`count(${questions.id}) filter (where ${condition})`.mapWith(Number)
+
+  return db.select({
+    ...topicFields,
+    easy: countOf(sql`${questions.difficulty} = 'easy'`),
+    medium: countOf(sql`${questions.difficulty} = 'medium'`),
+    hard: countOf(sql`${questions.difficulty} = 'hard'`),
+    unset: countOf(sql`${questions.id} is not null and ${questions.difficulty} is null`),
+  }).from(topics)
+    .innerJoin(subjects, eq(topics.subjectId, subjects.id))
+    .leftJoin(questions, and(
+      eq(questions.topicId, topics.id),
+      eq(questions.schoolId, schoolId),
+      isNull(questions.deletedAt),
+      visibleTo(viewerTeacherId),
+    ))
+    .where(and(...conditions))
+    .groupBy(topics.id, subjects.name)
+    .orderBy(asc(subjects.name), asc(topics.code), asc(topics.name))
+}
+
+export async function listTopicSummariesRepository(schoolId: string, subjectId?: string, viewerTeacherId?: string) {
+  const rows = await listTopicSummariesQuery(schoolId, subjectId, viewerTeacherId)
+  return rows.map(({ easy, medium, hard, unset, ...topic }) => ({
+    ...topic,
+    questionCounts: { easy, medium, hard, unset },
+  }))
+}
+
 export async function findTopicRepository(schoolId: string, id: string) {
   const [topic] = await db.select(topicFields).from(topics)
     .innerJoin(subjects, eq(topics.subjectId, subjects.id))
@@ -85,11 +121,20 @@ export async function createTopicRepository(data: typeof topics.$inferInsert) {
   return topic
 }
 
-// `viewerTeacherId` limita ao que o professor pode ver: as próprias questões e as compartilhadas.
+// O que o professor pode ver ao abrir uma questão ou ao listar autores (mesma regra de scope `all`).
 function visibleTo(viewerTeacherId?: string) {
   return viewerTeacherId
     ? or(eq(questions.authorId, viewerTeacherId), eq(questions.shared, true))
     : undefined
+}
+
+/** Escopo na listagem: `all` = minhas questões ∪ compartilhadas de outros professores. */
+export function teacherQuestionScopeCondition(scope: ListQuestionsQuery['scope'], viewerTeacherId: string): SQL {
+  const mine = eq(questions.authorId, viewerTeacherId)
+  const sharedFromColleagues = and(ne(questions.authorId, viewerTeacherId), eq(questions.shared, true))!
+  if (scope === 'mine') return mine
+  if (scope === 'shared') return sharedFromColleagues
+  return or(mine, sharedFromColleagues)!
 }
 
 export async function listQuestionsRepository(
@@ -100,16 +145,16 @@ export async function listQuestionsRepository(
   const conditions = [
     eq(questions.schoolId, schoolId),
     isNull(questions.deletedAt),
-    visibleTo(viewerTeacherId),
+    ...(viewerTeacherId ? [teacherQuestionScopeCondition(query.scope, viewerTeacherId)] : []),
   ]
-  if (viewerTeacherId && query.scope === 'mine') conditions.push(eq(questions.authorId, viewerTeacherId))
-  if (viewerTeacherId && query.scope === 'shared') conditions.push(ne(questions.authorId, viewerTeacherId))
   if (query.subjectId) conditions.push(eq(topics.subjectId, query.subjectId))
   if (query.topicId) conditions.push(eq(questions.topicId, query.topicId))
   if (query.authorId) conditions.push(eq(questions.authorId, query.authorId))
+  if (query.difficulty === 'unset') conditions.push(isNull(questions.difficulty))
+  else if (query.difficulty) conditions.push(eq(questions.difficulty, query.difficulty))
   if (query.search) {
     const term = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`
-    conditions.push(or(ilike(questions.statement, term), ilike(topics.name, term), ilike(topics.code, term)))
+    conditions.push(or(ilike(questions.statement, term), ilike(topics.name, term), ilike(topics.code, term))!)
   }
   const where = and(...conditions)
 

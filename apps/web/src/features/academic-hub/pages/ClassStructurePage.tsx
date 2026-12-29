@@ -71,7 +71,10 @@ function ClassStudentsList({ classId, search }: { classId: string; search: strin
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate leading-tight">{student.name}</p>
-              <p className="text-[11px] text-muted-foreground">{student.enrollmentCode}</p>
+              <p className="text-[11px] text-muted-foreground">
+                Nº {String(student.studentNumber).padStart(2, '0')}
+                {student.enrollmentCode ? ` · ${student.enrollmentCode}` : ''}
+              </p>
             </div>
             <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary/60 shrink-0 transition-colors" />
           </Button>

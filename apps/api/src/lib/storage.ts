@@ -1,59 +1,67 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { env } from '../env'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { resolveStorageConfig } from './storageConfig'
 
-const endpoint = env.DO_SPACES_ENDPOINT || env.MINIO_ENDPOINT
-const bucket = env.DO_SPACES_BUCKET || env.MINIO_BUCKET
-const region = env.DO_SPACES_REGION || env.MINIO_REGION
-const accessKeyId = env.DO_SPACES_KEY || env.MINIO_KEY
-const secretAccessKey = env.DO_SPACES_SECRET || env.MINIO_SECRET
+const config = resolveStorageConfig()
 
-const isConfigured = !!(accessKeyId && secretAccessKey && endpoint)
-
-const s3 = isConfigured
+const s3 = config
   ? new S3Client({
-      endpoint,
-      region,
-      forcePathStyle: true,
+      endpoint: config.endpoint,
+      region: config.region,
+      forcePathStyle: config.forcePathStyle,
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      credentials: { accessKeyId, secretAccessKey },
+      credentials: {
+        accessKeyId: config.accessKeyId,
+        secretAccessKey: config.secretAccessKey,
+      },
     })
   : null
+
+const UPLOAD_TIMEOUT_MS = 30_000
 
 export async function uploadFile(
   key: string,
   body: Buffer,
   contentType: string,
 ): Promise<string> {
-  if (!s3 || !bucket) {
+  if (!s3 || !config) {
     throw new Error('Storage not configured. Set DO_SPACES_* or MINIO_* env vars.')
   }
 
-  await s3.send(
+  const upload = s3.send(
     new PutObjectCommand({
-      Bucket: bucket,
+      Bucket: config.bucket,
       Key: key,
       Body: body,
       ContentType: contentType,
     }),
   )
+  await Promise.race([
+    upload,
+    new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Storage upload timeout')), UPLOAD_TIMEOUT_MS)
+    }),
+  ])
 
-  const baseUrl = env.DO_SPACES_CDN_URL ?? env.MINIO_PUBLIC_URL ?? `${endpoint}/${bucket}`
-  return `${baseUrl}/${key}`
+  return `${config.publicBaseUrl}/${key}`
 }
 
 export async function deleteFile(key: string): Promise<void> {
-  if (!s3 || !bucket) return
+  if (!s3 || !config) return
 
   await s3.send(
     new DeleteObjectCommand({
-      Bucket: bucket,
+      Bucket: config.bucket,
       Key: key,
     }),
   )
 }
 
 export function extractKeyFromUrl(url: string): string {
-  const baseUrl = env.DO_SPACES_CDN_URL ?? env.MINIO_PUBLIC_URL ?? `${endpoint}/${bucket}`
-  return url.replace(`${baseUrl}/`, '')
+  if (!config) return url
+  const base = config.publicBaseUrl.replace(/\/$/, '')
+  if (url.startsWith(`${base}/`)) return url.slice(base.length + 1)
+  const marker = `/schools/`
+  const index = url.indexOf(marker)
+  if (index >= 0) return url.slice(index + 1)
+  return url.replace(`${base}/`, '')
 }

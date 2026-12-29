@@ -17,9 +17,12 @@ const teacherId = 'teacher-id'
 const input = {
   topicId: 'topic-id',
   statement: 'Quanto é 2 + 2?',
+  statementImages: [],
   alternatives: ['3', '4'],
+  alternativeImages: [null, null],
   correctIndex: 1,
   explanation: '',
+  difficulty: 'medium' as const,
   shared: false,
 }
 
@@ -34,7 +37,14 @@ describe('questions services', () => {
 
     await createQuestionService(schoolId, teacherId, input)
 
-    expect(repository.createQuestionRepository).toHaveBeenCalledWith({ ...input, explanation: null, schoolId, authorId: teacherId })
+    expect(repository.createQuestionRepository).toHaveBeenCalledWith({
+      ...input,
+      explanation: null,
+      statementImages: [],
+      alternativeImages: [null, null],
+      schoolId,
+      authorId: teacherId,
+    })
   })
 
   it('recusa assunto de outra escola ao criar e ao editar', async () => {

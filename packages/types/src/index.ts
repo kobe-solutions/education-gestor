@@ -140,13 +140,32 @@ export interface Question {
   authorId: string
   authorName: string
   statement: string
+  statementImages: string[]
   alternatives: string[]
+  alternativeImages: (string | null)[]
   /** Posição da alternativa correta em `alternatives` (0 = A) */
   correctIndex: number
   explanation: string | null
+  /** Nulo = não informada */
+  difficulty: QuestionDifficulty | null
   shared: boolean
   createdAt: string
   updatedAt: string
+}
+
+export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
+
+export interface TopicSummary extends Topic {
+  questionCounts: Record<QuestionDifficulty | 'unset', number>
+}
+
+export interface ExamDifficultyResult {
+  /** Nulo reúne as questões sem dificuldade informada */
+  difficulty: QuestionDifficulty | null
+  questionCount: number
+  correct: number
+  total: number
+  percent: number | null
 }
 
 export type ExamLevel = 'very_critical' | 'critical' | 'intermediate' | 'adequate'
@@ -175,8 +194,12 @@ export interface ExamQuestion {
   correctIndex: number
   questionId: string | null
   statement: string | null
+  statementImages: string[]
   alternatives: string[] | null
+  alternativeImages: (string | null)[]
   explanation: string | null
+  /** Nulo = não informada */
+  difficulty: QuestionDifficulty | null
 }
 
 export interface ExamBase {
@@ -280,6 +303,58 @@ export interface ExamHistoryItem extends ExamLevelSummary {
   date: string
 }
 
+export interface ExamEvolutionExamSnapshot {
+  id: string
+  title: string
+  date: string
+  kind: ExamKind
+  subjectName: string
+  questionCount: number
+  summary: ExamResults['summary']
+  topics: ExamTopicResult[]
+  difficulties: ExamDifficultyResult[]
+}
+
+export interface ExamEvolutionStudentPoint {
+  examId: string
+  status: ExamStudentStatus
+  correct: number | null
+  total: number | null
+  percent: number | null
+  grade: number | null
+  level: ExamLevel | null
+}
+
+export interface ExamEvolutionStudentRow {
+  studentId: string
+  studentName: string
+  exams: ExamEvolutionStudentPoint[]
+  /** Diferença em pontos percentuais entre o primeiro e o último simulado com presença */
+  deltaPercent: number | null
+}
+
+export interface ExamEvolutionTopicPoint {
+  examId: string
+  percent: number | null
+  correct: number
+  total: number
+}
+
+export interface ExamEvolutionTopicRow {
+  topicId: string
+  topicCode: string | null
+  topicName: string
+  exams: ExamEvolutionTopicPoint[]
+}
+
+export interface ExamEvolutionComparison {
+  classId: string
+  className: string
+  exams: ExamEvolutionExamSnapshot[]
+  students: ExamEvolutionStudentRow[]
+  topics: ExamEvolutionTopicRow[]
+}
+
 export interface ExamResults {
   classId: string
   summary: {
@@ -297,6 +372,7 @@ export interface ExamResults {
   history: ExamHistoryItem[]
   questions: ExamQuestionResult[]
   topics: ExamTopicResult[]
+  difficulties: ExamDifficultyResult[]
   students: ExamStudentResult[]
 }
 
@@ -448,7 +524,7 @@ export interface SchoolClass {
   serie: { id: string; name: string; educationLevel: { id: string; name: string; type: string } | null } | null
   academicYear: { id: string; name: string; year: number } | null
   teachers: { id: string; name: string; email: string; role: string }[]
-  students: { id: string; name: string; enrollmentCode: string }[]
+  students: { id: string; name: string; enrollmentCode: string; studentNumber: number }[]
   createdAt: string
   updatedAt: string
 }
@@ -745,4 +821,87 @@ export interface FacialRecognitionResult {
   localDate?: string
   distance?: number | null
   margin?: number | null
+}
+
+export type OmrAnswerState = 'marcada' | 'branco' | 'multipla' | 'duvidosa'
+
+export interface OmrAnswer {
+  question: number
+  state: OmrAnswerState
+  choice: string | null
+  candidates: string[]
+  scores: Record<string, number>
+  score: number
+  margin: number
+}
+
+export interface OmrAttendanceDigit {
+  position: number
+  state: OmrAnswerState
+  choice: string | null
+  candidates: string[]
+  scores: Record<string, number>
+  score: number
+  margin: number
+}
+
+export interface OmrQrResult {
+  state: string
+  payload: Record<string, unknown> | null
+}
+
+export interface OmrPreflightResult {
+  markers: number[]
+  expected_markers: number[]
+  all_markers_visible: boolean
+  laplacian_variance: number
+}
+
+export interface OmrStudentMatch {
+  status: 'matched' | 'attendance_unreadable' | 'student_not_found'
+  student_number: number | null
+  student: {
+    id: string
+    name: string
+    student_number: number
+    enrollment_code: string | null
+  } | null
+}
+
+export type OmrGradeStatus =
+  | 'saved'
+  | 'missing_answer_key'
+  | 'student_not_matched'
+  | 'layout_mismatch'
+  | 'error'
+
+export interface OmrGradeAssimilation {
+  status: OmrGradeStatus
+  value: number | null
+  assessment_id: string
+  student_id: string | null
+}
+
+export interface OmrReadResult {
+  status: string
+  review_reasons: string[]
+  layout_id: string
+  markers: number[]
+  quality: Record<string, unknown>
+  qr: OmrQrResult
+  attendance: {
+    value: number | null
+    digits: OmrAttendanceDigit[]
+  }
+  answers: OmrAnswer[]
+  audit?: Record<string, unknown>
+  score?: {
+    value: number | null
+    max: number
+    provisional: boolean
+  }
+  correct_count?: number
+  overlay_png_base64?: string
+  student_match?: OmrStudentMatch
+  grade?: OmrGradeAssimilation
 }

@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   Activity, BookOpen, Building2, CalendarCheck, CalendarClock, CalendarDays, ChartNoAxesColumn, ClipboardList, Keyboard, Library, ScanFace, ShieldAlert,
   DollarSign, GraduationCap, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, School,
-  Sun, TrendingUp, Users, X,
+  ScanLine, Sun, TrendingUp, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
@@ -36,6 +36,7 @@ const navItems: NavItem[] = [
   { to: '/student-discipline', label: 'Advertências e ocorrências', icon: ShieldAlert, roles: ['professor'], matchPaths: ['/student-discipline'] },
   { to: '/people', label: 'Pessoas', icon: Users, roles: ['gestor', 'secretaria'], matchPaths: ['/people', '/students', '/teachers', '/guardians'] },
   { to: '/facial', label: 'Reconhecimento facial', icon: ScanFace, roles: ['gestor'], matchPaths: ['/facial'] },
+  { to: '/omr', label: 'Leitura de gabarito', icon: ScanLine, roles: ['gestor', 'secretaria', 'professor'], matchPaths: ['/omr'] },
   { to: '/academic', label: 'Acadêmico', icon: BookOpen, roles: ['gestor', 'secretaria'], matchPaths: ['/academic', '/classes', '/structure', '/education-levels', '/series', '/scheduling', '/academic-years', '/academic-periods', '/class-periods', '/subjects', '/grades', '/attendance', '/lesson-records', '/dashboard/registration-status', '/student-discipline'] },
   { to: '/pedagogical', label: 'Acompanhamento pedagógico', icon: Library, roles: ['gestor'], matchPaths: ['/pedagogical', '/questions', '/activities', '/exams'] },
   { to: '/school-events', label: 'Calendário', icon: CalendarDays, roles: ['gestor'], matchPaths: ['/school-events'] },
@@ -155,6 +156,7 @@ function Sidebar({ items, pathname, onNavigate, userName, userPhotoUrl, schoolNa
                 <TooltipTrigger
                   render={<Link
                     to={item.to}
+                    state={item.to === '/omr' ? { openOmrSetup: true } : undefined}
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     aria-label={collapsed ? item.label : undefined}

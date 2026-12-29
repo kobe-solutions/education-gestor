@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Library, Plus, X } from 'lucide-react'
-import type { Exam, ExamKind, Question } from '@education-gestor/types'
+import type { Exam, ExamKind, Question, QuestionDifficulty } from '@education-gestor/types'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { PageHead } from '../../../components/PageHead'
 import { Badge } from '../../../components/ui/badge'
@@ -15,9 +15,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { cn } from '../../../lib/utils'
 import { useAuth } from '../../../contexts/AuthContext'
+import { DifficultyBadge } from '../../questions/components/DifficultyBadge'
+import { DifficultyField } from '../../questions/components/DifficultyField'
 import { QuickQuestionDialog } from '../../questions/components/QuickQuestionDialog'
 import { useTopics } from '../../questions/hooks/useQuestions'
-import { alternativeLetter, topicLabel } from '../../questions/labels'
+import { alternativeLetter, describeQuestionCounts, topicLabel } from '../../questions/labels'
 import { BankQuestionsDialog } from '../components/BankQuestionsDialog'
 import { useExamOptions, useSaveExam } from '../hooks/useExams'
 import { getKind, KIND_OPTIONS } from '../labels'
@@ -31,8 +33,11 @@ interface QuestionRow {
   correctIndex: number
   questionId: string | null
   statement: string | null
+  statementImages: string[]
   alternatives: string[] | null
+  alternativeImages: (string | null)[]
   explanation: string | null
+  difficulty: QuestionDifficulty | null
 }
 
 function kindFromSearch(value: string | null): ExamKind {
@@ -80,6 +85,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
   const [rows, setRows] = useState<QuestionRow[]>(exam?.questions.map((question) => ({ ...question, key: question.id })) ?? [])
   const [pickingQuestions, setPickingQuestions] = useState(false)
   const [creatingQuestion, setCreatingQuestion] = useState(false)
+  const [correctingKey, setCorrectingKey] = useState<string | null>(null)
   const [pendingSubject, setPendingSubject] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const words = getKind(kind)
@@ -151,7 +157,9 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
       intermediateMin,
       adequateMin,
       classIds,
-      questions: rows.map(({ id, topicId, alternativeCount, correctIndex, questionId, statement, alternatives, explanation }) => ({
+      questions: rows.map(({
+        id, topicId, alternativeCount, correctIndex, questionId, statement, statementImages, alternatives, alternativeImages, explanation, difficulty,
+      }) => ({
         ...(id && { id }),
         topicId,
         alternativeCount,
@@ -159,8 +167,11 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
         questionId,
         // O texto do banco é copiado pela API; textos antigos são enviados para preservar o formulário.
         statement: questionId ? null : statement,
+        statementImages: questionId ? null : statementImages,
         alternatives: questionId ? null : alternatives,
+        alternativeImages: questionId ? null : alternativeImages,
         explanation: questionId ? null : explanation,
+        difficulty,
       })),
     })
   }
@@ -169,7 +180,7 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
     <>
       {locked && (
         <p className="rounded-xl border bg-accent p-4 text-sm">
-          {words.this[0].toUpperCase() + words.this.slice(1)} já tem resultados. Corrigir uma letra aqui refaz notas, níveis e percentuais sem registrar de novo. Também dá para corrigir tipo, título, data, níveis e assuntos. O texto das questões não muda mais.
+          {words.this[0].toUpperCase() + words.this.slice(1)} já tem resultados. Corrigir uma letra aqui refaz notas, níveis e percentuais sem registrar de novo. Também dá para corrigir tipo, título, data, níveis, assuntos e dificuldade. O texto das questões não muda mais.
         </p>
       )}
 
@@ -264,12 +275,31 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                     {payload?.role === 'professor' && <Button type="button" variant="outline" disabled={rows.length >= MAX_QUESTIONS} onClick={() => setCreatingQuestion(true)}><Plus />Criar questão</Button>}
                   </div>
                 )}
+                {rows.length > 0 && (
+                  <p className="text-sm text-muted-foreground">{describeExamDifficulties(rows)}</p>
+                )}
                 <ol className="space-y-3">
                   {rows.map((row, index) => (
                     <li key={row.key} className="space-y-2.5 rounded-lg border p-3">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
                         <span className="w-7 shrink-0 text-sm font-semibold">{index + 1}.</span>
                         <Badge variant="outline">{originOf(row)}</Badge>
+                        <fieldset className="flex shrink-0 gap-1">
+                          <legend className="sr-only">Gabarito da questão {index + 1}</legend>
+                          {Array.from({ length: row.alternativeCount }, (_, option) => (
+                            <Button
+                              key={option}
+                              type="button"
+                              size="icon-sm"
+                              variant={row.correctIndex === option ? 'default' : 'outline'}
+                              aria-pressed={row.correctIndex === option}
+                              aria-label={`Questão ${index + 1}: letra ${alternativeLetter(option)} é a correta`}
+                              onClick={() => updateRow(row.key, { correctIndex: option })}
+                            >
+                              {alternativeLetter(option)}
+                            </Button>
+                          ))}
+                        </fieldset>
                         <Badge variant="secondary">Gabarito: {alternativeLetter(row.correctIndex)}</Badge>
                         {!locked && (
                           <Button
@@ -285,19 +315,42 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
                         )}
                       </div>
                       <p className="break-words text-sm">{row.statement ?? 'Sem enunciado'}</p>
-                      <Select
-                        value={row.topicId || null}
-                        onValueChange={(value) => updateRow(row.key, { topicId: value ?? '' })}
-                        items={topics.map((topic) => ({ value: topic.id, label: topicLabel(topic) }))}
-                        disabled={topics.length === 0}
-                      >
-                        <SelectTrigger aria-label={`Assunto da questão ${index + 1}`} className={cn('w-full', !row.topicId && 'border-dashed')}>
-                          <SelectValue placeholder={topics.length === 0 ? 'Nenhum assunto cadastrado' : 'Escolha o assunto'} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {topics.map((topic) => <SelectItem key={topic.id} value={topic.id}>{topicLabel(topic)}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      {(() => {
+                        const openFields = !row.topicId || correctingKey === row.key
+                        const topic = topics.find((item) => item.id === row.topicId)
+                        if (!openFields) {
+                          return (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm">{topic ? topicLabel(topic) : 'Assunto'}</p>
+                              <DifficultyBadge difficulty={row.difficulty} />
+                              <Button type="button" variant="ghost" size="sm" onClick={() => setCorrectingKey(row.key)}>Corrigir</Button>
+                            </div>
+                          )
+                        }
+                        return (
+                          <div className="space-y-2">
+                            {row.questionId && <p className="text-sm text-muted-foreground">Muda só nesta avaliação. O banco continua igual.</p>}
+                            <Select
+                              value={row.topicId || null}
+                              onValueChange={(value) => updateRow(row.key, { topicId: value ?? '' })}
+                              items={topics.map((item) => ({ value: item.id, label: topicLabel(item) }))}
+                              disabled={topics.length === 0}
+                            >
+                              <SelectTrigger aria-label={`Assunto da questão ${index + 1}`} className={cn('w-full', !row.topicId && 'border-dashed')}>
+                                <SelectValue placeholder={topics.length === 0 ? 'Nenhum assunto cadastrado' : 'Escolha o assunto'} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {topics.map((item) => <SelectItem key={item.id} value={item.id}>{topicLabel(item)}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                            <DifficultyField
+                              value={row.difficulty}
+                              optional={!row.questionId}
+                              onChange={(value) => updateRow(row.key, { difficulty: value })}
+                            />
+                          </div>
+                        )
+                      })()}
                     </li>
                   ))}
                   {rows.length === 0 && <li className="text-sm text-muted-foreground">Nenhuma questão incluída.</li>}
@@ -353,8 +406,11 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
               correctIndex: question.correctIndex,
               questionId: question.id,
               statement: question.statement,
+              statementImages: question.statementImages ?? [],
               alternatives: question.alternatives,
+              alternativeImages: question.alternativeImages ?? [],
               explanation: question.explanation,
+              difficulty: question.difficulty,
             })))
             setPickingQuestions(false)
           }}
@@ -372,8 +428,11 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
               correctIndex: question.correctIndex,
               questionId: question.id,
               statement: question.statement,
+              statementImages: question.statementImages,
               alternatives: question.alternatives,
+              alternativeImages: question.alternativeImages,
               explanation: question.explanation,
+              difficulty: question.difficulty,
             }])
             setCreatingQuestion(false)
           }}
@@ -381,6 +440,12 @@ export function ExamForm({ exam, kind: initialKind, onSaved }: ExamFormProps) {
       )}
     </>
   )
+}
+
+function describeExamDifficulties(rows: { difficulty: QuestionDifficulty | null }[]) {
+  const counts = { easy: 0, medium: 0, hard: 0, unset: 0 }
+  for (const row of rows) counts[row.difficulty ?? 'unset'] += 1
+  return describeQuestionCounts(counts)
 }
 
 function describeQuestions(numbers: number[]) {

@@ -47,6 +47,12 @@ describe('provas', () => {
     expect((await send('professor', 'GET', '/exams?kind=outro')).statusCode).toBe(400)
   })
 
+  it('salva a avaliação mesmo quando a questão não traz dificuldade', async () => {
+    vi.mocked(service.createExamService).mockResolvedValue({ id: ID } as never)
+    expect((await send('professor', 'POST', '/exams', body)).statusCode).toBe(201)
+    expect(vi.mocked(service.createExamService).mock.calls[0][1].questions[0].difficulty).toBeNull()
+  })
+
   it('cria a prova com as faixas padrão', async () => {
     vi.mocked(service.createExamService).mockResolvedValue({ id: ID } as never)
     expect((await send('professor', 'POST', '/exams', body)).statusCode).toBe(201)
@@ -54,7 +60,15 @@ describe('provas', () => {
       'school-id',
       {
         ...body, criticalMin: 25, intermediateMin: 50, adequateMin: 75,
-        questions: [{ ...question, statement: null, alternatives: null, explanation: null }],
+        questions: [{
+          ...question,
+          statement: null,
+          statementImages: null,
+          alternatives: null,
+          alternativeImages: null,
+          explanation: null,
+          difficulty: null,
+        }],
       },
       'professor-id',
     )

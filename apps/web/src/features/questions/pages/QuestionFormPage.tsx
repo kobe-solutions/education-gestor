@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Library, Plus } from 'lucide-react'
-import type { Question } from '@education-gestor/types'
+import type { Question, QuestionDifficulty } from '@education-gestor/types'
 import { EmptyState } from '../../../components/EmptyState'
 import { PageHead } from '../../../components/PageHead'
 import { Button } from '../../../components/ui/button'
@@ -14,8 +14,9 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useUnsavedChanges } from '../../../lib/useUnsavedChanges'
 import { useSubjects } from '../../subjects/hooks/useSubjects'
 import { useTeacherDashboard } from '../../teacher-dashboard/hooks/useTeacherDashboard'
+import { DifficultyField } from '../components/DifficultyField'
 import { NewTopicDialog } from '../components/NewTopicDialog'
-import { QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
+import { emptyAlternativeImages, QuestionFields, questionDraftPending, type QuestionDraft } from '../components/QuestionFields'
 import { useQuestion, useSaveQuestion, useTopics } from '../hooks/useQuestions'
 import { topicLabel } from '../labels'
 
@@ -38,37 +39,68 @@ export function QuestionFormPage() {
 
 function QuestionForm({ question }: { question?: Question }) {
   const navigate = useNavigate()
-  const [subjectId, setSubjectId] = useState(question?.subjectId ?? '')
-  const [topicId, setTopicId] = useState(question?.topicId ?? '')
+  const [params] = useSearchParams()
+  const [subjectId, setSubjectId] = useState(question?.subjectId ?? params.get('subjectId') ?? '')
+  const [topicId, setTopicId] = useState(question?.topicId ?? params.get('topicId') ?? '')
+  const [difficulty, setDifficulty] = useState<QuestionDifficulty | null>(question?.difficulty ?? null)
+  const initialAlternatives = question?.alternatives ?? ['', '', '', '']
   const [draft, setDraft] = useState<QuestionDraft>({
     statement: question?.statement ?? '',
-    alternatives: question?.alternatives ?? ['', '', '', ''],
+    statementImages: question?.statementImages ?? [],
+    alternatives: initialAlternatives,
+    alternativeImages: question?.alternativeImages ?? emptyAlternativeImages(initialAlternatives.length),
     correctIndex: question?.correctIndex ?? null,
     explanation: question?.explanation ?? '',
   })
   const [shared, setShared] = useState(question?.shared ?? false)
   const [creatingTopic, setCreatingTopic] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [savedAgain, setSavedAgain] = useState(false)
+  const keepGoing = useRef(false)
 
   const { data: subjects = [] } = useSubjects()
   const { data: teacherDashboard } = useTeacherDashboard()
   const { data: topics = [] } = useTopics(subjectId)
-  const taughtSubjectIds = new Set(teacherDashboard?.classes.flatMap((item) => item.subjects.map((subject) => subject.id)) ?? [])
+  const taughtSubjectIds = new Set(teacherDashboard?.classes?.flatMap((item) => item.subjects.map((subject) => subject.id)) ?? [])
   const availableSubjects = subjects.filter((subject) => taughtSubjectIds.has(subject.id) || subject.id === question?.subjectId)
-  const saveMutation = useSaveQuestion(question?.id, () => navigate('/questions'))
+  const saveMutation = useSaveQuestion(question?.id, () => {
+    setDirty(false)
+    if (!question && keepGoing.current) {
+      setDraft((current) => ({
+        statement: '',
+        statementImages: [],
+        alternatives: current.alternatives.map(() => ''),
+        alternativeImages: emptyAlternativeImages(current.alternatives.length),
+        correctIndex: null,
+        explanation: '',
+      }))
+      setSavedAgain(true)
+      keepGoing.current = false
+      return
+    }
+    navigate('/questions')
+  })
   useUnsavedChanges(dirty && !saveMutation.isSuccess)
 
-  const pending = [!topicId && 'o assunto', ...questionDraftPending(draft)].filter((item): item is string => !!item)
+  useEffect(() => {
+    if (savedAgain) document.getElementById('question-statement')?.focus()
+  }, [savedAgain])
+
+  const pending = [!topicId && 'o assunto', !difficulty && 'a dificuldade', ...questionDraftPending(draft)].filter((item): item is string => !!item)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.length > 0 || draft.correctIndex === null) return
+    if (pending.length > 0 || draft.correctIndex === null || !difficulty) return
+    setSavedAgain(false)
     saveMutation.mutate({
       topicId,
       statement: draft.statement.trim(),
+      statementImages: draft.statementImages,
       alternatives: draft.alternatives.map((alternative) => alternative.trim()),
+      alternativeImages: draft.alternativeImages,
       correctIndex: draft.correctIndex,
       explanation: draft.explanation.trim() || null,
+      difficulty,
       shared,
     })
   }
@@ -111,6 +143,9 @@ function QuestionForm({ question }: { question?: Question }) {
               </Select>
               <Button type="button" variant="ghost" size="sm" disabled={!subjectId} onClick={() => setCreatingTopic(true)}><Plus />Criar assunto</Button>
             </div>
+            <div className="sm:col-span-2">
+              <DifficultyField value={difficulty} onChange={(value) => { setDifficulty(value); setDirty(true) }} />
+            </div>
           </CardContent>
         </Card>
 
@@ -135,9 +170,15 @@ function QuestionForm({ question }: { question?: Question }) {
         </Card>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
+          {savedAgain && <p className="text-sm text-muted-foreground">Questão salva. Escreva a próxima.</p>}
           {pending.length > 0 && <p className="text-sm text-muted-foreground">Falta preencher: {pending.join(', ')}.</p>}
           <Button type="button" variant="outline" onClick={() => navigate('/questions')}>Cancelar</Button>
-          <Button type="submit" disabled={saveMutation.isPending || pending.length > 0}>{saveMutation.isPending ? 'Salvando…' : 'Salvar questão'}</Button>
+          {!question && (
+            <Button type="submit" variant="outline" disabled={saveMutation.isPending || pending.length > 0} onClick={() => { keepGoing.current = true }}>
+              Salvar e criar outra
+            </Button>
+          )}
+          <Button type="submit" disabled={saveMutation.isPending || pending.length > 0} onClick={() => { keepGoing.current = false }}>{saveMutation.isPending ? 'Salvando…' : 'Salvar questão'}</Button>
         </div>
       </form>
 

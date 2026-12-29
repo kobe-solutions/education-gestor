@@ -1,4 +1,5 @@
 import type { Exam, ExamQuestion, ExamSummary } from '@education-gestor/types'
+import { assertQuestionImageUrls } from '../questions/questions.images'
 import { subjectExistsRepository } from '../questions/questions.repository'
 import {
   correctExamQuestionRepository,
@@ -144,6 +145,10 @@ async function buildQuestions(
       : keepsCopy(input) ? current.get(input.id!) : bank.get(input.questionId)
     const alternatives = source?.alternatives ?? null
     if (alternatives && alternatives.length !== input.alternativeCount) throw new Error('Invalid alternative count')
+    const rawAlternativeImages = source?.alternativeImages ?? []
+    const alternativeImages = alternatives
+      ? alternatives.map((_, altIndex) => rawAlternativeImages[altIndex] ?? null)
+      : []
     return {
       ...(input.id && { id: input.id }),
       number: index + 1,
@@ -152,14 +157,30 @@ async function buildQuestions(
       correctIndex: source?.correctIndex ?? input.correctIndex,
       questionId: input.questionId,
       statement: source?.statement ?? null,
+      statementImages: source?.statementImages ?? [],
       alternatives,
+      alternativeImages,
       explanation: source?.explanation ?? null,
+      difficulty: input.difficulty ?? null,
     }
   })
 }
 
+function assertStandaloneExamImages(schoolId: string, authorTeacherId: string | undefined, inputs: SaveExamQuestionInput[]) {
+  if (!authorTeacherId) return
+  for (const question of inputs) {
+    if (question.questionId || question.statement === null) continue
+    assertQuestionImageUrls(
+      [...(question.statementImages ?? []), ...(question.alternativeImages ?? [])],
+      schoolId,
+      authorTeacherId,
+    )
+  }
+}
+
 export async function createExamService(schoolId: string, input: SaveExamInput, authorTeacherId?: string) {
   await ensureReferences(schoolId, input)
+  assertStandaloneExamImages(schoolId, authorTeacherId, input.questions)
   const canTeach = await getClassAccess(schoolId, authorTeacherId)
   if (!input.classIds.every((classId) => canTeach(classId, input.subjectId))) throw new Error('Class not taught by teacher')
   const questions = await buildQuestions(schoolId, input.questions, [], authorTeacherId)
@@ -171,6 +192,8 @@ function hasSameText(input: SaveExamQuestionInput, question: ExamQuestion) {
   return input.statement === question.statement
     && input.explanation === question.explanation
     && (input.alternatives ?? []).join('\0') === (question.alternatives ?? []).join('\0')
+    && (input.statementImages ?? []).join('\0') === (question.statementImages ?? []).join('\0')
+    && (input.alternativeImages ?? []).join('\0') === (question.alternativeImages ?? []).join('\0')
 }
 
 function ensureOnlyCorrections(input: SaveExamInput, subjectId: string, existing: ExamQuestion[]) {
@@ -207,17 +230,20 @@ export async function updateExamService(schoolId: string, id: string, input: Sav
     }
 
     if (classes.some((item) => item.participationCount > 0)) {
+      assertStandaloneExamImages(schoolId, viewerTeacherId, input.questions)
       ensureOnlyCorrections(input, exam.subjectId, existing)
       await updateExamRepository(tx, schoolId, id, toExamData(input), input.classIds)
       for (const [index, question] of existing.entries()) {
         const { topicId, correctIndex } = input.questions[index]
-        if (topicId !== question.topicId || correctIndex !== question.correctIndex) {
-          await correctExamQuestionRepository(tx, schoolId, question.id, { topicId, correctIndex })
+        const difficulty = input.questions[index].difficulty ?? null
+        if (topicId !== question.topicId || correctIndex !== question.correctIndex || difficulty !== question.difficulty) {
+          await correctExamQuestionRepository(tx, schoolId, question.id, { topicId, correctIndex, difficulty })
         }
       }
       return
     }
 
+    assertStandaloneExamImages(schoolId, viewerTeacherId, input.questions)
     const questions = await buildQuestions(schoolId, input.questions, existing, viewerTeacherId)
     await updateExamRepository(tx, schoolId, id, toExamData(input), input.classIds)
     await replaceExamQuestionsRepository(tx, schoolId, id, questions)
