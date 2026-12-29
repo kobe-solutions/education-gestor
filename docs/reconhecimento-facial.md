@@ -51,8 +51,12 @@ armazenamento local do navegador do quiosque.
 
 - A câmera ocupa a tela inteira do quiosque para orientar o posicionamento do
   aluno, com marcação central e resultado sobreposto em área compacta.
-- O ciclo captura 3 quadros e aguarda a resposta do servidor antes de iniciar o
-  próximo.
+- O ciclo captura 5 quadros em sequência (o motor aceita de 3 a 5 e exige pelo
+  menos 3 válidos) e aguarda a resposta do servidor antes de iniciar o próximo.
+- Respostas `422` do motor (quadros insuficientes, rosto não detectado ou
+  vivacidade reprovada) não interrompem o ciclo: o quiosque exibe a orientação
+  de enquadramento e tenta novamente. As imagens continuam sendo processadas
+  apenas em memória.
 - A câmera exige `localhost` ou HTTPS e permissão do navegador.
 - Resultados possíveis: aluno reconhecido (presença registrada automaticamente)
   ou não reconhecido (nenhuma presença é gravada).

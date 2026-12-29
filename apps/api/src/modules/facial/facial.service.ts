@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { env } from '../../env'
 import {
+  FacialEngineError,
   facialEngineCancelEnrollment,
   facialEngineEnrollFaces,
   facialEngineEnsurePerson,
@@ -341,24 +342,48 @@ export async function captureEnrollmentService(input: {
     ageGroup,
     userId: input.userId,
   })
-  const person = await facialEngineEnsurePerson(input.schoolId, {
-    externalId: student.id,
-    name: student.name,
-    ageGroup,
-  })
+  const enrollWithConsent = async (personId: number) => {
+    await facialEngineGrantConsent(input.schoolId, personId, {
+      guardianName: consent.guardianName,
+      guardianRelation: consent.guardianRelation,
+      verificationMethod: consent.verificationMethod,
+      documentRef: consent.documentRef,
+      termsVersion: consent.termsVersion,
+    })
 
-  await facialEngineGrantConsent(input.schoolId, person.id, {
-    guardianName: consent.guardianName,
-    guardianRelation: consent.guardianRelation,
-    verificationMethod: consent.verificationMethod,
-    documentRef: consent.documentRef,
-    termsVersion: consent.termsVersion,
-  })
+    return facialEngineEnrollFaces(input.schoolId, personId, input.files, {
+      begin: input.begin,
+      finalize: input.finalize,
+    })
+  }
 
-  const result = await facialEngineEnrollFaces(input.schoolId, person.id, input.files, {
-    begin: input.begin,
-    finalize: input.finalize,
-  })
+  const ensurePerson = () =>
+    facialEngineEnsurePerson(input.schoolId, {
+      externalId: student.id,
+      name: student.name,
+      ageGroup,
+    })
+
+  const storedPersonId = existing?.providerPersonId ? Number(existing.providerPersonId) : Number.NaN
+  const canReusePerson = Number.isInteger(storedPersonId) && storedPersonId > 0
+
+  let personId: number
+  let result: Awaited<ReturnType<typeof facialEngineEnrollFaces>>
+  if (canReusePerson) {
+    try {
+      result = await enrollWithConsent(storedPersonId)
+      personId = storedPersonId
+    } catch (error) {
+      if (!(error instanceof FacialEngineError) || error.statusCode !== 404) throw error
+      const person = await ensurePerson()
+      personId = person.id
+      result = await enrollWithConsent(personId)
+    }
+  } else {
+    const person = await ensurePerson()
+    personId = person.id
+    result = await enrollWithConsent(personId)
+  }
 
   let templateCount = result.templates_created
   let modelVersion: string | null = existing?.modelVersion ?? null
@@ -367,7 +392,7 @@ export async function captureEnrollmentService(input: {
       facialEngineHealth().catch(() => null),
       facialEngineListPeople(input.schoolId).catch(() => []),
     ])
-    const refreshed = people.find((item) => item.id === person.id)
+    const refreshed = people.find((item) => item.id === personId)
     templateCount = refreshed
       ? refreshed.face_templates
       : Math.max(existing?.templateCount ?? 0, 5)
@@ -382,7 +407,7 @@ export async function captureEnrollmentService(input: {
     templateCount,
     engine: result.engine,
     modelVersion,
-    providerPersonId: String(person.id),
+    providerPersonId: String(personId),
     lastEnrolledAt: input.finalize ? new Date() : existing?.lastEnrolledAt ?? null,
     lastSyncedAt: new Date(),
   })
