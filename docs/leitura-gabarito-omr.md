@@ -21,7 +21,7 @@ Sem `OMR_ENGINE_URL` e `OMR_ENGINE_API_KEY`, as rotas respondem `503` com a
 mensagem de serviço indisponível. Se o Íris estiver no Docker Compose, use o
 gateway da rede (ex.: `http://172.18.0.1:8000`) e inicie o motor escutando nesse
 endereço; em execução nativa, use `http://127.0.0.1:8000`. O motor expõe
-`POST /v1/preflight` e `POST /v1/read` sem consultar nem gravar no banco. Não há
+`POST /v1/preflight`, `POST /v1/read` e `GET /v1/template` sem consultar nem gravar no banco. Não há
 novas tabelas, migrations ou filas no Íris.
 
 ## Número do aluno na turma
@@ -35,6 +35,8 @@ também é devolvido junto aos alunos em `GET /school-classes` e
 número é derivado da ordem alfabética da turma.
 
 ## Endpoints do Íris
+
+- `GET /api/omr/template?questions=...&choices=...&title=...&format=pdf|png&printSize=A4&copiesPerA4=1` — gera o modelo sem persistência. `copiesPerA4` aceita 1, 2, 4, 6, 8 ou 12; valores acima de 1 exigem PDF/A4. A resposta baixa um PDF ou PNG. Imprima em 100%, sem ajustar à página.
 
 - `POST /api/omr/preflight` — multipart `file` (JPG/PNG), `questions` (1–100) e
   `choices` (2–5). Devolve marcadores visíveis e nitidez para orientar a captura.
@@ -69,7 +71,7 @@ formulário de configuração da leitura:
    seleção pode ser alterada depois em **Alterar seleção**.
 3. Escolha a quantidade de questões e alternativas impressa no modelo; título e
    gabarito são opcionais.
-4. Ative a câmera (traseira quando disponível) ou envie uma foto JPG/PNG.
+4. Prepare o modelo com questões, alternativas e título; baixe PDF ou PNG e imprima em 100%, sem ajustar à página. Ative a câmera (traseira quando disponível) ou envie uma foto JPG/PNG.
    Use **Verificar enquadramento** para uma prévia dos quatro marcadores e da
    nitidez, ou **Capturar e ler** para reconhecer as marcações.
 5. Confira número do aluno, QR, respostas e avisos. Com gabarito informado, a

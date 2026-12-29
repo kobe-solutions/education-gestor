@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Plus, Pencil, Trash2, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, Pencil, Trash2, RefreshCw, RotateCcw } from 'lucide-react'
 import {
   useAcademicYears,
+  useActiveAcademicYear,
+  useActivateAcademicYear,
   useDeleteAcademicYear,
   useUpdateAcademicYearStatus,
 } from '../hooks/useAcademicYears'
@@ -9,6 +11,15 @@ import { useApiMutation } from '../../../hooks/useApiMutation'
 import { PageHead } from '../../../components/PageHead'
 import { Surface } from '../../../components/Surface'
 import { Button } from '../../../components/ui/button'
+import { Checkbox } from '../../../components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../../components/ui/dialog'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { PageSkeleton } from '../../../components/skeletons'
@@ -28,8 +39,10 @@ const YEAR_STATUS_DESCRIPTIONS: Record<string, string> = {
 
 export function AcademicYearsPage() {
   const { data: years, isLoading } = useAcademicYears()
+  const { data: activeYear } = useActiveAcademicYear()
   const deleteMutation = useDeleteAcademicYear()
   const statusMutation = useUpdateAcademicYearStatus()
+  const activateMutation = useActivateAcademicYear()
 
   const deleteYearApiMutation = useApiMutation({
     mutationFn: (id: string) => deleteMutation.mutateAsync(id),
@@ -40,24 +53,78 @@ export function AcademicYearsPage() {
 
   const statusApiMutation = useApiMutation({
     mutationFn: (vars: { id: string; status: 'active' | 'planning' | 'closed' }) => statusMutation.mutateAsync(vars),
-    successMessage: 'Status atualizado',
+    successMessage: 'Status do ano letivo atualizado',
+    onSuccess: () => setStatusTarget(null),
+    onError: () => setStatusTarget(null),
+  })
+
+  const activateApiMutation = useApiMutation({
+    mutationFn: (vars: { id: string; closeActiveYear: boolean; copyClasses?: boolean; activeYearId?: string }) =>
+      activateMutation.mutateAsync({
+        id: vars.id,
+        data: {
+          closeActiveYear: vars.closeActiveYear,
+          ...(vars.copyClasses && vars.activeYearId ? { copyClassesFromYearId: vars.activeYearId } : {}),
+        },
+      }),
+    successMessage: (data) =>
+      data.data.copiedClasses > 0
+        ? `Ano letivo ativado e ${data.data.copiedClasses} turma(s) copiada(s)`
+        : 'Ano letivo ativado',
+    onSuccess: () => {
+      setActivateTarget(null)
+      setCopyClasses(true)
+    },
+    onError: () => {
+      setActivateTarget(null)
+      setCopyClasses(true)
+    },
   })
 
   const [userToggled, setUserToggled] = useState<Record<string, boolean>>({})
   const [yearDialog, setYearDialog] = useState(false)
   const [editingYear, setEditingYear] = useState<AcademicYear | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{ year: AcademicYear; status: 'active' | 'closed' } | null>(null)
+  const [activateTarget, setActivateTarget] = useState<AcademicYear | null>(null)
+  const [copyClasses, setCopyClasses] = useState(true)
 
   const sorted = [...(years ?? [])].sort((a, b) => b.year - a.year)
+  const isPending = statusApiMutation.isPending || activateApiMutation.isPending
 
   function toggleExpand(id: string, currentlyOpen: boolean) {
     setUserToggled((prev) => ({ ...prev, [id]: !currentlyOpen }))
   }
 
-  function handleNextStatus(year: AcademicYear) {
-    const next = year.status === 'planning' ? 'active' : year.status === 'active' ? 'closed' : null
-    if (!next) return
-    statusApiMutation.mutate({ id: year.id, status: next })
+  function handleActivateClick(year: AcademicYear) {
+    if (activeYear && activeYear.id !== year.id) {
+      setCopyClasses(true)
+      setActivateTarget(year)
+      return
+    }
+    activateApiMutation.mutate({
+      id: year.id,
+      closeActiveYear: false,
+    })
+  }
+
+  function handleReactivateClick(year: AcademicYear) {
+    setStatusTarget({ year, status: 'active' })
+  }
+
+  function handleCloseClick(year: AcademicYear) {
+    setStatusTarget({ year, status: 'closed' })
+  }
+
+  function confirmActivate() {
+    if (!activateTarget) return
+    const hasOtherActive = !!activeYear && activeYear.id !== activateTarget.id
+    activateApiMutation.mutate({
+      id: activateTarget.id,
+      closeActiveYear: hasOtherActive,
+      copyClasses: hasOtherActive && copyClasses,
+      activeYearId: activeYear?.id,
+    })
   }
 
   return (
@@ -129,17 +196,43 @@ export function AcademicYearsPage() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {year.status !== 'closed' && (
+                    {year.status === 'planning' && (
                       <Button
                         variant="outline"
                         size="sm"
-                        title={year.status === 'planning' ? 'Ativar' : 'Encerrar'}
+                        title="Ativar"
                         className="h-7 text-xs gap-1"
-                        onClick={() => handleNextStatus(year)}
-                        disabled={statusApiMutation.isPending}
+                        onClick={() => handleActivateClick(year)}
+                        disabled={isPending}
                       >
                         <RefreshCw size={11} />
-                        {year.status === 'planning' ? 'Ativar' : 'Encerrar'}
+                        Ativar
+                      </Button>
+                    )}
+                    {year.status === 'active' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title="Encerrar"
+                        className="h-7 text-xs gap-1"
+                        onClick={() => handleCloseClick(year)}
+                        disabled={isPending}
+                      >
+                        <RefreshCw size={11} />
+                        Encerrar
+                      </Button>
+                    )}
+                    {year.status === 'closed' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title="Reativar"
+                        className="h-7 text-xs gap-1"
+                        onClick={() => handleReactivateClick(year)}
+                        disabled={isPending}
+                      >
+                        <RotateCcw size={11} />
+                        Reativar
                       </Button>
                     )}
                     <Button
@@ -185,6 +278,66 @@ export function AcademicYearsPage() {
         title="Excluir ano letivo"
         description="Todos os períodos vinculados também serão removidos. Esta ação não pode ser desfeita."
       />
+
+      <ConfirmDialog
+        open={!!statusTarget}
+        onConfirm={() => {
+          if (!statusTarget) return
+          statusApiMutation.mutate({ id: statusTarget.year.id, status: statusTarget.status })
+        }}
+        onCancel={() => setStatusTarget(null)}
+        title={statusTarget?.status === 'closed' ? 'Encerrar ano letivo' : 'Reativar ano letivo'}
+        description={
+          statusTarget?.status === 'closed'
+            ? `O ano letivo "${statusTarget.year.name}" será encerrado e ficará disponível apenas como histórico. Turmas, notas e períodos existentes serão preservados.`
+            : activeYear && activeYear.id !== statusTarget?.year.id
+              ? `Já existe outro ano letivo ativo ("${activeYear.name}"). Encerre-o antes de reativar "${statusTarget?.year.name}".`
+              : `O ano letivo "${statusTarget?.year.name}" voltará a ficar ativo para novas turmas, avaliações e notas.`
+        }
+        confirmLabel={statusTarget?.status === 'closed' ? 'Encerrar' : 'Reativar'}
+        cancelLabel="Cancelar"
+      />
+
+      <Dialog
+        open={!!activateTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setActivateTarget(null)
+            setCopyClasses(true)
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ativar ano letivo</DialogTitle>
+            <DialogDescription>
+              Para ativar "{activateTarget?.name}", o ano letivo atual
+              {activeYear ? ` ("${activeYear.name}")` : ''} será encerrado e mantido como histórico.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex items-start gap-2 rounded-lg border p-3 text-sm cursor-pointer">
+            <Checkbox
+              checked={copyClasses}
+              onCheckedChange={(checked) => setCopyClasses(checked === true)}
+              aria-label="Copiar turmas do ano letivo atual"
+            />
+            <span>
+              Copiar turmas do ano letivo atual
+              <span className="block text-xs text-muted-foreground">
+                Cria novas turmas com nome, série e turno neste ano. Alunos, notas e avaliações não são copiados.
+              </span>
+            </span>
+          </label>
+          <DialogFooter>
+            <Button variant="outline" type="button" onClick={() => { setActivateTarget(null); setCopyClasses(true) }}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={confirmActivate} disabled={activateApiMutation.isPending}>
+              {activateApiMutation.isPending ? 'Ativando…' : 'Encerrar atual e ativar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

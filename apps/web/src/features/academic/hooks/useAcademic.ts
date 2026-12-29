@@ -63,7 +63,7 @@ export function useCreateAssessment() {
       classId: string
       subjectId: string
       academicPeriodId: string
-      teacherId: string
+      teacherId?: string
       name: string
       weight?: number
     }) => {
@@ -186,7 +186,7 @@ export function useRegisterGrade() {
 export interface RegisterBulkGradeInput {
   classId: string
   subjectId: string
-  teacherId: string
+  teacherId?: string
   grades: {
     studentId: string
     academicPeriodId: string

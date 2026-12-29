@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../render'
 import { OmrCameraPage } from '../../../features/omr/pages/OmrCameraPage'
 import { useOmrCamera } from '../../../features/omr/hooks/useOmrCamera'
-import { useOmrPreflight, useOmrRead } from '../../../features/omr/hooks/useOmr'
+import { useOmrPreflight, useOmrRead, useOmrTemplate } from '../../../features/omr/hooks/useOmr'
 
 vi.mock('../../../features/omr/hooks/useOmrCamera', () => ({
   useOmrCamera: vi.fn(),
@@ -15,6 +15,7 @@ vi.mock('../../../features/omr/hooks/useOmr', async (importOriginal) => {
     ...actual,
     useOmrPreflight: vi.fn(),
     useOmrRead: vi.fn(),
+    useOmrTemplate: vi.fn(),
   }
 })
 
@@ -49,6 +50,7 @@ vi.mock('../../../features/omr/components/OmrSetupDialog', () => ({
 const mockUseOmrCamera = vi.mocked(useOmrCamera)
 const mockUseOmrPreflight = vi.mocked(useOmrPreflight)
 const mockUseOmrRead = vi.mocked(useOmrRead)
+const mockUseOmrTemplate = vi.mocked(useOmrTemplate)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -68,6 +70,10 @@ beforeEach(() => {
     mutateAsync: vi.fn(),
     isPending: false,
   } as unknown as ReturnType<typeof useOmrRead>)
+  mockUseOmrTemplate.mockReturnValue({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  } as unknown as ReturnType<typeof useOmrTemplate>)
 })
 
 function completeSetup() {
@@ -112,35 +118,42 @@ describe('OmrCameraPage', () => {
     expect(screen.getByRole('dialog', { name: 'Seleção de turma e prova' })).toBeInTheDocument()
   })
 
-  it('mantém a câmera recolhida por padrão e permite expandir e recolher', () => {
-    const stop = vi.fn()
-    mockUseOmrCamera.mockReturnValue({
-      videoRef: { current: null },
-      active: false,
-      error: null,
-      start: vi.fn().mockResolvedValue(false),
-      stop,
-      capture: vi.fn().mockResolvedValue(null),
-    })
+  it('mostra o fluxo em etapas com câmera e download do modelo visíveis', () => {
     renderWithProviders(<OmrCameraPage />)
     completeSetup()
 
-    expect(screen.queryByLabelText('Prévia da câmera para leitura de gabarito')).not.toBeInTheDocument()
-    const openButton = screen.getByRole('button', { name: 'Abrir câmera' })
-    expect(openButton).toHaveAttribute('aria-expanded', 'false')
-
-    fireEvent.click(openButton)
-
+    expect(screen.getByText('Etapa 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Baixar modelo PDF (A4)' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Formato do arquivo')).toHaveTextContent('PDF')
+    expect(screen.getByLabelText('Formato de impressão')).toHaveTextContent('1 folha A4')
     expect(screen.getByLabelText('Prévia da câmera para leitura de gabarito')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ativar câmera' })).toBeInTheDocument()
-    const collapseButton = screen.getByRole('button', { name: 'Recolher câmera' })
-    expect(collapseButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Etapa 3')).toBeInTheDocument()
+  })
 
-    fireEvent.click(collapseButton)
+  it('baixa o modelo de gabarito com os dados configurados', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue('template-q3-c4-A4.pdf')
+    mockUseOmrTemplate.mockReturnValue({
+      mutateAsync,
+      isPending: false,
+    } as unknown as ReturnType<typeof useOmrTemplate>)
+    renderWithProviders(<OmrCameraPage />)
+    completeSetup()
 
-    expect(stop).toHaveBeenCalledTimes(1)
-    expect(screen.queryByLabelText('Prévia da câmera para leitura de gabarito')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Abrir câmera' })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.change(screen.getByLabelText('Questões (1 a 100)'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Alternativas por questão (2 a 5)'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar modelo PDF (A4)' }))
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        questions: 3,
+        choices: 4,
+        title: 'Prova de Matemática',
+        format: 'pdf',
+        printSize: 'A4',
+        copiesPerA4: 1,
+      }),
+    )
   })
 
   it('valida o modelo antes de enviar uma imagem', () => {
@@ -203,6 +216,7 @@ describe('OmrCameraPage', () => {
       title: 'Prova de Matemática',
       classId: 'class-1',
       assessmentId: 'assessment-1',
+      includeOverlay: true,
     })
   })
 
@@ -237,6 +251,7 @@ describe('OmrCameraPage', () => {
       answerKey: 'B,D,',
       classId: 'class-1',
       assessmentId: 'assessment-1',
+      includeOverlay: true,
     })
   })
 

@@ -7,6 +7,7 @@ import {
   createAcademicYearBodySchema,
   updateAcademicYearBodySchema,
   updateAcademicYearStatusBodySchema,
+  activateAcademicYearBodySchema,
 } from './academicYears.schema'
 import {
   listAcademicYearsService,
@@ -15,6 +16,7 @@ import {
   createAcademicYearService,
   updateAcademicYearService,
   updateAcademicYearStatusService,
+  activateAcademicYearService,
   deleteAcademicYearService,
 } from './academicYears.service'
 import { errorHandler, successHandler } from '../../lib/responseHandlers'
@@ -137,6 +139,22 @@ export async function academicYearsRoutes(app: FastifyInstance) {
         error,
         reply,
         'O status informado é inválido. Selecione uma opção disponível e tente novamente.',
+      )
+    }
+  })
+
+  app.post('/academic-years/:id/activate', { preHandler: writeHandler }, async (request, reply) => {
+    try {
+      const { id } = request.params as { id: string }
+      const body = activateAcademicYearBodySchema.parse(request.body ?? {})
+      const result = await activateAcademicYearService(getSchoolId(request), id, body)
+      const suffix = result.copiedClasses > 0 ? ` ${result.copiedClasses} turma(s) copiada(s).` : ''
+      return successHandler(reply, `Ano letivo ativado com sucesso.${suffix}`.trim(), 200, result)
+    } catch (error) {
+      return handleAcademicYearError(
+        error,
+        reply,
+        'Os dados para ativação do ano letivo são inválidos. Confira as informações e tente novamente.',
       )
     }
   })

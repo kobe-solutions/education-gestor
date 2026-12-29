@@ -21,8 +21,9 @@ export const schoolClasses = pgTable(
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
   (table) => ({
-    schoolNameUnique: uniqueIndex('schoolClasses_school_email_unique').on(
+    schoolYearNameUnique: uniqueIndex('schoolClasses_school_year_name_unique').on(
       table.schoolId,
+      table.academicYearId,
       table.name,
     ),
   }),

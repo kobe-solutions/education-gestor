@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Camera, RefreshCw, Upload } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  Check,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  Upload,
+} from 'lucide-react'
 import { Button } from '../../../components/ui/button'
 import {
   Dialog,
@@ -9,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../../components/ui/dialog'
+import { cn } from '../../../lib/utils'
 import { extractErrorMessage } from '../../../lib/errors'
 import { toast } from '../../../lib/toast'
 import { useCamera } from '../hooks/useCamera'
@@ -25,6 +35,34 @@ interface FacialCaptureDialogProps {
 const REQUIRED_FRAMES = 5
 const MAX_FILE_BYTES = 8 * 1024 * 1024
 
+const CAPTURE_STEPS = [
+  {
+    title: 'Olhe de frente',
+    detail: 'Mantenha o rosto centralizado, com expressão neutra.',
+    arrow: null,
+  },
+  {
+    title: 'Vire levemente para a esquerda',
+    detail: 'Gire só um pouco o rosto seguindo a seta.',
+    arrow: 'left',
+  },
+  {
+    title: 'Vire levemente para a direita',
+    detail: 'Gire só um pouco o rosto seguindo a seta.',
+    arrow: 'right',
+  },
+  {
+    title: 'Olhe de frente com leve sorriso',
+    detail: 'Mantenha a cabeça reta e dentro do contorno.',
+    arrow: null,
+  },
+  {
+    title: 'Frente com variação de luz',
+    detail: 'Se usar óculos, capture com ou sem eles para melhorar a precisão.',
+    arrow: null,
+  },
+] as const
+
 export function FacialCaptureDialog({
   open,
   onOpenChange,
@@ -35,13 +73,18 @@ export function FacialCaptureDialog({
   const camera = useCamera()
   const captureMutation = useCaptureFacialFrame(studentId)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const [frames, setFrames] = useState<File[]>([])
   const [previews, setPreviews] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   const requirements = 'Posicione o rosto centralizado, com boa iluminação, sem boné, máscara ou óculos escuros.'
+  const activeStep = Math.min(frames.length, REQUIRED_FRAMES - 1)
+  const currentStep = CAPTURE_STEPS[activeStep]
+  const captureComplete = frames.length >= REQUIRED_FRAMES
 
   useEffect(() => {
     if (!open) return
@@ -62,9 +105,39 @@ export function FacialCaptureDialog({
     }
   }, [frames])
 
+  useEffect(() => {
+    function handleFullscreenChange() {
+      setIsFullscreen(document.fullscreenElement === stageRef.current)
+    }
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
+
+  useEffect(() => {
+    if (open) return
+    if (document.fullscreenElement === stageRef.current) {
+      void document.exitFullscreen().catch(() => undefined)
+    }
+    setIsFullscreen(false)
+  }, [open])
+
   function handleOpenChange(next: boolean) {
     if (busy && !next) return
     onOpenChange(next)
+  }
+
+  async function toggleFullscreen() {
+    const stage = stageRef.current
+    if (!stage) return
+    try {
+      if (document.fullscreenElement === stage) {
+        await document.exitFullscreen()
+      } else if (stage.requestFullscreen) {
+        await stage.requestFullscreen()
+      }
+    } catch {
+      setIsFullscreen(false)
+    }
   }
 
   async function handleCapture() {
@@ -133,7 +206,7 @@ export function FacialCaptureDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className={cn(isFullscreen ? 'sm:max-w-xl' : 'sm:max-w-xl')}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Camera className="h-4 w-4 text-primary" />
@@ -143,13 +216,25 @@ export function FacialCaptureDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-black">
+          <div
+            ref={stageRef}
+            data-testid="facial-capture-stage"
+            className={cn(
+              'relative overflow-hidden bg-black',
+              isFullscreen
+                ? 'flex h-screen w-screen flex-col items-center justify-center rounded-none'
+                : 'aspect-video w-full rounded-lg border',
+            )}
+          >
             <video
               ref={camera.videoRef}
               autoPlay
               muted
               playsInline
-              className="h-full w-full scale-x-[-1] object-cover"
+              className={cn(
+                'scale-x-[-1]',
+                isFullscreen ? 'h-full w-full object-contain' : 'h-full w-full object-cover',
+              )}
             />
             {camera.active && (
               <div
@@ -171,11 +256,94 @@ export function FacialCaptureDialog({
                 </Button>
               </div>
             )}
+
+            {camera.active && !captureComplete && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-2 rounded-lg bg-black/65 px-3 py-2 text-white backdrop-blur-sm"
+              >
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15">
+                  {currentStep.arrow === 'left' && <ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+                  {currentStep.arrow === 'right' && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
+                  {!currentStep.arrow && <Camera className="h-4 w-4" aria-hidden="true" />}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold leading-tight">{currentStep.title}</p>
+                  <p className="text-[11px] text-white/80 leading-tight">{currentStep.detail}</p>
+                </div>
+              </div>
+            )}
+
+            {camera.active && captureComplete && (
+              <div
+                role="status"
+                className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-2 rounded-lg bg-emerald-600/85 px-3 py-2 text-white"
+              >
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <p className="text-sm font-semibold">Todas as 5 fotos foram capturadas. Revise e conclua.</p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              aria-label={isFullscreen ? 'Sair da tela cheia' : 'Abrir câmera em tela cheia'}
+              title={isFullscreen ? 'Sair da tela cheia (Esc)' : 'Câmera em tela cheia'}
+              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-lg bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+
+            {isFullscreen && (
+              <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 to-transparent px-4 pb-6 pt-10 text-white">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="h-12 rounded-full px-8"
+                  disabled={busy || !camera.active || captureComplete}
+                  onClick={() => void handleCapture()}
+                >
+                  <Camera className="h-4 w-4 mr-2" />
+                  {captureComplete
+                    ? 'Fotos concluídas'
+                    : `Capturar foto ${frames.length + 1} de ${REQUIRED_FRAMES}`}
+                </Button>
+                <p className="text-[11px] text-white/75">
+                  Pressione Esc para sair da tela cheia · câmera espelhada
+                </p>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="grid grid-cols-5 gap-1.5" aria-label="Etapas da captura facial">
+            {CAPTURE_STEPS.map((step, index) => {
+              const done = index < frames.length
+              const current = index === activeStep && !captureComplete
+              return (
+                <div
+                  key={step.title}
+                  className={cn(
+                    'rounded-md border px-1.5 py-1.5 text-center transition-colors',
+                    current
+                      ? 'border-primary bg-primary/5 text-foreground'
+                      : done
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                        : 'border-border bg-muted/20 text-muted-foreground',
+                  )}
+                >
+                  <span className="mx-auto mb-1 flex size-5 items-center justify-center rounded-full border text-[10px] font-semibold">
+                    {done ? <Check className="h-3 w-3" aria-hidden="true" /> : index + 1}
+                  </span>
+                  <span className="block text-[10px] leading-tight">{step.title}</span>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              Fotos capturadas: <strong>{frames.length}</strong> de {REQUIRED_FRAMES}
+              Fotos capturadas: <strong>{frames.length}</strong> de {REQUIRED_FRAMES} · câmera espelhada
             </p>
             <div className="flex gap-2">
               <input
@@ -199,17 +367,19 @@ export function FacialCaptureDialog({
               <Button
                 type="button"
                 size="sm"
-                disabled={busy || !camera.active || frames.length >= REQUIRED_FRAMES}
+                disabled={busy || !camera.active || captureComplete}
                 onClick={() => void handleCapture()}
               >
                 <Camera className="h-3.5 w-3.5 mr-1" />
-                Capturar foto {Math.min(frames.length + 1, REQUIRED_FRAMES)} de {REQUIRED_FRAMES}
+                {captureComplete
+                  ? 'Fotos concluídas'
+                  : `Capturar foto ${Math.min(frames.length + 1, REQUIRED_FRAMES)} de ${REQUIRED_FRAMES}`}
               </Button>
             </div>
           </div>
 
           {frames.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {frames.map((frame, index) => (
                 <div key={`${frame.name}-${index}`} className="space-y-1">
                   <div className="aspect-square overflow-hidden rounded-md border bg-muted">

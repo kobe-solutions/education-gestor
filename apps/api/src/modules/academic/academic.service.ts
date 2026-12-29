@@ -25,8 +25,13 @@ import type {
 import { getStudentService } from '../students/students.service'
 import { getSchoolClassService } from '../classes/schoolClasses.service'
 import { findStudentCurrentClassRepository } from '../classes/schoolClasses.repository'
-import { findSubjectsByClassRepository } from '../timetable/timetable.repository'
+import {
+  findDistinctTeachersByClassRepository,
+  findSubjectsByClassRepository,
+} from '../timetable/timetable.repository'
 import { findSchoolByIdRepository } from '../schools/schools.repository'
+import { findSubjectByIdRepository } from '../subjects/subjects.repository'
+import { findAllAcademicPeriodsRepository } from '../academicPeriods/academicPeriods.repository'
 import { validateGradeValue } from '../../lib/validators'
 import type {
   GradeCalculationMethod,
@@ -35,6 +40,10 @@ import type {
   StudentReport,
   SubjectReport,
 } from '@education-gestor/types'
+
+async function findSchoolAcademicPeriodsRepository(schoolId: string, academicYearId: string) {
+  return findAllAcademicPeriodsRepository(schoolId, academicYearId)
+}
 
 type RegisterGradeInput = {
   schoolId: string
@@ -65,7 +74,7 @@ type BulkAttendanceInput = {
 type BulkGradeInput = {
   schoolId: string
   classId: string
-  teacherId: string
+  teacherId?: string
   subjectId: string
   grades: Array<{
     studentId: string
@@ -90,13 +99,47 @@ export async function registerGradeService(input: RegisterGradeInput) {
   return upsertGradeRepository({ ...input })
 }
 
+async function resolveTeacherIdForClass(
+  schoolId: string,
+  classId: string,
+  providedTeacherId?: string,
+) {
+  if (providedTeacherId) return providedTeacherId
+  const teachers = await findDistinctTeachersByClassRepository(schoolId, classId)
+  if (teachers[0]) return teachers[0].id
+  throw new Error('Teacher required for class')
+}
+
 export async function registerBulkGradesService(input: BulkGradeInput) {
-  const schoolClass = await getSchoolClassService(input.schoolId, input.classId)
+  const schoolClass = await getSchoolClassService(input.schoolId, input.classId) as unknown as {
+    academicYearId: string | null
+    subjects?: Array<{ id: string }>
+  } | undefined
   if (!schoolClass) throw new Error('Class not found')
+
+  const subject = await findSubjectByIdRepository(input.schoolId, input.subjectId)
+  if (!subject) throw new Error('Subject not found')
+  if (schoolClass.subjects?.length && !schoolClass.subjects.some((item) => item.id === input.subjectId)) {
+    throw new Error('Subject is not assigned to class')
+  }
+
+  for (const periodId of new Set(input.grades.map((grade) => grade.academicPeriodId))) {
+    if (schoolClass.academicYearId) {
+      const period = (await findSchoolAcademicPeriodsRepository(input.schoolId, schoolClass.academicYearId))
+        .find((item) => item.id === periodId)
+      if (!period) throw new Error('Academic period does not belong to class academic year')
+    }
+  }
 
   for (const grade of input.grades) {
     validateGradeValue(grade.value)
   }
+
+  const teacherId = await resolveTeacherIdForClass(
+    input.schoolId,
+    input.classId,
+    input.teacherId,
+  )
 
   if (input.deleteGradeIds && input.deleteGradeIds.length > 0) {
     await deleteGradesByIdsRepository(input.schoolId, input.deleteGradeIds)
@@ -105,7 +148,7 @@ export async function registerBulkGradesService(input: BulkGradeInput) {
   const rows = input.grades.map((grade) => ({
     schoolId: input.schoolId,
     classId: input.classId,
-    teacherId: input.teacherId,
+    teacherId,
     subjectId: input.subjectId,
     studentId: grade.studentId,
     academicPeriodId: grade.academicPeriodId,
@@ -132,14 +175,33 @@ export async function createAssessmentService(input: {
   classId: string
   subjectId: string
   academicPeriodId: string
-  teacherId: string
+  teacherId?: string
   name: string
   weight: number
 }) {
-  const schoolClass = await getSchoolClassService(input.schoolId, input.classId)
+  const schoolClass = await getSchoolClassService(input.schoolId, input.classId) as unknown as {
+    academicYearId: string | null
+    subjects?: Array<{ id: string }>
+  } | undefined
   if (!schoolClass) throw new Error('Class not found')
   if (input.weight <= 0) throw new Error('Assessment weight must be positive')
-  return createAssessmentRepository(input)
+  const subject = await findSubjectByIdRepository(input.schoolId, input.subjectId)
+  if (!subject) throw new Error('Subject not found')
+  if (schoolClass.subjects?.length && !schoolClass.subjects.some((item) => item.id === input.subjectId)) {
+    throw new Error('Subject is not assigned to class')
+  }
+  if (schoolClass.academicYearId) {
+    const periods = await findSchoolAcademicPeriodsRepository(input.schoolId, schoolClass.academicYearId)
+    if (!periods.some((item) => item.id === input.academicPeriodId)) {
+      throw new Error('Academic period does not belong to class academic year')
+    }
+  }
+  const teacherId = await resolveTeacherIdForClass(
+    input.schoolId,
+    input.classId,
+    input.teacherId,
+  )
+  return createAssessmentRepository({ ...input, teacherId })
 }
 
 export async function updateAssessmentService(

@@ -4,8 +4,8 @@ import { MonitorSmartphone, ScanFace, Settings2, UserPlus } from 'lucide-react'
 import { PageHead } from '../../../components/PageHead'
 import { Button, buttonVariants } from '../../../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
-import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import { Skeleton } from '../../../components/ui/skeleton'
 import { Switch } from '../../../components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs'
@@ -14,19 +14,19 @@ import { FacialDevicesPanel } from '../components/FacialDevicesPanel'
 import { FacialEnrollmentPanel } from '../components/FacialEnrollmentPanel'
 
 const TIMEZONES = [
-  'America/Sao_Paulo',
-  'America/Manaus',
-  'America/Belem',
-  'America/Fortaleza',
-  'America/Recife',
-  'America/Bahia',
-  'America/Cuiaba',
-  'America/Campo_Grande',
-  'America/Porto_Velho',
-  'America/Rio_Branco',
-  'America/Noronha',
-  'America/Araguaina',
-  'America/Maceio',
+  { value: 'America/Sao_Paulo', label: 'America/Sao_Paulo — Brasília (GMT-3)' },
+  { value: 'America/Manaus', label: 'America/Manaus — Manaus (GMT-4)' },
+  { value: 'America/Belem', label: 'America/Belem — Belém (GMT-3)' },
+  { value: 'America/Fortaleza', label: 'America/Fortaleza — Fortaleza (GMT-3)' },
+  { value: 'America/Recife', label: 'America/Recife — Recife (GMT-3)' },
+  { value: 'America/Bahia', label: 'America/Bahia — Salvador (GMT-3)' },
+  { value: 'America/Cuiaba', label: 'America/Cuiaba — Cuiabá (GMT-4)' },
+  { value: 'America/Campo_Grande', label: 'America/Campo_Grande — Campo Grande (GMT-4)' },
+  { value: 'America/Porto_Velho', label: 'America/Porto_Velho — Porto Velho (GMT-4)' },
+  { value: 'America/Rio_Branco', label: 'America/Rio_Branco — Rio Branco (GMT-5)' },
+  { value: 'America/Noronha', label: 'America/Noronha — Fernando de Noronha (GMT-2)' },
+  { value: 'America/Araguaina', label: 'America/Araguaina — Araguaína (GMT-3)' },
+  { value: 'America/Maceio', label: 'America/Maceio — Maceió (GMT-3)' },
 ]
 
 export function FacialSettingsPage() {
@@ -45,7 +45,7 @@ export function FacialSettingsPage() {
   function handleSave() {
     updateSettings.mutate({
       facialRecognitionEnabled: enabled,
-      timezone: timezone.trim(),
+      timezone,
     })
   }
 
@@ -135,18 +135,27 @@ export function FacialSettingsPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="facial-timezone">Fuso horário da escola</Label>
-                    <Input
-                      id="facial-timezone"
-                      list="facial-timezone-options"
+                    <Select
                       value={timezone}
-                      onChange={(event) => setTimezone(event.target.value)}
-                      placeholder="America/Sao_Paulo"
-                    />
-                    <datalist id="facial-timezone-options">
-                      {TIMEZONES.map((tz) => (
-                        <option key={tz} value={tz} />
-                      ))}
-                    </datalist>
+                      onValueChange={(value) => { if (value) setTimezone(value) }}
+                      items={
+                        TIMEZONES.some((tz) => tz.value === timezone)
+                          ? TIMEZONES
+                          : [...TIMEZONES, { value: timezone, label: timezone }]
+                      }
+                    >
+                      <SelectTrigger id="facial-timezone" className="w-full">
+                        <SelectValue placeholder="Selecione o fuso horário" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(TIMEZONES.some((tz) => tz.value === timezone)
+                          ? TIMEZONES
+                          : [...TIMEZONES, { value: timezone, label: timezone }]
+                        ).map((tz) => (
+                          <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <p className="text-[11px] text-muted-foreground">
                       Usado para definir a data local do check-in facial.
                     </p>

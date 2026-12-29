@@ -3,27 +3,37 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { AcademicPeriod, Assessment, SchoolClass, Subject } from '@education-gestor/types'
 import { renderWithProviders } from '../../render'
 import { OmrSetupDialog } from '../../../features/omr/components/OmrSetupDialog'
-import { useAcademicPeriods, useClasses } from '../../../features/classes/hooks/useClasses'
-import { useClassAssessments } from '../../../features/academic/hooks/useAcademic'
+import { useAcademicPeriods, useClass, useClasses } from '../../../features/classes/hooks/useClasses'
+import { useClassAssessments, useCreateAssessment } from '../../../features/academic/hooks/useAcademic'
 import { useSubjects } from '../../../features/subjects/hooks/useSubjects'
+import { useAllTeachers } from '../../../features/teachers/hooks/useTeachers'
 
 vi.mock('../../../features/classes/hooks/useClasses', () => ({
   useClasses: vi.fn(),
+  useClass: vi.fn(),
   useAcademicPeriods: vi.fn(),
 }))
 
 vi.mock('../../../features/academic/hooks/useAcademic', () => ({
   useClassAssessments: vi.fn(),
+  useCreateAssessment: vi.fn(),
 }))
 
 vi.mock('../../../features/subjects/hooks/useSubjects', () => ({
   useSubjects: vi.fn(),
 }))
 
+vi.mock('../../../features/teachers/hooks/useTeachers', () => ({
+  useAllTeachers: vi.fn(),
+}))
+
 const mockUseClasses = vi.mocked(useClasses)
+const mockUseClass = vi.mocked(useClass)
 const mockUseAcademicPeriods = vi.mocked(useAcademicPeriods)
 const mockUseClassAssessments = vi.mocked(useClassAssessments)
+const mockUseCreateAssessment = vi.mocked(useCreateAssessment)
 const mockUseSubjects = vi.mocked(useSubjects)
+const mockUseAllTeachers = vi.mocked(useAllTeachers)
 
 function makeClass(overrides: Partial<SchoolClass> & Pick<SchoolClass, 'id' | 'name'>): SchoolClass {
   return {
@@ -94,10 +104,13 @@ const subjects: Subject[] = [
   { id: 'subject-science', schoolId: 'school-1', name: 'Ciências', code: null, weeklyHours: 3, createdAt: '2026-01-01T00:00:00.000Z' },
 ]
 
+const createAssessmentMutate = vi.fn()
+
 function mockQueries(overrides?: {
   classes?: Partial<ReturnType<typeof useClasses>>
   periods?: Partial<ReturnType<typeof useAcademicPeriods>>
   assessments?: Partial<ReturnType<typeof useClassAssessments>>
+  teachers?: Partial<ReturnType<typeof useAllTeachers>>
 }) {
   mockUseClasses.mockReturnValue({
     data: classes,
@@ -106,6 +119,9 @@ function mockQueries(overrides?: {
     refetch: vi.fn(),
     ...overrides?.classes,
   } as unknown as ReturnType<typeof useClasses>)
+  mockUseClass.mockReturnValue({
+    data: undefined,
+  } as unknown as ReturnType<typeof useClass>)
   mockUseAcademicPeriods.mockReturnValue({
     data: periods,
     isLoading: false,
@@ -120,9 +136,17 @@ function mockQueries(overrides?: {
     refetch: vi.fn(),
     ...overrides?.assessments,
   } as unknown as ReturnType<typeof useClassAssessments>)
+  mockUseCreateAssessment.mockReturnValue({
+    mutate: createAssessmentMutate,
+    isPending: false,
+  } as unknown as ReturnType<typeof useCreateAssessment>)
   mockUseSubjects.mockReturnValue({
     data: subjects,
   } as unknown as ReturnType<typeof useSubjects>)
+  mockUseAllTeachers.mockReturnValue({
+    data: [{ id: 'teacher-1', name: 'Professor Teste' }],
+    ...overrides?.teachers,
+  } as unknown as ReturnType<typeof useAllTeachers>)
 }
 
 beforeEach(() => {
@@ -198,6 +222,39 @@ describe('OmrSetupDialog', () => {
     expect(screen.getByText('Nenhuma prova cadastrada neste período')).toBeInTheDocument()
     expect(screen.getByText(/Cadastre uma avaliação para esta turma/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Iniciar leitura/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Criar avaliação/ })).toBeInTheDocument()
+  })
+
+  it('cria uma avaliação diretamente pelo diálogo de leitura e a seleciona', async () => {
+    mockQueries({ assessments: { data: [] } })
+    createAssessmentMutate.mockImplementation((_input, options) => {
+      options?.onSuccess?.({ id: 'assessment-new', name: 'Prova criada' })
+    })
+    renderWithProviders(
+      <OmrSetupDialog open onOpenChange={vi.fn()} onComplete={vi.fn()} />,
+    )
+
+    fireEvent.click(screen.getByRole('radio', { name: /1º Ano A/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /1º Bimestre/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Criar avaliação/ }))
+
+    expect(screen.getByRole('heading', { name: 'Nova avaliação' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Nome da avaliação/i), { target: { value: 'Prova criada' } })
+    fireEvent.change(screen.getByLabelText(/Peso/i), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar avaliação' }))
+
+    expect(createAssessmentMutate).toHaveBeenCalledWith(
+      {
+        classId: 'class-a',
+        subjectId: 'subject-science',
+        academicPeriodId: 'period-1',
+        teacherId: 'teacher-1',
+        name: 'Prova criada',
+        weight: 2,
+      },
+      expect.any(Object),
+    )
   })
 
   it('exibe estado vazio quando não há turmas cadastradas', () => {

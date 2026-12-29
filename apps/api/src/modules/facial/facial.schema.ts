@@ -1,7 +1,28 @@
 import { z } from 'zod'
 
+const BRAZILIAN_TIMEZONES = [
+  'America/Noronha',
+  'America/Belem',
+  'America/Fortaleza',
+  'America/Recife',
+  'America/Araguaina',
+  'America/Maceio',
+  'America/Bahia',
+  'America/Sao_Paulo',
+  'America/Campo_Grande',
+  'America/Cuiaba',
+  'America/Santarem',
+  'America/Porto_Velho',
+  'America/Boa_Vista',
+  'America/Manaus',
+  'America/Eirunepe',
+  'America/Rio_Branco',
+] as const
+
 export const updateFacialSettingsBodySchema = z.object({
-  timezone: z.string().trim().min(1).max(64).optional(),
+  timezone: z.enum(BRAZILIAN_TIMEZONES, {
+    errorMap: () => ({ message: 'Selecione um fuso horário válido do Brasil.' }),
+  }).optional(),
   facialRecognitionEnabled: z.boolean().optional(),
 })
 

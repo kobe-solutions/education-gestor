@@ -15,7 +15,10 @@ import {
   lockSchoolClassForUpdateRepository,
   countStudentsByClassRepository,
 } from './schoolClasses.repository'
-import { findDistinctTeachersByClassRepository } from '../timetable/timetable.repository'
+import {
+  findDistinctTeachersByClassRepository,
+  findSubjectsByClassRepository,
+} from '../timetable/timetable.repository'
 import { findStudentByIdRepository } from '../students/students.repository'
 import { assignStudentNumbers } from './studentNumbers'
 import { db } from '../../db'
@@ -60,12 +63,18 @@ export async function getSchoolClassService(schoolId: string, id: string) {
   const schoolClass = await findSchoolClassByIdRepository(schoolId, id)
   if (!schoolClass) throw new Error('Class not found')
 
-  const [teachers, students] = await Promise.all([
+  const [teachers, students, subjects] = await Promise.all([
     findDistinctTeachersByClassRepository(schoolId, id),
     findStudentsByClassRepository(id),
+    findSubjectsByClassRepository(schoolId, id),
   ])
 
-  return { ...schoolClass, teachers, students: assignStudentNumbers(students) }
+  return {
+    ...schoolClass,
+    teachers,
+    subjects: subjects ?? [],
+    students: assignStudentNumbers(students),
+  }
 }
 
 export async function createSchoolClassService(input: CreateSchoolClassServiceInput) {

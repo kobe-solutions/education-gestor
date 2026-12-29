@@ -309,6 +309,27 @@
       "when": 1798424679500,
       "tag": "0043_question_images",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798425000000,
+      "tag": "0044_academic_year_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798425001000,
+      "tag": "0045_backfill_legacy_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798425002000,
+      "tag": "0046_repair_guardian_account_tables",
+      "breakpoints": true
     }
   ]
 }

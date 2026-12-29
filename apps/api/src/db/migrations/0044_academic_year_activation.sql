@@ -1,0 +1,2 @@
+DROP INDEX "schoolClasses_school_email_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "schoolClasses_school_year_name_unique" ON "schoolClasses" USING btree ("school_id","academic_year_id","name");

@@ -81,6 +81,7 @@ const omrReadBaseSchema = z.object({
   answer_key: optionalText(5000, 'O gabarito enviado é longo demais.'),
   class_id: optionalUuid('Selecione uma turma válida para a leitura.'),
   assessment_id: optionalUuid('Selecione uma avaliação válida para a leitura.'),
+  include_overlay: z.preprocess((value) => value === 'true' || value === true, z.boolean()).optional().default(false),
 })
 
 export const omrReadFieldsSchema = omrReadBaseSchema
@@ -110,8 +111,35 @@ export const omrReadFieldsSchema = omrReadBaseSchema
       ...(answerKey ? { answerKey } : {}),
       ...(data.class_id ? { classId: data.class_id } : {}),
       ...(data.assessment_id ? { assessmentId: data.assessment_id } : {}),
+      includeOverlay: data.include_overlay,
+    }
+  })
+
+export const omrTemplateQuerySchema = z
+  .object({
+    questions: questionsField,
+    choices: choicesField,
+    title: optionalText(120, 'O título deve ter no máximo 120 caracteres.'),
+    format: z.enum(['pdf', 'png']).default('pdf'),
+    printSize: z.enum(['A4', 'A5', 'A6', 'A7']).default('A4'),
+    copiesPerA4: z.coerce
+      .number()
+      .int('Use 1, 2, 4, 6, 8 ou 12 cópias por A4.')
+      .refine((value) => [1, 2, 4, 6, 8, 12].includes(value), {
+        message: 'Use 1, 2, 4, 6, 8 ou 12 cópias por A4.',
+      })
+      .default(1),
+  })
+  .superRefine((data, ctx) => {
+    if (data.copiesPerA4 > 1 && (data.format !== 'pdf' || data.printSize !== 'A4')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['copiesPerA4'],
+        message: 'A repetição de cópias exige PDF em tamanho A4.',
+      })
     }
   })
 
 export type OmrPreflightFields = z.infer<typeof omrPreflightFieldsSchema>
 export type OmrReadFields = z.infer<typeof omrReadFieldsSchema>
+export type OmrTemplateQuery = z.infer<typeof omrTemplateQuerySchema>

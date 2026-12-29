@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,8 @@ interface AssessmentDialogProps {
   calculationMethod: 'simple' | 'weighted'
   isPending: boolean
   onSubmit: (values: { name: string; weight: number }) => void
+  headerFields?: ReactNode
+  validate?: () => string | null
 }
 
 export function AssessmentDialog({
@@ -33,6 +35,8 @@ export function AssessmentDialog({
   calculationMethod,
   isPending,
   onSubmit,
+  headerFields,
+  validate,
 }: AssessmentDialogProps) {
   const [name, setName] = useState('')
   const [weight, setWeight] = useState('1')
@@ -60,6 +64,11 @@ export function AssessmentDialog({
       setError('Informe um peso válido maior que zero (até 100).')
       return
     }
+    const externalError = validate?.() ?? null
+    if (externalError) {
+      setError(externalError)
+      return
+    }
     setError(null)
     onSubmit({ name: trimmed, weight: parsedWeight })
     nameDraft.clear()
@@ -81,6 +90,7 @@ export function AssessmentDialog({
         </DialogHeader>
 
         <form onSubmit={handleFormSubmit} className="space-y-4">
+          {headerFields}
           {!assessment && (
             <div className="space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">Sugestões rápidas</span>

@@ -1,6 +1,6 @@
 import { eq, and } from 'drizzle-orm'
 import { db } from '../../db'
-import { academicYears } from '../../db/schema'
+import { academicYears, schoolClasses } from '../../db/schema'
 
 type CreateAcademicYearInput = {
   schoolId: string
@@ -93,6 +93,109 @@ export async function updateAcademicYearStatusRepository(
     .returning(baseSelect)
 
   return year
+}
+
+export async function activateAcademicYearRepository(
+  schoolId: string,
+  id: string,
+  options: { closeActiveYear: boolean; copyClassesFromYearId?: string },
+) {
+  return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select(baseSelect)
+      .from(academicYears)
+      .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.id, id)))
+      .limit(1)
+      .for('update')
+    if (!target) throw new Error('Academic year not found')
+
+    const [currentActive] = await tx
+      .select(baseSelect)
+      .from(academicYears)
+      .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.status, 'active')))
+      .limit(1)
+      .for('update')
+
+    if (currentActive && currentActive.id !== id) {
+      if (!options.closeActiveYear) throw new Error('Já existe um ano letivo ativo nesta escola')
+      await tx
+        .update(academicYears)
+        .set({ status: 'closed', updatedAt: new Date() })
+        .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.id, currentActive.id)))
+    }
+
+    await tx
+      .update(academicYears)
+      .set({ status: 'active', updatedAt: new Date() })
+      .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.id, id)))
+
+    let copiedClasses = 0
+    const sourceYearId =
+      options.copyClassesFromYearId ??
+      (currentActive && currentActive.id !== id ? currentActive.id : undefined)
+
+    if (sourceYearId && sourceYearId !== id) {
+      const [sourceYear] = await tx
+        .select({ id: academicYears.id })
+        .from(academicYears)
+        .where(
+          and(eq(academicYears.schoolId, schoolId), eq(academicYears.id, sourceYearId)),
+        )
+        .limit(1)
+      if (!sourceYear) throw new Error('Academic year not found')
+
+      const [sourceClasses, destinationClasses] = await Promise.all([
+        tx
+          .select({
+            name: schoolClasses.name,
+            shift: schoolClasses.shift,
+            serieId: schoolClasses.serieId,
+            maxStudents: schoolClasses.maxStudents,
+          })
+          .from(schoolClasses)
+          .where(
+            and(
+              eq(schoolClasses.schoolId, schoolId),
+              eq(schoolClasses.academicYearId, sourceYearId),
+            ),
+          ),
+        tx
+          .select({ name: schoolClasses.name })
+          .from(schoolClasses)
+          .where(
+            and(
+              eq(schoolClasses.schoolId, schoolId),
+              eq(schoolClasses.academicYearId, id),
+            ),
+          ),
+      ])
+
+      const existingNames = new Set(destinationClasses.map((item) => item.name))
+      const classesToCopy = sourceClasses
+        .filter((item) => !existingNames.has(item.name))
+        .map((item) => ({
+          schoolId,
+          academicYearId: id,
+          name: item.name,
+          shift: item.shift,
+          serieId: item.serieId,
+          maxStudents: item.maxStudents,
+        }))
+
+      if (classesToCopy.length > 0) {
+        await tx.insert(schoolClasses).values(classesToCopy)
+        copiedClasses = classesToCopy.length
+      }
+    }
+
+    const [year] = await tx
+      .select(baseSelect)
+      .from(academicYears)
+      .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.id, id)))
+      .limit(1)
+
+    return { year, copiedClasses }
+  })
 }
 
 export async function deleteAcademicYearRepository(schoolId: string, id: string) {

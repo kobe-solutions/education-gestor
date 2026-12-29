@@ -112,7 +112,7 @@ function Sidebar({ items, pathname, onNavigate, userName, userPhotoUrl, schoolNa
   return (
     <aside
       className={cn(
-        'flex h-full shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-200',
+        'flex h-full min-h-0 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-200',
         collapsed ? 'w-[72px]' : 'w-[252px]',
       )}
     >
@@ -278,8 +278,8 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-      <div className="hidden md:block">
+    <div className="fixed inset-0 flex min-h-0 overflow-hidden bg-background text-foreground">
+      <div className="hidden h-full min-h-0 md:block">
         <Sidebar items={visibleItems} pathname={location.pathname} userName={userName} userPhotoUrl={userPhotoUrl ?? undefined} schoolName={contextSchoolName ?? undefined} role={role} onLogout={handleLogout} onOpenShortcuts={() => setShortcutsOpen(true)} onCollapse={() => setSidebarCollapsed(true)} collapsed={sidebarCollapsed} />
       </div>
 
@@ -291,7 +291,7 @@ export function AppLayout() {
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="z-20 flex h-16 shrink-0 items-center gap-1.5 border-b bg-background/95 px-3 backdrop-blur-sm sm:gap-3 sm:px-4 md:px-7">
           <Button variant="ghost" size="icon" className="size-10 shrink-0 md:hidden" aria-label="Abrir menu" onClick={() => setMobileMenuOpen(true)}><Menu size={20} /></Button>
           {sidebarCollapsed && (
@@ -321,7 +321,7 @@ export function AppLayout() {
             </span>
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-none">
           <div className="mx-auto w-full max-w-[1560px] p-4 sm:p-6 lg:px-8 lg:py-7">
             <Outlet />
           </div>

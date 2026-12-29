@@ -53,7 +53,7 @@ import type {
 interface GradeGridProps {
   classId: string
   subjectId: string
-  teacherId: string
+  teacherId?: string
   students: { id: string; name: string; studentNumber?: number }[]
   periods: AcademicPeriod[]
   grades: Grade[]
@@ -122,6 +122,10 @@ export function GradeGrid({
   className,
 }: GradeGridProps) {
   const sortedPeriods = useMemo(() => [...periods].sort((a, b) => a.order - b.order), [periods])
+  const sortedStudents = useMemo(
+    () => [...students].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+    [students],
+  )
   const [activeTab, setActiveTab] = useState<string>(() => sortedPeriods[0]?.id ?? SUMMARY_TAB)
 
   useEffect(() => {
@@ -272,7 +276,7 @@ export function GradeGrid({
       {
         classId,
         subjectId,
-        teacherId,
+        ...(teacherId ? { teacherId } : {}),
         grades: gradesToUpsert,
         deleteGradeIds: deleteGradeIds.length > 0 ? deleteGradeIds : undefined,
       },
@@ -338,7 +342,7 @@ export function GradeGrid({
           classId,
           subjectId,
           academicPeriodId: periodId,
-          teacherId,
+          ...(teacherId ? { teacherId } : {}),
           name: formValues.name,
           weight: formValues.weight,
         },
@@ -559,7 +563,7 @@ export function GradeGrid({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {students.map((student) => {
+                      {sortedStudents.map((student) => {
                         const avg = getStudentPeriodAverage(student.id, period.id)
                         return (
                           <TableRow key={student.id}>
@@ -673,7 +677,7 @@ export function GradeGrid({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {students.map((student) => {
+                {sortedStudents.map((student) => {
                   const periodAverages = sortedPeriods.map((p) =>
                     getStudentPeriodAverage(student.id, p.id),
                   )
@@ -688,6 +692,11 @@ export function GradeGrid({
                   return (
                     <TableRow key={student.id}>
                       <TableCell className="sticky left-0 z-10 min-w-52 bg-card font-medium">
+                        {student.studentNumber !== undefined && (
+                          <span className="mr-2 font-mono text-xs font-semibold text-muted-foreground">
+                            {String(student.studentNumber).padStart(2, '0')}
+                          </span>
+                        )}
                         {student.name}
                       </TableCell>
                       {periodAverages.map((avg, idx) => (

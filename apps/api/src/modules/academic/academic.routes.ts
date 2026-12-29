@@ -68,6 +68,13 @@ export async function academicRoutes(app: FastifyInstance) {
         if (error.message === 'Student not found') {
           return errorHandler(reply, 'O aluno informado não foi encontrado.', 404)
         }
+        if (error.message === 'Teacher required for class') {
+          return errorHandler(
+            reply,
+            'Não há professor vinculado a esta turma. Selecione um professor responsável para lançar as notas.',
+            400,
+          )
+        }
         if (error.name === 'ZodError') {
           return errorHandler(reply, 'Os dados das notas são inválidos. Confira os campos e tente novamente.', 400)
         }
@@ -128,6 +135,11 @@ export async function academicRoutes(app: FastifyInstance) {
     } catch (error) {
       if (error instanceof Error && error.message === 'Class not found') {
         return reply.status(404).send({ message: error.message })
+      }
+      if (error instanceof Error && error.message === 'Teacher required for class') {
+        return reply.status(400).send({
+          message: 'Não há professor vinculado a esta turma. Selecione um professor responsável para criar a avaliação.',
+        })
       }
       if (error instanceof Error && error.message === 'Assessment weight must be positive') {
         return reply.status(400).send({ message: error.message })

@@ -196,6 +196,35 @@ describe('GradeGrid', () => {
     )
   })
 
+  it('ordena alunos em ordem alfabética pt-BR e exibe numeração', async () => {
+    renderWithProviders(
+      <GradeGrid
+        classId="c1"
+        subjectId="sub1"
+        students={[
+          { id: 'stu3', name: 'Álvaro Souza', studentNumber: 1 },
+          { id: 'stu1', name: 'Maria Silva', studentNumber: 3 },
+          { id: 'stu2', name: 'Ana Costa', studentNumber: 2 },
+        ]}
+        periods={mockPeriods}
+        grades={mockGrades}
+      />,
+      { mockAuth: mockProfessorAuth },
+    )
+
+    const rows = await screen.findAllByRole('row')
+    const nameCells = rows
+      .slice(1)
+      .map((row) => row.querySelector('td')?.textContent ?? '')
+      .filter((text) => text.trim().length > 0)
+    expect(nameCells[0]).toContain('01')
+    expect(nameCells[0]).toContain('Álvaro Souza')
+    expect(nameCells[1]).toContain('02')
+    expect(nameCells[1]).toContain('Ana Costa')
+    expect(nameCells[2]).toContain('03')
+    expect(nameCells[2]).toContain('Maria Silva')
+  })
+
   it('abre modal para adicionar nova avaliação e envia dados', () => {
     renderGrid()
 
