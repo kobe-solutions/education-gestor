@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Camera, CircleStop, Play, ScanFace, ShieldAlert, UserCheck } from 'lucide-react'
+import { Camera, CircleStop, Play, ScanFace, ShieldAlert, TriangleAlert, UserCheck } from 'lucide-react'
 import type { FacialRecognitionResult } from '@education-gestor/types'
 import { Button, buttonVariants } from '../../../components/ui/button'
 import { Badge } from '../../../components/ui/badge'
@@ -13,10 +13,52 @@ import { useCamera } from '../hooks/useCamera'
 import { FacialRequestError, recognizeFacialFrames } from '../hooks/useFacial'
 
 const KIOSK_TOKEN_STORAGE_KEY = 'iris:facial-kiosk-token'
+const KIOSK_FRAME_COUNT = 5
+const KIOSK_FRAME_INTERVAL_MS = 160
+const CAMERA_WARMUP_MS = 300
 
 interface RecognitionEntry {
   result: FacialRecognitionResult
   at: Date
+}
+
+interface KioskAlert {
+  message: string
+  tone: 'warning' | 'error'
+}
+
+function recognitionRetryMessage(message: string): string {
+  const normalized = message.toLowerCase()
+  if (normalized.includes('anti-fraude') || normalized.includes('anti_spoof')) {
+    return 'Verificação de vivacidade falhou. Evite fotos ou telas diante da câmera e tente novamente.'
+  }
+  const specificReason = message.match(/\(([^)]+)\)$/)?.[1]
+  if (specificReason) {
+    const reason = specificReason.toLowerCase()
+    if (reason.includes('não detectado')) {
+      return 'Aproxime-se e centralize o rosto no contorno para registrar a presença.'
+    }
+    if (reason.includes('exatamente um rosto') || reason.includes('mais de um rosto')) {
+      return 'Apenas uma pessoa por vez em frente à câmera.'
+    }
+    if (reason.includes('muito pequeno')) {
+      return 'Aproxime-se um pouco mais da câmera.'
+    }
+    if (reason.includes('iluminação') || reason.includes('estouradas')) {
+      return 'Ajuste a iluminação e evite luz forte atrás do rosto.'
+    }
+    if (reason.includes('borrada')) {
+      return 'Fique imóvel por um instante durante a leitura.'
+    }
+    if (reason.includes('inclinação')) {
+      return 'Mantenha a cabeça reta e nivelada.'
+    }
+    if (reason.includes('frente')) {
+      return 'Olhe diretamente para a câmera.'
+    }
+    return `${specificReason}. Tente novamente com o rosto centralizado e iluminado.`
+  }
+  return message || 'Ajuste o enquadramento e tente novamente.'
 }
 
 const UNKNOWN_REASONS: Record<string, string> = {
@@ -59,7 +101,7 @@ export function FacialKioskPage() {
   const [scanning, setScanning] = useState(false)
   const [lastEntry, setLastEntry] = useState<RecognitionEntry | null>(null)
   const [history, setHistory] = useState<RecognitionEntry[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [alert, setAlert] = useState<KioskAlert | null>(null)
   const runningRef = useRef(false)
 
   useEffect(() => () => {
@@ -68,27 +110,28 @@ export function FacialKioskPage() {
   }, [stopCamera])
 
   async function runLoop(token: string) {
+    await wait(CAMERA_WARMUP_MS)
     while (runningRef.current) {
       try {
         setScanning(true)
         const frames: Blob[] = []
-        for (let index = 0; index < 3; index += 1) {
+        for (let index = 0; index < KIOSK_FRAME_COUNT; index += 1) {
           if (!runningRef.current) break
           const frame = await capture()
           if (!frame) {
             throw new FacialRequestError('Não foi possível capturar a imagem da câmera.', 0)
           }
           frames.push(frame)
-          if (index < 2) await wait(220)
+          if (index < KIOSK_FRAME_COUNT - 1) await wait(KIOSK_FRAME_INTERVAL_MS)
         }
         if (!runningRef.current) break
-        if (frames.length < 3) continue
+        if (frames.length < KIOSK_FRAME_COUNT) continue
         const result = await recognizeFacialFrames(token, frames)
         if (!runningRef.current) break
         const entry = { result, at: new Date() }
         setLastEntry(entry)
         setHistory((previous) => [entry, ...previous].slice(0, 5))
-        setError(null)
+        setAlert(null)
         setScanning(false)
         await wait(1200)
       } catch (err) {
@@ -99,7 +142,12 @@ export function FacialKioskPage() {
           err instanceof FacialRequestError
             ? err.message
             : 'Falha no reconhecimento facial. Tente novamente.'
-        setError(message)
+        if (status === 422) {
+          setAlert({ message: recognitionRetryMessage(message), tone: 'warning' })
+          await wait(1200)
+          continue
+        }
+        setAlert({ message, tone: 'error' })
         if (status === 401 || status === 403 || status === 503) {
           runningRef.current = false
           setLoopActive(false)
@@ -118,7 +166,7 @@ export function FacialKioskPage() {
 
   async function handleStart() {
     if (!deviceToken) return
-    setError(null)
+    setAlert(null)
     setLastEntry(null)
     setHistory([])
     const started = await startCamera()
@@ -138,13 +186,13 @@ export function FacialKioskPage() {
   function handleSaveToken() {
     const token = tokenInput.trim()
     if (!token) {
-      setError('Informe o token do dispositivo.')
+      setAlert({ message: 'Informe o token do dispositivo.', tone: 'error' })
       return
     }
     localStorage.setItem(KIOSK_TOKEN_STORAGE_KEY, token)
     setDeviceToken(token)
     setTokenInput('')
-    setError(null)
+    setAlert(null)
   }
 
   function handleChangeToken() {
@@ -153,7 +201,7 @@ export function FacialKioskPage() {
     setDeviceToken('')
     setLastEntry(null)
     setHistory([])
-    setError(null)
+    setAlert(null)
   }
 
   const tokenPreview = deviceToken ? `${deviceToken.slice(0, 10)}...` : ''
@@ -184,9 +232,9 @@ export function FacialKioskPage() {
                 placeholder="fdev_..."
               />
             </div>
-            {error && (
+            {alert && (
               <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                {error}
+                {alert.message}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -274,13 +322,22 @@ export function FacialKioskPage() {
         </div>
       </div>
 
-      {error && (
+      {alert && (
         <div
           role="alert"
-          className="absolute left-1/2 top-16 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-2 rounded-xl border border-destructive/50 bg-destructive/90 px-3 py-2 text-xs text-white shadow-lg"
+          className={cn(
+            'absolute left-1/2 top-16 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-2 rounded-xl border px-3 py-2 text-xs shadow-lg',
+            alert.tone === 'error'
+              ? 'border-destructive/50 bg-destructive/90 text-white'
+              : 'border-amber-400/60 bg-amber-500/95 text-amber-950',
+          )}
         >
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          {alert.tone === 'error' ? (
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          ) : (
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          )}
+          <span>{alert.message}</span>
         </div>
       )}
 

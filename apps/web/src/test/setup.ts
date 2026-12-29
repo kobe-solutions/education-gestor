@@ -28,6 +28,7 @@ Object.defineProperty(window, 'IntersectionObserver', {
 
 // Mock do api client — cada teste configura os retornos via vi.mocked()
 vi.mock('../lib/api', () => ({
+  apiBaseUrl: '/api',
   api: {
     get: vi.fn(),
     post: vi.fn(),

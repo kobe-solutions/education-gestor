@@ -93,13 +93,30 @@ async function engineFetch(
   }
 }
 
+type FacialEngineErrorDetail = {
+  message?: string
+  reason_code?: string
+  rejection_reasons?: Record<string, unknown>
+}
+
+function topRejectionReason(reasons: Record<string, unknown> | undefined): string | null {
+  if (!reasons || typeof reasons !== 'object' || Array.isArray(reasons)) return null
+  const sorted = Object.entries(reasons)
+    .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+    .sort((left, right) => right[1] - left[1])
+  return sorted[0]?.[0] ?? null
+}
+
 async function parseError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { detail?: unknown }
     if (typeof body.detail === 'string') return body.detail
     if (body.detail && typeof body.detail === 'object') {
-      const detail = body.detail as { message?: string; reason_code?: string }
-      return detail.message || detail.reason_code || `HTTP ${response.status}`
+      const detail = body.detail as FacialEngineErrorDetail
+      const base = detail.message || detail.reason_code || `HTTP ${response.status}`
+      const reason = topRejectionReason(detail.rejection_reasons)
+      if (!reason || base.includes(reason)) return base
+      return `${base} (${reason})`
     }
   } catch {
     // resposta sem JSON

@@ -281,6 +281,8 @@ export async function recognizeFacialFrames(
     throw new FacialRequestError('Não foi possível conectar ao servidor do Íris.', 0)
   }
   if (!response.ok) {
+    const errorBody = (await response.json().catch(() => null)) as { error?: unknown } | null
+    const serverMessage = typeof errorBody?.error === 'string' ? errorBody.error.trim() : ''
     const message =
       response.status === 401
         ? 'Token do dispositivo inválido, revogado ou reconhecimento facial desativado para a escola.'
@@ -292,7 +294,9 @@ export async function recognizeFacialFrames(
               ? 'Reconhecimento facial indisponível no momento.'
               : response.status >= 500
                 ? 'Não foi possível processar o reconhecimento facial agora. Tente novamente.'
-                : 'Não foi possível processar as imagens enviadas. Refaça a leitura.'
+                : response.status === 422 && serverMessage
+                  ? serverMessage
+                  : 'Não foi possível processar as imagens enviadas. Refaça a leitura.'
     throw new FacialRequestError(message, response.status)
   }
   const body = (await response.json().catch(() => null)) as

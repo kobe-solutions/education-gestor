@@ -75,7 +75,7 @@ export function useCamera() {
     if (!context) return null
     context.drawImage(video, 0, 0, canvas.width, canvas.height)
     return new Promise((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.88)
+      canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.9)
     })
   }, [])
 
