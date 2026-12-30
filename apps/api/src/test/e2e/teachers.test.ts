@@ -49,7 +49,7 @@ describe('GET /teachers', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 
   it('retorna 401 sem token', async () => {
@@ -80,7 +80,7 @@ describe('GET /teachers/:id', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().id).toBe('teacher-id')
+    expect(response.json().data.id).toBe('teacher-id')
   })
 
   it('retorna 404 quando professor não existe', async () => {
@@ -161,7 +161,7 @@ describe('PUT /teachers/:id', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().name).toBe('Prof. Ana Maria')
+    expect(response.json().data.name).toBe('Prof. Ana Maria')
   })
 
   it('retorna 404 quando professor não existe', async () => {
@@ -188,7 +188,7 @@ describe('DELETE /teachers/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(response.statusCode).toBe(204)
+    expect(response.statusCode).toBe(200)
   })
 
   it('retorna 404 quando professor não existe', async () => {

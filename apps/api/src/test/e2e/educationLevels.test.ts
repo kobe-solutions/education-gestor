@@ -65,7 +65,7 @@ describe('GET /education-levels', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
   })
 })
 
@@ -80,7 +80,7 @@ describe('GET /education-levels/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('Ensino Fundamental 1')
+    expect(res.json().data.name).toBe('Ensino Fundamental 1')
   })
 
   it('retorna 404 quando não existe', async () => {
@@ -120,7 +120,7 @@ describe('POST /education-levels', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json().name).toBe('Ensino Fundamental 1')
+    expect(res.json().data.name).toBe('Ensino Fundamental 1')
   })
 
   it('retorna 400 com type inválido', async () => {
@@ -172,7 +172,7 @@ describe('PUT /education-levels/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('Fund. 1 Atualizado')
+    expect(res.json().data.name).toBe('Fund. 1 Atualizado')
   })
 
   it('retorna 404 quando não existe', async () => {
@@ -216,7 +216,7 @@ describe('DELETE /education-levels/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 404 quando não existe', async () => {

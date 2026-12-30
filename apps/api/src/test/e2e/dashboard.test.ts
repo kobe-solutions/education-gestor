@@ -95,7 +95,7 @@ describe('GET /dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json()
+    const body = res.json().data
     expect(body).toHaveProperty('secretariasCount', 3)
     expect(body).toHaveProperty('schoolsCount', 7)
     expect(body).toHaveProperty('studentsCount', 200)
@@ -114,7 +114,7 @@ describe('GET /dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json()
+    const body = res.json().data
     expect(body).toHaveProperty('studentsCount', 42)
     expect(body).toHaveProperty('teachersCount', 8)
     expect(body).toHaveProperty('classesCount', 5)
@@ -132,7 +132,7 @@ describe('GET /dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json()
+    const body = res.json().data
     expect(body.studentsCount).toBe(0)
     expect(body.teachersCount).toBe(0)
     expect(body.classesCount).toBe(0)
@@ -152,7 +152,7 @@ describe('GET /dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().studentsCount).toBe(42)
+    expect(res.json().data.studentsCount).toBe(42)
     expect(dashboardRepo.getSchoolMetricsRepository).toHaveBeenCalledWith(IDS.school)
   })
 
@@ -179,7 +179,7 @@ describe('GET /dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().upcomingTuitions).toHaveLength(1)
-    expect(res.json().upcomingTuitions[0].studentName).toBe('João Silva')
+    expect(res.json().data.upcomingTuitions).toHaveLength(1)
+    expect(res.json().data.upcomingTuitions[0].studentName).toBe('João Silva')
   })
 })

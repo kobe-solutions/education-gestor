@@ -4,12 +4,10 @@ import type { FastifyInstance } from 'fastify'
 
 vi.mock('../../modules/students/students.service', () => ({
   listStudentsService: vi.fn(),
-  getStudentService: vi.fn(),
+  getStudentProfileService: vi.fn(),
   createStudentService: vi.fn(),
   updateStudentService: vi.fn(),
   deleteStudentService: vi.fn(),
-  addGuardianService: vi.fn(),
-  listGuardiansService: vi.fn(),
 }))
 
 import * as studentsService from '../../modules/students/students.service'
@@ -27,15 +25,6 @@ const mockStudent = {
   enrollmentCode: 'MAT001',
   createdAt: new Date(),
   updatedAt: new Date(),
-}
-
-const mockGuardian = {
-  id: 'guardian-id',
-  studentId: 'student-id',
-  name: 'Maria Silva',
-  phone: '11999999999',
-  relationship: 'mãe',
-  createdAt: new Date(),
 }
 
 beforeAll(async () => {
@@ -59,7 +48,7 @@ describe('GET /students', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 
   it('retorna 401 sem token', async () => {
@@ -79,7 +68,7 @@ describe('GET /students', () => {
 
 describe('GET /students/:id', () => {
   it('retorna 200 quando aluno existe', async () => {
-    vi.mocked(studentsService.getStudentService).mockResolvedValue(mockStudent as any)
+    vi.mocked(studentsService.getStudentProfileService).mockResolvedValue(mockStudent as any)
 
     const response = await app.inject({
       method: 'GET',
@@ -88,11 +77,11 @@ describe('GET /students/:id', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().enrollmentCode).toBe('MAT001')
+    expect(response.json().data.enrollmentCode).toBe('MAT001')
   })
 
   it('retorna 404 quando aluno não existe', async () => {
-    vi.mocked(studentsService.getStudentService).mockRejectedValue(new Error('Student not found'))
+    vi.mocked(studentsService.getStudentProfileService).mockRejectedValue(new Error('Student not found'))
 
     const response = await app.inject({
       method: 'GET',
@@ -160,7 +149,7 @@ describe('PUT /students/:id', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().name).toBe('João Atualizado')
+    expect(response.json().data.name).toBe('João Atualizado')
   })
 })
 
@@ -174,7 +163,7 @@ describe('DELETE /students/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(response.statusCode).toBe(204)
+    expect(response.statusCode).toBe(200)
   })
 
   it('retorna 404 quando aluno não existe', async () => {
@@ -187,46 +176,5 @@ describe('DELETE /students/:id', () => {
     })
 
     expect(response.statusCode).toBe(404)
-  })
-})
-
-describe('GET /students/:id/guardians', () => {
-  it('retorna 200 com responsáveis do aluno', async () => {
-    vi.mocked(studentsService.listGuardiansService).mockResolvedValue([mockGuardian] as any)
-
-    const response = await app.inject({
-      method: 'GET',
-      url: '/students/student-id/guardians',
-      headers: { authorization: `Bearer ${gestorToken}` },
-    })
-
-    expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
-  })
-})
-
-describe('POST /students/:id/guardians', () => {
-  it('retorna 201 ao adicionar responsável', async () => {
-    vi.mocked(studentsService.addGuardianService).mockResolvedValue(mockGuardian as any)
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/students/student-id/guardians',
-      headers: { authorization: `Bearer ${gestorToken}` },
-      body: { name: 'Maria Silva', relationship: 'mãe', phone: '11999999999' },
-    })
-
-    expect(response.statusCode).toBe(201)
-  })
-
-  it('retorna 400 sem campo obrigatório', async () => {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/students/student-id/guardians',
-      headers: { authorization: `Bearer ${gestorToken}` },
-      body: { name: 'X' }, // sem relationship
-    })
-
-    expect(response.statusCode).toBe(400)
   })
 })

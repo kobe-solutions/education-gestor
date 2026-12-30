@@ -65,7 +65,7 @@ describe('GET /academic-years/:yearId/periods', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
   })
 
   it('retorna 200 para professor (leitura permitida)', async () => {
@@ -92,7 +92,7 @@ describe('GET /academic-years/:yearId/periods/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('1º Bimestre')
+    expect(res.json().data.name).toBe('1º Bimestre')
   })
 
   it('retorna 404 quando período não existe', async () => {
@@ -122,7 +122,7 @@ describe('POST /academic-years/:yearId/periods', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json().name).toBe('1º Bimestre')
+    expect(res.json().data.name).toBe('1º Bimestre')
   })
 
   it('retorna 400 com body inválido (sem endDate)', async () => {
@@ -159,7 +159,7 @@ describe('PUT /academic-years/:yearId/periods/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('2º Bimestre')
+    expect(res.json().data.name).toBe('2º Bimestre')
   })
 
   it('retorna 404 quando período não existe', async () => {
@@ -188,7 +188,7 @@ describe('DELETE /academic-years/:yearId/periods/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 404 quando período não existe', async () => {

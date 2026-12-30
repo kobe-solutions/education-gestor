@@ -68,7 +68,7 @@ describe('GET /subjects', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
   })
 })
 
@@ -83,7 +83,7 @@ describe('GET /subjects/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('Matemática')
+    expect(res.json().data.name).toBe('Matemática')
   })
 
   it('retorna 404 quando disciplina não existe', async () => {
@@ -123,14 +123,15 @@ describe('POST /subjects', () => {
     expect(res.statusCode).toBe(201)
   })
 
-  it('retorna 400 com weeklyHours ausente', async () => {
+  it('usa uma hora semanal por padrão', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/subjects',
       headers: { authorization: `Bearer ${gestorToken}` },
       body: { name: 'Matemática' },
     })
-    expect(res.statusCode).toBe(400)
+    expect(res.statusCode).toBe(201)
+    expect(subjectsService.createSubjectService).toHaveBeenCalledWith(expect.objectContaining({ weeklyHours: 1 }))
   })
 
   it('retorna 409 quando nome já existe', async () => {
@@ -177,7 +178,7 @@ describe('PUT /subjects/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('Matemática Avançada')
+    expect(res.json().data.name).toBe('Matemática Avançada')
   })
 
   it('retorna 404 quando disciplina não existe', async () => {
@@ -219,7 +220,7 @@ describe('DELETE /subjects/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 404 quando disciplina não existe', async () => {

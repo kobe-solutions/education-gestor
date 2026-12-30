@@ -76,7 +76,7 @@ describe('GET /dashboard/registration-status', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json()
+    const body = res.json().data
     expect(body).toHaveProperty('data')
     expect(body).toHaveProperty('total')
     expect(body).toHaveProperty('summary')
@@ -153,7 +153,7 @@ describe('GET /dashboard/registration-status', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json()
+    const body = res.json().data
     expect(body.data).toHaveLength(0)
     expect(body.total).toBe(0)
     expect(body.summary.totalSlots).toBe(0)

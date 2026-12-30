@@ -99,7 +99,7 @@ describe('POST /schools', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json()).toHaveProperty('id')
+    expect(res.json().data).toHaveProperty('id')
   })
 
   it('retorna 400 com slug inválido (body malformado)', async () => {
@@ -153,7 +153,7 @@ describe('GET /schools', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
     expect(schoolsService.listSchoolsService).toHaveBeenCalledWith(undefined)
   })
 
@@ -277,7 +277,7 @@ describe('PUT /schools/:id/password', () => {
       body: { password: 'novasenha123' },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 403 quando secretaria não é dona', async () => {
@@ -315,7 +315,7 @@ describe('DELETE /schools/:id', () => {
       headers: { authorization: `Bearer ${secretariaToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 403 quando secretaria não é dona', async () => {
@@ -339,7 +339,7 @@ describe('DELETE /schools/:id', () => {
       headers: { authorization: `Bearer ${adminToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 404 quando escola não existe', async () => {

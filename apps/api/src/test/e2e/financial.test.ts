@@ -53,7 +53,7 @@ describe('GET /tuitions', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 
   it('retorna 401 sem token', async () => {
@@ -82,7 +82,7 @@ describe('GET /students/:id/tuitions', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 
   it('retorna 404 se aluno não existe', async () => {
@@ -162,7 +162,7 @@ describe('PATCH /tuitions/:id/pay', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().status).toBe('paid')
+    expect(response.json().data.status).toBe('paid')
   })
 
   it('retorna 409 se mensalidade já foi paga', async () => {

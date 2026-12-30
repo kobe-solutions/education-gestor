@@ -85,7 +85,7 @@ describe('GET /school-classes', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 
   it('retorna 401 sem token', async () => {
@@ -116,8 +116,8 @@ describe('GET /school-classes/:id', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveProperty('teachers')
-    expect(response.json()).toHaveProperty('students')
+    expect(response.json().data).toHaveProperty('teachers')
+    expect(response.json().data).toHaveProperty('students')
   })
 
   it('retorna 404 quando turma não existe', async () => {
@@ -205,7 +205,7 @@ describe('DELETE /school-classes/:classId/students/:studentId', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(response.statusCode).toBe(204)
+    expect(response.statusCode).toBe(200)
   })
 })
 
@@ -220,7 +220,7 @@ describe('GET /academic-years/:yearId/periods', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 })
 

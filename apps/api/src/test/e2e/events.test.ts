@@ -67,7 +67,7 @@ describe('GET /events', () => {
       headers: { authorization: `Bearer ${professorToken}` },
     })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
   })
 
   it('retorna 200 para gestor', async () => {
@@ -80,7 +80,7 @@ describe('GET /events', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
     expect(eventsService.listEventsService).toHaveBeenCalledWith('school-a', {})
   })
 
@@ -130,7 +130,7 @@ describe('GET /events/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().title).toBe('Festival de Inverno')
+    expect(res.json().data.title).toBe('Festival de Inverno')
     expect(eventsService.getEventService).toHaveBeenCalledWith('school-a', IDS.event)
   })
 
@@ -178,7 +178,7 @@ describe('POST /events', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json().title).toBe('Festival de Inverno')
+    expect(res.json().data.title).toBe('Festival de Inverno')
     expect(eventsService.createEventService).toHaveBeenCalledWith('school-a', expect.anything())
   })
 
@@ -241,7 +241,7 @@ describe('PUT /events/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().title).toBe('Festival de Inverno 2025')
+    expect(res.json().data.title).toBe('Festival de Inverno 2025')
     expect(eventsService.updateEventService).toHaveBeenCalledWith('school-a', IDS.event, expect.anything())
   })
 
@@ -284,7 +284,7 @@ describe('DELETE /events/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
     expect(eventsService.deleteEventService).toHaveBeenCalledWith('school-a', IDS.event)
   })
 

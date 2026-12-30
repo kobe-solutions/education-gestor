@@ -96,8 +96,8 @@ describe('StudentFormPage', () => {
     renderWithProviders(<StudentFormPage />, { initialRoute: '/students/new', mockAuth: auth })
 
     expect(screen.getByRole('heading', { name: 'Novo aluno' })).toBeInTheDocument()
-    expect(screen.getByText('Dados Pessoais')).toBeInTheDocument()
-    expect(screen.getByText('Matrícula & Turmas')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Dados pessoais/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Matrícula & Turmas/i })).toBeInTheDocument()
   })
 
   it('mostra erros de validação ao submeter o formulário vazio', async () => {
