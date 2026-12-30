@@ -26,6 +26,20 @@ export function invalidateAcademicContext(qc: QueryClient) {
 export interface ActivateAcademicYearResult {
   year: AcademicYear
   copiedClasses: number
+  promotion: {
+    promoted: number
+    held: number
+    terminalSeries: number
+    alreadyPlaced: number
+    blockedReason?: string
+    decisions: Array<{
+      studentId: string
+      studentName: string
+      outcome: 'promoted' | 'held' | 'terminal' | 'already_placed'
+      reason: string
+      targetClassId?: string
+    }>
+  }
 }
 
 // ─── Anos letivos ─────────────────────────────────────────────────────────────

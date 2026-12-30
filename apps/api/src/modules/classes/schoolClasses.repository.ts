@@ -1,4 +1,4 @@
-import { eq, and, count, inArray, sql, asc } from 'drizzle-orm'
+import { eq, and, count, inArray, sql, asc, isNull, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { schoolClasses, classStudents, students, series, academicYears, educationLevels } from '../../db/schema'
 
@@ -46,6 +46,7 @@ export async function findAllSchoolClassesRepository(schoolId: string) {
         id: academicYears.id,
         name: academicYears.name,
         year: academicYears.year,
+        status: academicYears.status,
       },
     } as any)
     .from(schoolClasses)
@@ -73,6 +74,7 @@ export async function findSchoolClassByIdRepository(schoolId: string, id: string
         id: academicYears.id,
         name: academicYears.name,
         year: academicYears.year,
+        status: academicYears.status,
       },
     } as any)
     .from(schoolClasses)
@@ -140,6 +142,38 @@ export async function removeStudentFromClassRepository(classId: string, studentI
     .where(and(eq(classStudents.classId, classId), eq(classStudents.studentId, studentId)))
 }
 
+export async function moveStudentBetweenClassesRepository(
+  schoolId: string,
+  fromClassId: string,
+  toClassId: string,
+  studentId: string,
+) {
+  return db.transaction(async (tx) => {
+    const [student] = await tx.select({ id: students.id }).from(students)
+      .where(and(eq(students.id, studentId), eq(students.schoolId, schoolId))).for('update').limit(1)
+    if (!student) throw new Error('Student not found')
+    if (fromClassId === toClassId) throw new Error('Student already in class')
+    const classIds = [fromClassId, toClassId].sort()
+    const locked = await tx.select({ id: schoolClasses.id, maxStudents: schoolClasses.maxStudents })
+      .from(schoolClasses).where(and(eq(schoolClasses.schoolId, schoolId), inArray(schoolClasses.id, classIds)))
+      .orderBy(asc(schoolClasses.id)).for('update')
+    const source = locked.find((item) => item.id === fromClassId)
+    const target = locked.find((item) => item.id === toClassId)
+    if (!source || !target) throw new Error('Class not found')
+    const [sourceLink] = await tx.select({ id: classStudents.id }).from(classStudents)
+      .where(and(eq(classStudents.classId, fromClassId), eq(classStudents.studentId, studentId))).limit(1)
+    if (!sourceLink) throw new Error('Student not in class')
+    const [targetLink] = await tx.select({ id: classStudents.id }).from(classStudents)
+      .where(and(eq(classStudents.classId, toClassId), eq(classStudents.studentId, studentId))).limit(1)
+    if (targetLink) throw new Error('Student already in class')
+    const [capacity] = await tx.select({ total: count() }).from(classStudents).where(eq(classStudents.classId, toClassId))
+    if (capacity.total >= (target.maxStudents ?? 40)) throw new Error('Class is full')
+    await tx.delete(classStudents).where(eq(classStudents.id, sourceLink.id))
+    const [moved] = await tx.insert(classStudents).values({ classId: toClassId, studentId }).returning()
+    return moved
+  })
+}
+
 export async function findClassStudentLinkRepository(classId: string, studentId: string) {
   const [link] = await db
     .select({ id: classStudents.id })
@@ -199,15 +233,22 @@ export async function findClassesByStudentRepository(schoolId: string, studentId
     .where(and(eq(classStudents.studentId, studentId), eq(schoolClasses.schoolId, schoolId)))
 }
 
-export async function findStudentCurrentClassRepository(studentId: string) {
+export async function findStudentCurrentClassRepository(studentId: string, schoolId: string) {
   const [result] = await db
     .select({
       classId: classStudents.classId,
       className: schoolClasses.name,
+      academicYearStatus: academicYears.status,
     })
     .from(classStudents)
     .innerJoin(schoolClasses, eq(classStudents.classId, schoolClasses.id))
-    .where(eq(classStudents.studentId, studentId))
+    .leftJoin(academicYears, eq(schoolClasses.academicYearId, academicYears.id))
+    .where(and(
+      eq(classStudents.studentId, studentId),
+      eq(schoolClasses.schoolId, schoolId),
+      or(isNull(schoolClasses.academicYearId), eq(academicYears.status, 'active')),
+    ))
+    .orderBy(asc(academicYears.status))
     .limit(1)
 
   return result

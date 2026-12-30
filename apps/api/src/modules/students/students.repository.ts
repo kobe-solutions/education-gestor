@@ -235,18 +235,18 @@ export async function createGuardianRepository(input: CreateGuardianInput) {
   return guardian
 }
 
-export async function updateGuardianRepository(id: string, input: Partial<CreateGuardianInput>) {
+export async function updateGuardianRepository(id: string, studentId: string, input: Partial<CreateGuardianInput>) {
   const [guardian] = await db
     .update(guardians)
     .set(input)
-    .where(eq(guardians.id, id))
+    .where(and(eq(guardians.id, id), eq(guardians.studentId, studentId)))
     .returning()
 
   return guardian
 }
 
-export async function deleteGuardianRepository(id: string) {
-  await db.delete(guardians).where(eq(guardians.id, id))
+export async function deleteGuardianRepository(id: string, studentId: string) {
+  await db.delete(guardians).where(and(eq(guardians.id, id), eq(guardians.studentId, studentId)))
 }
 
 export async function findGuardiansByStudentIdRepository(studentId: string) {

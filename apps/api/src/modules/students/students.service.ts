@@ -153,7 +153,7 @@ export async function updateGuardianService(
   const student = await findStudentByIdRepository(schoolId, studentId)
   if (!student) throw new Error('Student not found')
 
-  const updated = await updateGuardianRepository(guardianId, input)
+  const updated = await updateGuardianRepository(guardianId, studentId, input)
   if (!updated) throw new Error('Guardian not found')
   return updated
 }
@@ -161,7 +161,7 @@ export async function updateGuardianService(
 export async function deleteGuardianService(schoolId: string, studentId: string, guardianId: string) {
   const student = await findStudentByIdRepository(schoolId, studentId)
   if (!student) throw new Error('Student not found')
-  await deleteGuardianRepository(guardianId)
+  await deleteGuardianRepository(guardianId, studentId)
 }
 
 // ─── Ficha médica ──────────────────────────────────────────────────────────────

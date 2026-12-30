@@ -92,7 +92,7 @@ describe('GET /timetable-slots', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
     expect(service.listTimetableSlotsService).toHaveBeenCalledWith('school-id', IDS.class)
   })
 })
@@ -118,7 +118,7 @@ describe('POST /timetable-slots', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json().weekDay).toBe('monday')
+    expect(res.json().data.weekDay).toBe('monday')
   })
 
   it('retorna 400 com weekDay inválido', async () => {
@@ -173,7 +173,7 @@ describe('PUT /timetable-slots/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().classPeriodId).toBe(newPeriodId)
+    expect(res.json().data.classPeriodId).toBe(newPeriodId)
   })
 
   it('retorna 404 quando slot não existe', async () => {
@@ -217,7 +217,7 @@ describe('DELETE /timetable-slots/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 404 quando não existe', async () => {

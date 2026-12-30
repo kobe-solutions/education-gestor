@@ -310,7 +310,10 @@ export function FacialKioskPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
         >
-          <div className="h-[56vh] w-[40vh] max-w-[72vw] rounded-[50%] border-2 border-dashed border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.18)]" />
+          <div className={cn(
+            'h-[56vh] w-[40vh] max-w-[72vw] rounded-[50%] border-2 border-dashed transition-colors shadow-[0_0_0_9999px_rgba(0,0,0,0.18)]',
+            scanning ? 'border-emerald-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.18),0_0_24px_rgba(52,211,153,0.45)]' : 'border-white/75',
+          )} />
         </div>
       )}
 

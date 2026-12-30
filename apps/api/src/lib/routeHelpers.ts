@@ -1,4 +1,5 @@
-import type { TenantPayload } from '../middlewares/authorize'
+import type { FastifyRequest } from 'fastify'
+import type { JwtPayload } from '../middlewares/authorize'
 
 export class MissingTenantError extends Error {
   readonly statusCode = 400
@@ -7,8 +8,11 @@ export class MissingTenantError extends Error {
   }
 }
 
-export function getSchoolId(request: { user: unknown }): string {
-  const schoolId = (request.user as TenantPayload).schoolId
+export function getSchoolId(request: FastifyRequest): string {
+  const user = request.user as JwtPayload & { schoolId?: string }
+  const requestedSchoolId = request.headers?.['x-school-id']
+  const schoolId =
+    user.role === 'admin' && typeof requestedSchoolId === 'string' ? requestedSchoolId : user.schoolId
   if (!schoolId) throw new MissingTenantError()
   return schoolId
 }

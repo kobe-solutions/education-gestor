@@ -47,7 +47,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
 
   app.get('/admin/activity', { preHandler: adminOnly }, async (request: FastifyRequest, reply) => {
     const query = request.query as Record<string, string | undefined>
-    const limit = Math.min(Number(query.limit) || 20, 100)
+    const limit = Math.max(1, Math.min(Number(query.limit) || 20, 100))
     const offset = Number(query.offset) || 0
     const action = query.action || undefined
     const entity = query.entity || undefined
@@ -81,8 +81,8 @@ export async function dashboardRoutes(app: FastifyInstance) {
     if (query.teacherId) filters.teacherId = query.teacherId
     if (query.classId) filters.classId = query.classId
 
-    const limit = Math.min(parseInt(query.limit ?? '50', 10) || 50, 200)
-    const page = parseInt(query.page ?? '1', 10) || 1
+    const limit = Math.max(1, Math.min(parseInt(query.limit ?? '50', 10) || 50, 200))
+    const page = Math.max(1, parseInt(query.page ?? '1', 10) || 1)
     const offset = (page - 1) * limit
 
       const status = await getRegistrationStatusService(schoolId, filters, { limit, offset })

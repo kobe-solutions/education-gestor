@@ -100,8 +100,8 @@ export async function teachersRoutes(app: FastifyInstance) {
 
   app.get('/teachers', { preHandler: readPreHandler }, async (request, reply) => {
     const { page = '1', limit = '50' } = request.query as { page?: string; limit?: string }
-    const limitN = Math.min(parseInt(limit, 10) || 50, 200)
-    const offset = (parseInt(page, 10) - 1 || 0) * limitN
+    const limitN = Math.max(1, Math.min(parseInt(limit, 10) || 50, 200))
+    const offset = (Math.max(1, parseInt(page, 10) || 1) - 1) * limitN
     try {
       const teachers = await listTeachersService(getSchoolId(request), { limit: limitN, offset })
       return successHandler(reply, 'Professores carregados com sucesso.', 200, teachers)

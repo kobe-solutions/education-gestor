@@ -155,7 +155,7 @@ describe('POST /grades/bulk', () => {
     })
 
     expect(response.statusCode).toBe(201)
-    expect(response.json()).toHaveLength(2)
+    expect(response.json().data).toHaveLength(2)
   })
 
   it('retorna 201 para gestor (atribuição de nota permitida a todas as roles)', async () => {
@@ -213,7 +213,7 @@ describe('GET /students/:id/grades', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().data).toHaveLength(1)
   })
 
   it('retorna 404 se aluno não existe', async () => {
@@ -277,7 +277,7 @@ describe('POST /attendances/bulk', () => {
     })
 
     expect(response.statusCode).toBe(201)
-    expect(response.json()).toHaveLength(2)
+    expect(response.json().data).toHaveLength(2)
   })
 })
 
@@ -350,7 +350,7 @@ describe('GET /students/:id/report', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    const body = response.json()
+    const body = response.json().data
     expect(body.studentId).toBe(IDS.student)
     expect(body.subjects).toHaveLength(1)
     expect(body.subjects[0].status).toBe('approved')

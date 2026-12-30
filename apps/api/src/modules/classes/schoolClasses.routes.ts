@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
 import { authenticate } from '../../middlewares/auth'
 import { injectTenant } from '../../middlewares/tenant'
 import { authorizeRoles } from '../../middlewares/authorize'
@@ -17,6 +18,7 @@ import {
   deleteSchoolClassService,
   addStudentToClassService,
   removeStudentFromClassService,
+  moveStudentBetweenClassesService,
   listStudentClassesService,
 } from './schoolClasses.service'
 
@@ -145,6 +147,17 @@ export async function schoolClassesRoutes(app: FastifyInstance) {
       return successHandler(reply, 'Aluno removido da turma com sucesso.', 200, null)
     } catch (error) {
       return handleSchoolClassError(error, reply, 'Não foi possível remover o aluno da turma. Confira as informações e tente novamente.')
+    }
+  })
+
+  app.put('/school-classes/:classId/students/:studentId', { preHandler: writePreHandler }, async (request, reply) => {
+    try {
+      const { classId, studentId } = request.params as { classId: string; studentId: string }
+      const body = z.object({ fromClassId: z.string().uuid() }).parse(request.body)
+      const link = await moveStudentBetweenClassesService(getSchoolId(request), body.fromClassId, classId, studentId)
+      return successHandler(reply, 'Aluno transferido de turma com sucesso.', 200, link)
+    } catch (error) {
+      return handleSchoolClassError(error, reply, 'Não foi possível transferir o aluno. Confira as informações e tente novamente.')
     }
   })
 }

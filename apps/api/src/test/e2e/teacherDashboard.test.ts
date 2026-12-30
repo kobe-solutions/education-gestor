@@ -82,7 +82,7 @@ describe('GET /teacher/dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json()
+    const body = res.json().data
     expect(body).toHaveProperty('todaySchedule')
     expect(body).toHaveProperty('pendingToday')
     expect(body.pendingToday).toEqual({ attendance: 0, grades: 1 })

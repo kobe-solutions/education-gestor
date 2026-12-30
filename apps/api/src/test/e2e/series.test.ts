@@ -63,7 +63,7 @@ describe('GET /series', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toHaveLength(1)
+    expect(res.json().data).toHaveLength(1)
   })
 
   it('filtra por educationLevelId via query param', async () => {
@@ -106,7 +106,7 @@ describe('GET /series/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('1º ano')
+    expect(res.json().data.name).toBe('1º ano')
   })
 
   it('retorna 404 quando não existe', async () => {
@@ -134,7 +134,7 @@ describe('POST /series', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json().name).toBe('1º ano')
+    expect(res.json().data.name).toBe('1º ano')
   })
 
   it('retorna 400 sem educationLevelId', async () => {
@@ -189,7 +189,7 @@ describe('PUT /series/:id', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().name).toBe('1º ano (tarde)')
+    expect(res.json().data.name).toBe('1º ano (tarde)')
   })
 
   it('retorna 404 quando não existe', async () => {
@@ -216,7 +216,7 @@ describe('DELETE /series/:id', () => {
       headers: { authorization: `Bearer ${gestorToken}` },
     })
 
-    expect(res.statusCode).toBe(204)
+    expect(res.statusCode).toBe(200)
   })
 
   it('retorna 404 quando não existe', async () => {

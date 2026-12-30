@@ -149,7 +149,11 @@ export async function academicYearsRoutes(app: FastifyInstance) {
       const body = activateAcademicYearBodySchema.parse(request.body ?? {})
       const result = await activateAcademicYearService(getSchoolId(request), id, body)
       const suffix = result.copiedClasses > 0 ? ` ${result.copiedClasses} turma(s) copiada(s).` : ''
-      return successHandler(reply, `Ano letivo ativado com sucesso.${suffix}`.trim(), 200, result)
+      const promotion = result.promotion
+      const promotionMessage = promotion.promoted > 0 || promotion.held > 0 || promotion.terminalSeries > 0 || promotion.alreadyPlaced > 0 || promotion.blockedReason
+        ? ` Resultado: ${promotion.promoted} promovido(s), ${promotion.held} para revisão, ${promotion.terminalSeries} concluinte(s), ${promotion.alreadyPlaced} já alocado(s).`
+        : ''
+      return successHandler(reply, `Ano letivo ativado com sucesso.${suffix}${promotionMessage}`.trim(), 200, result)
     } catch (error) {
       return handleAcademicYearError(
         error,

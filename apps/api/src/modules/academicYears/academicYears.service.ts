@@ -87,7 +87,11 @@ export async function activateAcademicYearService(
   if (!existing) throw new Error('Academic year not found')
 
   if (existing.status === 'active' && !body.copyClassesFromYearId) {
-    return { year: existing, copiedClasses: 0 }
+    return {
+      year: existing,
+      copiedClasses: 0,
+      promotion: { promoted: 0, held: 0, terminalSeries: 0, alreadyPlaced: 0, decisions: [] },
+    }
   }
 
   const currentActive = await findActiveAcademicYearRepository(schoolId)

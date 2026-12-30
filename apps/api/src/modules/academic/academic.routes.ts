@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { authenticate } from '../../middlewares/auth'
 import { injectTenant } from '../../middlewares/tenant'
-import { authorizeRoles } from '../../middlewares/authorize'
+import { authorizeRoles, type JwtPayload } from '../../middlewares/authorize'
 import { getSchoolId } from '../../lib/routeHelpers'
 import {
   registerGradeBodySchema,
@@ -30,6 +30,12 @@ import {
   getStudentReportService,
 } from './academic.service'
 import { errorHandler, successHandler } from '../../lib/responseHandlers'
+import { logAudit } from '../../lib/audit'
+
+function auditContext(request: Parameters<typeof getSchoolId>[0]) {
+  const user = request.user as JwtPayload
+  return { userId: user.userId, userRole: user.role, schoolId: getSchoolId(request) }
+}
 
 const preHandlerAll = [authenticate, injectTenant, authorizeRoles(['admin', 'secretaria', 'gestor', 'professor'])]
 
@@ -37,7 +43,13 @@ export async function academicRoutes(app: FastifyInstance) {
   app.post('/grades', { preHandler: preHandlerAll }, async (request, reply) => {
     try {
       const body = registerGradeBodySchema.parse(request.body)
-      const grade = await registerGradeService({ schoolId: getSchoolId(request), ...body })
+      const user = request.user as JwtPayload
+      const grade = await registerGradeService({
+        schoolId: getSchoolId(request),
+        ...body,
+        ...(user.role === 'professor' ? { teacherId: user.userId } : {}),
+      })
+      await logAudit(auditContext(request), 'CREATE', 'grade', grade.id)
       return successHandler(reply, 'Nota registrada com sucesso', 201, grade)
     } catch (error) {
       if (error instanceof Error) {
@@ -58,7 +70,13 @@ export async function academicRoutes(app: FastifyInstance) {
   app.post('/grades/bulk', { preHandler: preHandlerAll }, async (request, reply) => {
     try {
       const body = bulkGradeBodySchema.parse(request.body)
-      const result = await registerBulkGradesService({ schoolId: getSchoolId(request), ...body })
+      const user = request.user as JwtPayload
+      const result = await registerBulkGradesService({
+        schoolId: getSchoolId(request),
+        ...body,
+        ...(user.role === 'professor' ? { teacherId: user.userId } : {}),
+      })
+      await logAudit(auditContext(request), 'CREATE', 'grade_bulk', `${body.classId}:${body.grades[0]?.academicPeriodId ?? 'unknown'}`, { count: body.grades.length })
       return successHandler(reply, 'Notas registradas com sucesso', 201, result)
     } catch (error) {
       if (error instanceof Error) {
@@ -131,6 +149,7 @@ export async function academicRoutes(app: FastifyInstance) {
     try {
       const body = createAssessmentBodySchema.parse(request.body)
       const assessment = await createAssessmentService({ schoolId: getSchoolId(request), ...body })
+      await logAudit(auditContext(request), 'CREATE', 'assessment', assessment.id)
       return reply.status(201).send(assessment)
     } catch (error) {
       if (error instanceof Error && error.message === 'Class not found') {
@@ -153,6 +172,7 @@ export async function academicRoutes(app: FastifyInstance) {
       const { id } = request.params as { id: string }
       const body = updateAssessmentBodySchema.parse(request.body)
       const assessment = await updateAssessmentService(getSchoolId(request), id, body)
+      await logAudit(auditContext(request), 'UPDATE', 'assessment', id)
       return reply.send(assessment)
     } catch (error) {
       if (error instanceof Error && error.message === 'Assessment not found') {
@@ -169,6 +189,7 @@ export async function academicRoutes(app: FastifyInstance) {
     try {
       const { id } = request.params as { id: string }
       await deleteAssessmentService(getSchoolId(request), id)
+      await logAudit(auditContext(request), 'DELETE', 'assessment', id)
       return reply.status(204).send()
     } catch (error) {
       if (error instanceof Error && error.message === 'Assessment not found') {
@@ -195,6 +216,7 @@ export async function academicRoutes(app: FastifyInstance) {
     try {
       const body = upsertPeriodGradeConfigBodySchema.parse(request.body)
       const config = await upsertPeriodGradeConfigService({ schoolId: getSchoolId(request), ...body })
+      await logAudit(auditContext(request), 'UPDATE', 'period_grade_config', `${body.classId}:${body.academicPeriodId}`)
       return reply.send(config)
     } catch (error) {
       if (error instanceof Error && error.message === 'Class not found') {
@@ -208,6 +230,7 @@ export async function academicRoutes(app: FastifyInstance) {
     try {
       const body = registerAttendanceBodySchema.parse(request.body)
       const attendance = await registerAttendanceService({ schoolId: getSchoolId(request), ...body })
+      await logAudit(auditContext(request), 'CREATE', 'attendance', attendance.id)
       return successHandler(reply, 'Frequência registrada com sucesso', 201, attendance)
     } catch (error) {
       if (error instanceof Error) {
@@ -229,6 +252,7 @@ export async function academicRoutes(app: FastifyInstance) {
     try {
       const body = bulkAttendanceBodySchema.parse(request.body)
       const result = await registerBulkAttendanceService({ schoolId: getSchoolId(request), ...body })
+      await logAudit(auditContext(request), 'CREATE', 'attendance_bulk', `${body.classId}:${body.date}`, { count: body.attendances.length })
       return successHandler(reply, 'Frequências registradas com sucesso', 201, result)
     } catch (error) {
       if (error instanceof Error) {
