@@ -14,6 +14,7 @@ import {
   findStudentCurrentClassRepository,
   lockSchoolClassForUpdateRepository,
   countStudentsByClassRepository,
+  moveStudentBetweenClassesRepository,
 } from './schoolClasses.repository'
 import {
   findDistinctTeachersByClassRepository,
@@ -116,7 +117,7 @@ export async function addStudentToClassService(schoolId: string, classId: string
     const alreadyLinked = await findClassStudentLinkRepository(classId, studentId)
     if (alreadyLinked) throw new Error('Student already in class')
 
-    const currentClass = await findStudentCurrentClassRepository(studentId)
+    const currentClass = await findStudentCurrentClassRepository(studentId, schoolId)
     if (currentClass && currentClass.classId !== classId) {
       throw new Error(`Student already enrolled in class ${currentClass.className}`)
     }
@@ -137,6 +138,10 @@ export async function removeStudentFromClassService(schoolId: string, classId: s
   if (!link) throw new Error('Student not in class')
 
   await removeStudentFromClassRepository(classId, studentId)
+}
+
+export async function moveStudentBetweenClassesService(schoolId: string, fromClassId: string, toClassId: string, studentId: string) {
+  return moveStudentBetweenClassesRepository(schoolId, fromClassId, toClassId, studentId)
 }
 
 export async function listStudentClassesService(schoolId: string, studentId: string) {

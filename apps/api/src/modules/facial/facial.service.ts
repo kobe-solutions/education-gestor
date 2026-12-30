@@ -641,7 +641,7 @@ export async function recognizeByDeviceService(input: {
 
 export async function listCheckinsService(
   schoolId: string,
-  filters: { date?: string; studentId?: string; classId?: string; limit?: number } = {},
+  filters: { date?: string; studentId?: string; classId?: string; limit?: number; teacherId?: string; includeTechnical?: boolean } = {},
 ) {
   return listCheckinsRepository(schoolId, filters)
 }

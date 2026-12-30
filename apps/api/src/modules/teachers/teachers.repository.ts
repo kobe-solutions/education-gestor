@@ -76,11 +76,6 @@ const teacherFields = {
   degree: teachers.degree,
   institution: teachers.institution,
   professionalRegistry: teachers.professionalRegistry,
-  bank: teachers.bank,
-  agency: teachers.agency,
-  accountNumber: teachers.accountNumber,
-  accountType: teachers.accountType,
-  pixKey: teachers.pixKey,
   createdAt: teachers.createdAt,
   updatedAt: teachers.updatedAt,
 }

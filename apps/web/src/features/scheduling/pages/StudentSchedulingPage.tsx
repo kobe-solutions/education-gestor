@@ -56,6 +56,11 @@ interface ConfirmTarget {
   className: string
 }
 
+interface TransferTarget extends ConfirmTarget {
+  fromClassId: string
+  fromClassName: string
+}
+
 // ─── Componente: Card de aluno (sidebar) ──────────────────────────────────────
 
 interface StudentCardProps {
@@ -121,7 +126,7 @@ function ClassCard({
     serie: { name: string } | null
   }
   enrolledStudents: { id: string; name: string }[]
-  selectedStudent: { id: string; name: string } | null
+  selectedStudent: { id: string; name: string; currentClassId?: string } | null
   showViewClassButton: boolean
   onDrop: (classId: string, studentId: string, studentName: string) => void
 }) {
@@ -246,7 +251,7 @@ function ClassCard({
       )}
 
       {/* Botão rápido quando aluno selecionado */}
-      {selectedStudent && !isFull && !dragOver && (
+      {selectedStudent && selectedStudent.currentClassId !== schoolClass.id && !isFull && !dragOver && (
         <div className="px-3 pb-3">
           <Button
             variant="outline"
@@ -257,7 +262,7 @@ function ClassCard({
               onDrop(schoolClass.id, selectedStudent.id, selectedStudent.name)
             }}
           >
-            Matricular {selectedStudent.name.split(' ')[0]}
+            {selectedStudent.currentClassId ? 'Trocar turma de ' : 'Matricular '}{selectedStudent.name.split(' ')[0]}
           </Button>
         </div>
       )}
@@ -312,7 +317,8 @@ export function StudentSchedulingPage() {
   const isGestor = payload?.role === 'gestor'
   const queryClient = useQueryClient()
   const { data: students = [] } = useAllStudents()
-  const { data: classes = [] } = useClasses()
+  const { data: allClasses = [] } = useClasses()
+  const classes = allClasses.filter((schoolClass) => schoolClass.academicYear?.status !== 'closed')
   const unenrollMutation = useUnenrollStudent()
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -324,10 +330,8 @@ export function StudentSchedulingPage() {
   const [ageFilter, setAgeFilter] = useState<string>('all')
   const [enrolledClassFilter, setEnrolledClassFilter] = useState<string>('all')
   const [enrolledSeriesFilter, setEnrolledSeriesFilter] = useState<string>('all')
-  const selectedStudent: { id: string; name: string } | null = selectedStudentId
-    ? (() => { const s = students.find((s) => s.id === selectedStudentId); return s ? { id: s.id, name: s.name } : null })()
-    : null
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null)
+  const [transferTarget, setTransferTarget] = useState<TransferTarget | null>(null)
   const [enrolling, setEnrolling] = useState(false)
   const [enrollmentConflict, setEnrollmentConflict] = useState<{
     studentId: string
@@ -347,6 +351,10 @@ export function StudentSchedulingPage() {
     }
     return map
   }, [classes])
+
+  const selectedStudent: { id: string; name: string; currentClassId?: string } | null = selectedStudentId
+    ? (() => { const s = students.find((s) => s.id === selectedStudentId); return s ? { id: s.id, name: s.name, currentClassId: studentClassMap.get(s.id)?.id } : null })()
+    : null
 
   const unenrolledStudents = useMemo(
     () => students.filter((s) => !studentClassMap.has(s.id)),
@@ -400,7 +408,26 @@ export function StudentSchedulingPage() {
   function handleDrop(classId: string, studentId: string, studentName: string) {
     const schoolClass = classes.find((c) => c.id === classId)
     if (!schoolClass) return
+    const currentClass = studentClassMap.get(studentId)
+    if (currentClass && currentClass.id !== classId) {
+      setTransferTarget({ classId, studentId, studentName, className: schoolClass.name, fromClassId: currentClass.id, fromClassName: currentClass.name })
+      return
+    }
     setConfirmTarget({ classId, studentId, studentName, className: schoolClass.name })
+  }
+
+  async function confirmTransfer() {
+    if (!transferTarget) return
+    try {
+      await api.put(`/school-classes/${transferTarget.classId}/students/${transferTarget.studentId}`, { fromClassId: transferTarget.fromClassId })
+      toast.success(`${transferTarget.studentName} transferido para ${transferTarget.className}`)
+      queryClient.invalidateQueries({ queryKey: ['classes'] })
+      setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('studentId'); return next })
+    } catch (err) {
+      toast.error(extractErrorMessage(err))
+    } finally {
+      setTransferTarget(null)
+    }
   }
 
   async function confirmEnroll() {
@@ -507,7 +534,7 @@ export function StudentSchedulingPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          <Select value={sexFilter} onValueChange={(v) => setSexFilter(v ?? 'all')}>
+          <Select items={[{ value: 'all', label: 'Todos os sexos' }, { value: 'M', label: 'Masculino' }, { value: 'F', label: 'Feminino' }, { value: 'outro', label: 'Outro' }]} value={sexFilter} onValueChange={(v) => setSexFilter(v ?? 'all')}>
             <SelectTrigger className="w-full h-7 text-xs">
               <SelectValue placeholder="Sexo" />
             </SelectTrigger>
@@ -518,7 +545,7 @@ export function StudentSchedulingPage() {
               <SelectItem value="outro">Outro</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={ageFilter} onValueChange={(v) => setAgeFilter(v ?? 'all')}>
+          <Select items={[{ value: 'all', label: 'Todas idades' }, { value: '0-5', label: 'Até 5 anos' }, { value: '6-10', label: '6 a 10 anos' }, { value: '11-14', label: '11 a 14 anos' }, { value: '15+', label: '15+ anos' }]} value={ageFilter} onValueChange={(v) => setAgeFilter(v ?? 'all')}>
             <SelectTrigger className="w-full h-7 text-xs">
               <SelectValue placeholder="Idade" />
             </SelectTrigger>
@@ -534,7 +561,7 @@ export function StudentSchedulingPage() {
 
         {studentView === 'enrolled' && (
           <div className="grid grid-cols-2 gap-1.5">
-            <Select value={enrolledSeriesFilter} onValueChange={(v) => setEnrolledSeriesFilter(v ?? 'all')}>
+            <Select items={[{ value: 'all', label: 'Todas as séries' }, ...seriesOptions.map((s) => ({ value: s.id, label: s.name }))]} value={enrolledSeriesFilter} onValueChange={(v) => setEnrolledSeriesFilter(v ?? 'all')}>
               <SelectTrigger className="w-full h-7 text-xs">
                 <SelectValue placeholder="Série" />
               </SelectTrigger>
@@ -547,7 +574,7 @@ export function StudentSchedulingPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={enrolledClassFilter} onValueChange={(v) => setEnrolledClassFilter(v ?? 'all')}>
+            <Select items={[{ value: 'all', label: 'Todas as turmas' }, ...classes.filter((c) => enrolledSeriesFilter === 'all' || c.serie?.id === enrolledSeriesFilter).map((c) => ({ value: c.id, label: `${c.name}${c.serie ? ` (${c.serie.name})` : ''}` }))]} value={enrolledClassFilter} onValueChange={(v) => setEnrolledClassFilter(v ?? 'all')}>
               <SelectTrigger className="w-full h-7 text-xs">
                 <SelectValue placeholder="Filtrar por turma" />
               </SelectTrigger>
@@ -681,6 +708,21 @@ export function StudentSchedulingPage() {
             <Button onClick={confirmEnroll} disabled={enrolling}>
               {enrolling ? 'Matriculando...' : 'Confirmar'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!transferTarget} onOpenChange={(v) => !v && setTransferTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Confirmar troca de turma</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Transferir <span className="font-medium text-foreground">{transferTarget?.studentName}</span> de{' '}
+            <span className="font-medium text-foreground">{transferTarget?.fromClassName}</span> para{' '}
+            <span className="font-medium text-foreground">{transferTarget?.className}</span>?
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTransferTarget(null)}>Cancelar</Button>
+            <Button onClick={() => void confirmTransfer()}>Confirmar troca</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -9,6 +9,7 @@ import {
   facialEnrollments,
   guardians,
   schoolClasses,
+  timetableSlots,
   schools,
   students,
 } from '../../db/schema'
@@ -514,11 +515,16 @@ export async function upsertFacialAttendancePresentRepository(input: {
 
 export async function listCheckinsRepository(
   schoolId: string,
-  filters: { date?: string; studentId?: string; classId?: string; limit?: number } = {},
+  filters: { date?: string; studentId?: string; classId?: string; limit?: number; teacherId?: string; includeTechnical?: boolean } = {},
 ) {
   const conditions = [eq(facialCheckins.schoolId, schoolId)]
   if (filters.date) conditions.push(eq(facialCheckins.localDate, filters.date))
   if (filters.studentId) conditions.push(eq(facialCheckins.studentId, filters.studentId))
+  if (filters.teacherId) {
+    const teacherClassIds = db.select({ classId: timetableSlots.classId }).from(timetableSlots)
+      .where(and(eq(timetableSlots.schoolId, schoolId), eq(timetableSlots.teacherId, filters.teacherId)))
+    conditions.push(inArray(facialCheckins.studentId, db.select({ studentId: classStudents.studentId }).from(classStudents).where(inArray(classStudents.classId, teacherClassIds))))
+  }
   if (filters.classId) {
     conditions.push(
       inArray(
@@ -541,8 +547,7 @@ export async function listCheckinsRepository(
       providerEventId: facialCheckins.providerEventId,
       occurredAt: facialCheckins.occurredAt,
       localDate: facialCheckins.localDate,
-      distance: facialCheckins.distance,
-      margin: facialCheckins.margin,
+      ...(filters.includeTechnical ? { distance: facialCheckins.distance, margin: facialCheckins.margin } : {}),
       attendanceApplied: facialCheckins.attendanceApplied,
       createdAt: facialCheckins.createdAt,
     })

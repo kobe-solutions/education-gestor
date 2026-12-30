@@ -380,7 +380,7 @@ export async function getStudentReportService(
 
   const [{ grades, attendances, configs = [] }, currentClass, school] = await Promise.all([
     findStudentReportDataRepository(schoolId, studentId),
-    findStudentCurrentClassRepository(studentId),
+    findStudentCurrentClassRepository(studentId, schoolId),
     findSchoolByIdRepository(schoolId).catch(() => null),
   ])
   const minPassingGrade = school?.minPassingGrade ?? PASSING_AVERAGE

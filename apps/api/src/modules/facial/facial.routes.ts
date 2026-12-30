@@ -293,7 +293,11 @@ export async function facialRoutes(app: FastifyInstance) {
   app.get('/facial/checkins', { preHandler: schoolRead }, async (request, reply) => {
     try {
       const filters = facialCheckinsQuerySchema.parse(request.query)
-      const checkins = await listCheckinsService(getSchoolId(request), filters)
+      const user = request.user as TenantPayload
+      const checkins = await listCheckinsService(getSchoolId(request), {
+        ...filters,
+        ...(user.role === 'professor' ? { teacherId: user.userId } : { includeTechnical: true }),
+      })
       return successHandler(reply, 'Check-ins faciais carregados com sucesso.', 200, checkins)
     } catch (error) {
       return handleFacialRouteError(reply, error, 'Não foi possível carregar os check-ins faciais.')
@@ -304,7 +308,11 @@ export async function facialRoutes(app: FastifyInstance) {
     try {
       const { id } = request.params as { id: string }
       const query = facialCheckinsQuerySchema.parse({ ...(request.query as object), classId: id })
-      const checkins = await listCheckinsService(getSchoolId(request), query)
+      const user = request.user as TenantPayload
+      const checkins = await listCheckinsService(getSchoolId(request), {
+        ...query,
+        ...(user.role === 'professor' ? { teacherId: user.userId } : { includeTechnical: true }),
+      })
       return successHandler(reply, 'Check-ins faciais da turma carregados com sucesso.', 200, checkins)
     } catch (error) {
       return handleFacialRouteError(reply, error, 'Não foi possível carregar os check-ins faciais da turma.')

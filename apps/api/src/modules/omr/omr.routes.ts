@@ -151,6 +151,7 @@ async function parseOmrMultipart(request: FastifyRequest): Promise<{
 function mapEngineError(
   error: OmrEngineError,
   timeoutMessage = 'Tempo esgotado ao ler a folha. Tente novamente.',
+  fallbackMessage = 'Não foi possível concluir a leitura da folha. Tente novamente.',
 ): { message: string; status: number } {
   if (error.statusCode === 504) {
     return { message: timeoutMessage, status: 504 }
@@ -173,7 +174,7 @@ function mapEngineError(
       status: 503,
     }
   }
-  return { message: 'Não foi possível concluir a leitura da folha. Tente novamente.', status: 502 }
+  return { message: fallbackMessage, status: 502 }
 }
 
 function handleOmrRouteError(
@@ -181,6 +182,7 @@ function handleOmrRouteError(
   error: unknown,
   invalidMessage: string,
   timeoutMessage?: string,
+  fallbackMessage?: string,
 ) {
   if (error instanceof OmrInputError) {
     return errorHandler(reply, error.message, error.statusCode)
@@ -189,7 +191,7 @@ function handleOmrRouteError(
     return errorHandler(reply, error.message, error.statusCode)
   }
   if (error instanceof OmrEngineError) {
-    const mapped = mapEngineError(error, timeoutMessage)
+    const mapped = mapEngineError(error, timeoutMessage, fallbackMessage)
     return errorHandler(reply, mapped.message, mapped.status)
   }
   return handleRouteError(reply, error, invalidMessage)
@@ -211,6 +213,7 @@ export async function omrRoutes(app: FastifyInstance) {
         error,
         'Revise os dados do modelo de folha e tente novamente.',
         'Tempo esgotado ao gerar o modelo da folha. Tente novamente.',
+        'Não foi possível gerar o modelo da folha. Tente novamente.',
       )
     }
   })

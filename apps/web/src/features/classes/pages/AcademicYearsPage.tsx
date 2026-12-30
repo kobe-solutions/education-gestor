@@ -6,6 +6,7 @@ import {
   useActivateAcademicYear,
   useDeleteAcademicYear,
   useUpdateAcademicYearStatus,
+  type ActivateAcademicYearResult,
 } from '../hooks/useAcademicYears'
 import { useApiMutation } from '../../../hooks/useApiMutation'
 import { PageHead } from '../../../components/PageHead'
@@ -37,7 +38,21 @@ const YEAR_STATUS_DESCRIPTIONS: Record<string, string> = {
   closed: 'Encerrado: histórico concluído, sem novas alterações.',
 }
 
+const PROMOTION_REASON_LABELS: Record<string, string> = {
+  multiple_source_classes: 'Mais de uma turma no ano anterior',
+  student_not_active: 'Matrícula do aluno não está ativa',
+  class_curriculum_not_configured: 'Disciplinas da turma não configuradas',
+  incomplete_period_grades: 'Faltam notas em um ou mais períodos',
+  attendance_below_minimum: 'Frequência abaixo do mínimo da escola',
+  attendance_not_recorded: 'Frequência não registrada',
+  one_or_more_subjects_below_passing_grade: 'Média abaixo do mínimo em uma ou mais disciplinas',
+  source_series_missing: 'Série de origem não configurada',
+  ambiguous_series_progression: 'Progressão de séries ambígua',
+  no_capacity_in_next_series: 'Não há vaga na série seguinte e no mesmo turno',
+}
+
 export function AcademicYearsPage() {
+  const [promotionReport, setPromotionReport] = useState<ActivateAcademicYearResult['promotion'] | null>(null)
   const { data: years, isLoading } = useAcademicYears()
   const { data: activeYear } = useActiveAcademicYear()
   const deleteMutation = useDeleteAcademicYear()
@@ -67,13 +82,27 @@ export function AcademicYearsPage() {
           ...(vars.copyClasses && vars.activeYearId ? { copyClassesFromYearId: vars.activeYearId } : {}),
         },
       }),
-    successMessage: (data) =>
-      data.data.copiedClasses > 0
-        ? `Ano letivo ativado e ${data.data.copiedClasses} turma(s) copiada(s)`
-        : 'Ano letivo ativado',
-    onSuccess: () => {
+    successMessage: (data) => {
+      const { copiedClasses, promotion } = data.data
+      const parts = ['Ano letivo ativado']
+      if (copiedClasses > 0) parts.push(`${copiedClasses} turma(s) copiada(s)`)
+      if (promotion.promoted > 0 || promotion.held > 0 || promotion.terminalSeries > 0 || promotion.alreadyPlaced > 0 || promotion.blockedReason) {
+        parts.push(`${promotion.promoted} promovidos, ${promotion.held} para revisão, ${promotion.terminalSeries} concluintes, ${promotion.alreadyPlaced} já alocados`)
+      }
+      if (promotion.blockedReason) {
+        const blockedReasons: Record<string, string> = {
+          source_year_has_no_academic_periods: 'o ano anterior não tem períodos letivos',
+          source_year_has_no_classes: 'o ano anterior não tem turmas',
+          school_promotion_rules_unavailable: 'as regras da escola não estão disponíveis',
+        }
+        parts.push(`promoção automática bloqueada: ${blockedReasons[promotion.blockedReason] ?? 'configuração incompleta'}`)
+      }
+      return parts.join(' · ')
+    },
+    onSuccess: (data) => {
       setActivateTarget(null)
       setCopyClasses(true)
+      setPromotionReport(data.data.promotion)
     },
     onError: () => {
       setActivateTarget(null)
@@ -311,8 +340,13 @@ export function AcademicYearsPage() {
           <DialogHeader>
             <DialogTitle>Ativar ano letivo</DialogTitle>
             <DialogDescription>
-              Para ativar "{activateTarget?.name}", o ano letivo atual
-              {activeYear ? ` ("${activeYear.name}")` : ''} será encerrado e mantido como histórico.
+              <span className="block">
+                Para ativar "{activateTarget?.name}", o ano letivo atual
+                {activeYear ? ` ("${activeYear.name}")` : ''} será encerrado e mantido como histórico.
+              </span>
+              <span className="mt-2 block">
+                Alunos com notas completas, média mínima em todas as disciplinas e frequência suficiente serão colocados na série seguinte, no mesmo turno e em uma turma com vaga. Casos incompletos, abaixo da regra ou sem vaga ficarão para revisão.
+              </span>
             </DialogDescription>
           </DialogHeader>
           <label className="flex items-start gap-2 rounded-lg border p-3 text-sm cursor-pointer">
@@ -335,6 +369,42 @@ export function AcademicYearsPage() {
             <Button type="button" onClick={confirmActivate} disabled={activateApiMutation.isPending}>
               {activateApiMutation.isPending ? 'Ativando…' : 'Encerrar atual e ativar'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!promotionReport} onOpenChange={(open) => !open && setPromotionReport(null)}>
+        <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Resultado da promoção anual</DialogTitle>
+            <DialogDescription>
+              {promotionReport?.promoted ?? 0} promovidos · {promotionReport?.held ?? 0} para revisão · {promotionReport?.terminalSeries ?? 0} concluintes
+            </DialogDescription>
+          </DialogHeader>
+          {promotionReport?.blockedReason && (
+            <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+              A promoção automática não foi executada: {{
+                source_year_has_no_academic_periods: 'o ano anterior não tem períodos letivos.',
+                source_year_has_no_classes: 'o ano anterior não tem turmas.',
+                school_promotion_rules_unavailable: 'as regras da escola não estão disponíveis.',
+              }[promotionReport.blockedReason] ?? 'a configuração está incompleta.'}
+            </p>
+          )}
+          <div className="space-y-2">
+            {(promotionReport?.decisions ?? []).map((decision) => (
+              <div key={`${decision.studentId}-${decision.outcome}`} className="flex items-start justify-between gap-3 rounded-md border p-3 text-sm">
+                <span className="font-medium">{decision.studentName}</span>
+                <span className="text-right text-muted-foreground">
+                  {decision.outcome === 'promoted' ? 'Promovido' : decision.outcome === 'terminal' ? 'Concluinte: finalizar manualmente' : decision.outcome === 'already_placed' ? 'Já alocado' : (PROMOTION_REASON_LABELS[decision.reason] ?? 'Revisar manualmente')}
+                </span>
+              </div>
+            ))}
+            {promotionReport?.decisions.length === 0 && !promotionReport?.blockedReason && (
+              <p className="text-sm text-muted-foreground">Nenhum aluno matriculado no ano encerrado.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setPromotionReport(null)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

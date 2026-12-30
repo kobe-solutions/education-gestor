@@ -116,6 +116,13 @@ export async function schoolsRoutes(app: FastifyInstance) {
   app.get('/schools/:id', { preHandler: adminOrSecretariaOrSchool }, async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const { id } = request.params as { id: string }
+      const user = request.user as JwtPayload
+      if ((user.role === 'gestor' || user.role === 'professor') && user.schoolId !== id) {
+        return errorHandler(reply, 'Sem permissão para acessar esta escola.', 403)
+      }
+      if (user.role === 'secretaria' && (request.user as Record<string, unknown>).schoolId !== id) {
+        return errorHandler(reply, 'Sem permissão para acessar esta escola.', 403)
+      }
       const school = await getSchoolService(id)
       return successHandler(reply, 'Escola carregada com sucesso.', 200, school)
     } catch (error) {

@@ -212,7 +212,7 @@ export function FacialCaptureDialog({
             <Camera className="h-4 w-4 text-primary" />
             Captura facial — {studentName}
           </DialogTitle>
-          <DialogDescription>{requirements}</DialogDescription>
+          <DialogDescription className="sr-only">{requirements}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -241,7 +241,10 @@ export function FacialCaptureDialog({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
-                <div className="h-[78%] w-[44%] rounded-[50%] border-2 border-dashed border-white/70" />
+                <div className={cn(
+                  'h-[78%] w-[44%] rounded-[50%] border-2 border-dashed transition-colors',
+                  captureComplete ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : 'border-white/70',
+                )} />
               </div>
             )}
             {!camera.active && (
@@ -259,13 +262,26 @@ export function FacialCaptureDialog({
 
             {camera.active && !captureComplete && (
               <div
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-500/25 text-emerald-100 shadow-lg backdrop-blur-sm',
+                  currentStep.arrow === 'left' ? 'left-3' : currentStep.arrow === 'right' ? 'right-3' : 'hidden',
+                )}
+              >
+                {currentStep.arrow === 'left' ? <ArrowLeft className="h-6 w-6" /> : <ArrowRight className="h-6 w-6" />}
+              </div>
+            )}
+
+            {camera.active && !captureComplete && (
+              <div
                 role="status"
                 aria-live="polite"
-                className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-2 rounded-lg bg-black/65 px-3 py-2 text-white backdrop-blur-sm"
+                className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-white backdrop-blur-sm"
               >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15">
-                  {currentStep.arrow === 'left' && <ArrowLeft className="h-5 w-5" aria-hidden="true" />}
-                  {currentStep.arrow === 'right' && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
+                <div className={cn(
+                  'flex size-9 shrink-0 items-center justify-center rounded-full',
+                  currentStep.arrow ? 'bg-emerald-500/25 text-emerald-200' : 'bg-white/15',
+                )}>
                   {!currentStep.arrow && <Camera className="h-4 w-4" aria-hidden="true" />}
                 </div>
                 <div className="min-w-0">
@@ -278,7 +294,7 @@ export function FacialCaptureDialog({
             {camera.active && captureComplete && (
               <div
                 role="status"
-                className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-2 rounded-lg bg-emerald-600/85 px-3 py-2 text-white"
+                className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-lg bg-emerald-600/90 px-3 py-2 text-white"
               >
                 <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <p className="text-sm font-semibold">Todas as 5 fotos foram capturadas. Revise e conclua.</p>

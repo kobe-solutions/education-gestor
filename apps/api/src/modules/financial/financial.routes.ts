@@ -30,8 +30,8 @@ const preHandler = [authenticate, injectTenant, authorizeRoles(['admin', 'secret
 export async function financialRoutes(app: FastifyInstance) {
   app.get('/tuitions', { preHandler }, async (request, reply) => {
     const { page = '1', limit = '100', status } = request.query as { page?: string; limit?: string; status?: string }
-    const limitN = Math.min(parseInt(limit, 10) || 100, 200)
-    const offset = (parseInt(page, 10) - 1 || 0) * limitN
+    const limitN = Math.max(1, Math.min(parseInt(limit, 10) || 100, 200))
+    const offset = (Math.max(1, parseInt(page, 10) || 1) - 1) * limitN
     try {
       const tuitions = await listTuitionsService(getSchoolId(request), { limit: limitN, offset, ...(status ? { status } : {}) })
       return successHandler(reply, 'Mensalidades carregadas com sucesso.', 200, tuitions)

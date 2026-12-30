@@ -36,8 +36,8 @@ export async function studentsRoutes(app: FastifyInstance) {
     const { page = '1', limit = '50', search, status, sex, minAge, maxAge } = request.query as {
       page?: string; limit?: string; search?: string; status?: string; sex?: string; minAge?: string; maxAge?: string
     }
-    const limitN = Math.min(parseInt(limit, 10) || 50, 200)
-    const offset = (parseInt(page, 10) - 1 || 0) * limitN
+    const limitN = Math.max(1, Math.min(parseInt(limit, 10) || 50, 200))
+    const offset = (Math.max(1, parseInt(page, 10) || 1) - 1) * limitN
     try {
       const students = await listStudentsService(getSchoolId(request), {
       limit: limitN,

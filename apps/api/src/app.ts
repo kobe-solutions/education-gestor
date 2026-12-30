@@ -45,8 +45,11 @@ export function buildApp() {
     trustProxy: env.NODE_ENV === "production",
   });
 
-  app.register(fastifyCors, { origin: true });
-  app.register(fastifyJwt, { secret: env.JWT_SECRET });
+  const corsOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean)
+  app.register(fastifyCors, {
+    origin: env.NODE_ENV === 'production' ? corsOrigins : true,
+  });
+  app.register(fastifyJwt, { secret: env.JWT_SECRET, sign: { expiresIn: '8h' } });
   app.register(fastifyMultipart, { limits: { fileSize: 10 * 1024 * 1024 } });
   app.register(fastifyRateLimit, globalRateLimitConfig);
 

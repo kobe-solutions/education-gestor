@@ -1,9 +1,9 @@
 import { db } from '../../db'
 import { demands } from '../../db/schema/demands'
-import { eq, and, count, desc } from 'drizzle-orm'
+import { eq, and, count, desc, isNull } from 'drizzle-orm'
 
 export async function findAllDemandsRepository(schoolId: string, { limit = 100, offset = 0, status }: { limit?: number; offset?: number; status?: string } = {}) {
-  const conditions = [eq(demands.schoolId, schoolId)]
+  const conditions = [eq(demands.schoolId, schoolId), isNull(demands.deletedAt)]
   if (status) conditions.push(eq(demands.status, status))
 
   const where = and(...conditions)
@@ -17,7 +17,7 @@ export async function findAllDemandsRepository(schoolId: string, { limit = 100, 
 }
 
 export async function findDemandByIdRepository(id: string, schoolId: string) {
-  const [row] = await db.select().from(demands).where(and(eq(demands.id, id), eq(demands.schoolId, schoolId))).limit(1)
+  const [row] = await db.select().from(demands).where(and(eq(demands.id, id), eq(demands.schoolId, schoolId), isNull(demands.deletedAt))).limit(1)
   return row
 }
 
@@ -27,7 +27,7 @@ export async function createDemandRepository(data: typeof demands.$inferInsert) 
 }
 
 export async function updateDemandRepository(id: string, schoolId: string, data: Partial<typeof demands.$inferInsert>) {
-  const [row] = await db.update(demands).set({ ...data, updatedAt: new Date() }).where(and(eq(demands.id, id), eq(demands.schoolId, schoolId))).returning()
+  const [row] = await db.update(demands).set({ ...data, updatedAt: new Date() }).where(and(eq(demands.id, id), eq(demands.schoolId, schoolId), isNull(demands.deletedAt))).returning()
   return row
 }
 
